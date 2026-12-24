@@ -1,0 +1,8 @@
+# What a type change would do to the entity's plugin field values, so the
+# Settings tab can name what is about to be lost before it happens.
+query EntityTypeChangePreview($id: ID!, $type: String!) {
+  entityTypeChangePreview(id: $id, type: $type) {
+    keptKeys
+    droppedKeys
+  }
+}

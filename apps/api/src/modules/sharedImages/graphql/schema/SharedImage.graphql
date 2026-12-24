@@ -1,0 +1,98 @@
+"""
+An image a Storyteller put on a player's screen with nothing attached that
+says where it came from.
+
+Deliberately carries no source: no entity, no event, no note, no map, not
+even the record's id. That is the feature — a Storyteller shows the party a
+portrait without telling them it is the innkeeper's, or a map fragment
+without naming the region. Anything that would identify the origin belongs
+in the normal `forceOpenEntityWindow`/`forceOpenEventWindow` pushes, which
+open the record itself.
+"""
+type SharedImage {
+  """
+  Stable handle for one stored image, so pushing the same picture twice
+  focuses the window a player already has open instead of stacking a second
+  copy. Derived from the file, not from the record that owns it, and not
+  reversible into either.
+  """
+  id: ID!
+  """
+  A root-relative `/shared-images/<token>` path served by this API. NOT the
+  `/uploads/<ownerId>/…` path the file really lives at: that first segment is
+  the id of the very record the Storyteller chose not to name, and it would
+  otherwise sit in the `src` attribute for anyone who opened dev tools. The
+  token is a signed statement of "this file, for members of this campaign,
+  for a while" — it is not a capability on its own, since the route still
+  re-checks the viewer's campaign membership on every request.
+  """
+  url: String!
+  """
+  Optional line the Storyteller typed to introduce the image ("A face at the
+  window"). The window's whole title, since the source cannot supply one.
+  """
+  caption: String
+}
+
+"""
+Recipients of a Storyteller push-to-player action. Same shape every other
+push feature uses (`allPlayers` vs. an explicit `userIds` list) so the input
+conventions, the frontend picker and the tests stay interchangeable.
+"""
+input ForceOpenImageWindowTargetInput {
+  allPlayers: Boolean!
+  userIds: [ID!]!
+}
+
+input ForceOpenImageWindowInput {
+  campaignId: ID!
+  """
+  The `/uploads/<ownerId>/<file>` path of an image this campaign owns — what
+  every `image` field in this schema returns. Rejected if it belongs to
+  another campaign or to nothing, with one message for both cases so this
+  cannot be used to test whether an id exists.
+  """
+  imagePath: String!
+  """
+  Optional line to introduce the image. Blank is normalized to null; longer
+  than 120 characters is rejected, which is a transport limit rather than a
+  style rule — the Postgres pub/sub driver drops a payload over NOTIFY's
+  8000-byte ceiling, so an unbounded caption would fail silently.
+  """
+  caption: String
+  target: ForceOpenImageWindowTargetInput!
+}
+
+extend type Mutation {
+  """
+  Storyteller-only (`BROADCAST_TO_PLAYERS`): opens a bare image window on the
+  targeted players' connected clients, showing the picture and nothing that
+  identifies it.
+
+  Unlike `forceOpenEventWindow` this persists nothing and reveals nothing:
+  the source record keeps its visibility, and a Storyteller-only NPC stays
+  Storyteller-only after its portrait has been shown. Unlike
+  `forceOpenEntityWindow` there is no visibility bypass to make either —
+  players are campaign members, and the uploads route has never gated a file
+  on the owning record's visibility (see `PrismaUploadOwnerLookup`), so the
+  bytes were always reachable to anyone holding the path. What this mutation
+  actually withholds is the path.
+
+  Returns `Boolean!` rather than the image: the caller is the one who named
+  it, and the token minted here is addressed to the recipients, not to them.
+  """
+  forceOpenImageWindow(input: ForceOpenImageWindowInput!): Boolean!
+}
+
+extend type Subscription {
+  """
+  Delivers an image a Storyteller pushed via `forceOpenImageWindow`, scoped
+  to the campaign and filtered so only a targeted subscriber receives it.
+  """
+  # Nullable on purpose: `resolve` returns null to drop an event for a
+  # subscriber who may no longer see it (membership revoked). Declared
+  # non-null, graphql-js cannot deliver that drop and raises a
+  # non-nullable-field error into the stream instead — which tells a removed
+  # member that something just happened.
+  imageWindowForceOpened(campaignId: ID!): SharedImage
+}

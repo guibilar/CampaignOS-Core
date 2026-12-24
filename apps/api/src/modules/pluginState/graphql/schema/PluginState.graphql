@@ -1,0 +1,12 @@
+# A generic, plugin-agnostic slot of shared per-campaign state — e.g. Lanternfall's
+# combat encounter (pluginId "lanternfall", key "combatEncounter"), or
+# whatever a future plugin needs similar shared/real-time state for. `state`
+# is an opaque JSON-encoded string this API never inspects; only the
+# plugin's own server-side PluginStateHandler (apps/api) and client-side
+# code (the plugin's ./ui components) agree on its shape.
+type PluginState {
+  campaignId: ID!
+  pluginId: ID!
+  key: String!
+  state: String
+}

@@ -1,0 +1,29 @@
+.error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  /* A desktop window body has no padding of its own, so the fallback
+     carries it all; the mobile app body already pads with --space-4 (see
+     MobileAppScreen.module.css's .body), hence the slimmer inset there. */
+  padding: var(--space-5);
+  color: var(--text);
+}
+
+.error[data-noun="app"] {
+  padding: var(--space-4) var(--space-2);
+}
+
+.title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.detail {
+  margin: 0;
+  font-size: var(--fs-sm);
+  /* An error message is arbitrary text and the container can be narrow, so
+     a long one wraps instead of forcing the body to scroll sideways. */
+  overflow-wrap: anywhere;
+}

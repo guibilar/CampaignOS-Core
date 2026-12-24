@@ -1,0 +1,33 @@
+input CreateRelationshipInput {
+  campaignId: ID!
+  sourceEntityId: ID!
+  targetEntityId: ID!
+  type: String!
+  description: String
+  visibility: RelationshipVisibility
+  recipientIds: [ID!]
+  concealedEndpoint: RelationshipEndpoint
+}
+
+input UpdateRelationshipInput {
+  id: ID!
+  """
+  Repoints this edge's source. Omit to leave it where it is.
+  """
+  sourceEntityId: ID
+  """
+  Repoints this edge's target. Omit to leave it where it is.
+  """
+  targetEntityId: ID
+  type: String
+  description: String
+  visibility: RelationshipVisibility
+  recipientIds: [ID!]
+  concealedEndpoint: RelationshipEndpoint
+}
+
+extend type Mutation {
+  createRelationship(input: CreateRelationshipInput!): Relationship!
+  updateRelationship(input: UpdateRelationshipInput!): Relationship!
+  deleteRelationship(id: ID!): Boolean!
+}

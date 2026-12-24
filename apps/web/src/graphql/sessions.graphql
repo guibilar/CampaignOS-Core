@@ -1,0 +1,17 @@
+query Sessions($campaignId: ID!) {
+  sessions(campaignId: $campaignId) {
+    id
+    sessionNumber
+    date
+    summary
+    status
+    visibility
+    attendees {
+      userId
+      user {
+        id
+        displayName
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+extend type Query {
+  """
+  Ranked, visibility-filtered full-text search across a campaign's entities,
+  notes, timeline events, session summaries and chat.
+
+  Every hit has passed the same check the content's own read path applies, so
+  the result set for a Player is exactly the subset of the Storyteller's that
+  the Player could have reached by opening each window directly — no more, and
+  no fewer.
+
+  **Not paginated.** Relevance is not a stable sort key across requests, so
+  there is no cursor that can be trusted to neither skip nor repeat a row.
+  `limit` (default 10, max 50) caps each type independently and
+  `SearchGroup.hasMore` reports whether that cap was hit; the way to see
+  different results is a narrower query, not a next page.
+
+  `types` restricts which content is searched — omit it, or pass an empty
+  list, to search all five. An empty or punctuation-only `query` returns empty
+  groups rather than an error, because that is what a search box sends on
+  every backspace.
+  """
+  searchCampaign(
+    campaignId: ID!
+    query: String!
+    types: [SearchResultType!]
+    limit: Int
+  ): SearchResults!
+}

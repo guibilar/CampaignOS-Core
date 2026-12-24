@@ -1,0 +1,21 @@
+extend type Mutation {
+  """
+  Invokes a named method on the plugin identified by (pluginId, key),
+  passing an opaque JSON args blob. The plugin's own server-side handler
+  validates and interprets both `method` and `argsJson` — this API never
+  does. Gated the same way updateEntity is (EDIT_ENTITY,
+  OWNER/STORYTELLER/CO_STORYTELLER), except for the methods the plugin's
+  registration lists as member methods: those a PLAYER (CREATE_DICE_ROLL,
+  never an OBSERVER) may call too, outside scenario workspaces, and the
+  handler decides what that member may do within them (e.g. only for a
+  character they own). A non-writer caller's returned state is redacted the
+  way the pluginState query would redact it.
+  """
+  mutatePluginState(
+    campaignId: ID!
+    pluginId: ID!
+    key: String!
+    method: String!
+    argsJson: String!
+  ): PluginState!
+}

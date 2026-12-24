@@ -1,0 +1,33 @@
+extend type Mutation {
+  """
+  Requires SysAdmin. A SysAdmin can't ban their own account (no lockout via
+  self-ban).
+  """
+  banUser(userId: ID!): User!
+  """
+  Requires SysAdmin.
+  """
+  unbanUser(userId: ID!): User!
+  """
+  Requires SysAdmin.
+  """
+  promoteToSysAdmin(userId: ID!): User!
+  """
+  Requires SysAdmin. Refuses to demote the last remaining SysAdmin, which
+  would leave the platform with no admin and no way back short of
+  re-running the bootstrap script.
+
+  Self-demotion is allowed, unlike self-ban — stepping down is how a
+  handoff ends, and the last-SysAdmin check already prevents the lockout.
+  Takes effect immediately: role isn't carried in the JWT, so a demoted
+  admin fails `requireSysAdmin` on their very next request.
+  """
+  demoteFromSysAdmin(userId: ID!): User!
+  """
+  Requires SysAdmin. Hands a campaign to another member when its owner is
+  banned or deleted — the one case the owner can't do it themselves, and
+  nobody else holds MANAGE_MEMBERS. Refused while the owner can still sign
+  in. Recorded in the audit log.
+  """
+  adminTransferCampaignOwnership(campaignId: ID!, userId: ID!): Boolean!
+}

@@ -1,0 +1,47 @@
+.clock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  height: 34px;
+  padding: 0 var(--space-2);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-h);
+}
+
+.clockTime {
+  font-size: var(--fs-md);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.clockDate {
+  /* Below the scale's smallest step on purpose: the date is a secondary line
+     stacked under the time inside a 48px bar, and at --fs-2xs the two lines
+     no longer fit. The only two font sizes in the app that aren't a token. */
+  /* stylelint-disable-next-line declaration-property-value-allowed-list */
+  font-size: 9.5px;
+  line-height: 1.15;
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+/* The mobile status bar is a slimmer strip: its clock follows the shell's
+   --statusbar-height and drops a point of type size. */
+.clock[data-variant="statusbar"] {
+  height: var(--statusbar-height);
+  padding: 0 var(--space-1) 0 var(--space-2);
+}
+
+.clock[data-variant="statusbar"] .clockTime {
+  font-size: var(--fs-sm);
+  line-height: 1.1;
+}
+
+.clock[data-variant="statusbar"] .clockDate {
+  /* stylelint-disable-next-line declaration-property-value-allowed-list -- see .clockDate above; the status bar is slimmer still */
+  font-size: 8.5px;
+  line-height: 1.1;
+}

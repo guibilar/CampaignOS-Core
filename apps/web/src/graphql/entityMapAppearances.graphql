@@ -1,0 +1,23 @@
+query EntityMapAppearances($id: ID!) {
+  entity(id: $id) {
+    id
+    markers {
+      id
+      mapId
+      name
+      lat
+      lng
+      description
+      visibility
+    }
+    territories {
+      id
+      mapId
+      name
+      type
+      geometry
+      description
+      visibility
+    }
+  }
+}

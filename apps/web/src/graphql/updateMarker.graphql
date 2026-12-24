@@ -1,0 +1,18 @@
+mutation UpdateMarker($input: UpdateMarkerInput!) {
+  updateMarker(input: $input) {
+    id
+    entityId
+    entity {
+      id
+      name
+      type
+      description
+      visibility
+    }
+    name
+    lat
+    lng
+    description
+    visibility
+  }
+}

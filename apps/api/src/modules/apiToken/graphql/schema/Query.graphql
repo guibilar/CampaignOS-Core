@@ -1,0 +1,9 @@
+extend type Query {
+  """
+  The caller's own live tokens (unrevoked and unexpired), newest first. Never
+  exposes a token's plaintext or hash. Revoked and expired tokens are left
+  out: they grant nothing, and listing them let them crowd still-working
+  tokens out of a bounded list.
+  """
+  myApiTokens: ApiTokenList!
+}

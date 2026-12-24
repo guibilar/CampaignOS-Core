@@ -1,0 +1,35 @@
+.timerPill {
+  gap: var(--space-1-5);
+  padding: 0 var(--space-2);
+  font: 700 var(--fs-sm) / 1 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.timerReading {
+  color: inherit;
+}
+
+.timerPill[data-urgency="wounded"] {
+  color: var(--gauge-warn);
+}
+
+.timerPill[data-urgency="critical"],
+.timerPill[data-urgency="expired"] {
+  color: var(--gauge-bad);
+}
+
+.timerPill[data-urgency="expired"] {
+  animation: timerPulse var(--dur-pulse) ease-in-out infinite;
+}
+
+@keyframes timerPulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timerPill[data-urgency="expired"] {
+    animation: none;
+  }
+}

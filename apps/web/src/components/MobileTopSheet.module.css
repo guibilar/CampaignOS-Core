@@ -1,0 +1,105 @@
+/* The mobile shell's shared "notification shade" surface — generalized from
+   the dice drawer so every top-bar-triggered panel (dice, media player,
+   timers) slides, layers, and respects safe areas the same way. The media
+   player consumes these classes directly rather than the MobileTopSheet
+   component (its iframe must never remount — see SoundboardWidget). */
+
+.backdrop {
+  position: fixed;
+  /* Stops short of the nav bar (rather than a plain `inset: 0`) so Back
+     stays reachable to close the sheet — same as how a real Android
+     shade's scrim doesn't cover the system nav bar. Same inset variable the
+     nav bar pads itself with, so the scrim's edge tracks the bar's real
+     height rather than a taller phantom one. */
+  inset: 0 0 calc(var(--taskbar-height) + var(--safe-bottom-lift)) 0;
+  z-index: var(--z-overlay);
+  background: var(--scrim);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-2) var(--ease);
+}
+
+.backdrop[data-open="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.panel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: calc(var(--z-overlay) + 1);
+  display: flex;
+  flex-direction: column;
+  /* dvh, and it has to account for the notch it slides down over: the panel
+     is pinned to top: 0 so its first rows would otherwise land behind the
+     cutout. --safe-top pads the content down; the extra 70dvh cap keeps the
+     shade from covering the whole screen the way a full-height sheet would. */
+  padding-top: var(--safe-top);
+  max-height: calc(70dvh + var(--safe-top));
+  transform: translateY(-100%);
+  border-bottom-left-radius: var(--radius-xl);
+  border-bottom-right-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  transition: transform var(--dur-2) var(--ease);
+}
+
+.panel[data-open="true"] {
+  transform: translateY(0);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  padding: var(--space-3) calc(var(--space-2) + var(--safe-right))
+    var(--space-3) calc(var(--space-4) + var(--safe-left));
+  border-bottom: 1px solid var(--border);
+  /* The header doubles as a drag surface for closing the sheet; a drag that
+     the browser interprets as a scroll/pull gesture would fight it. Nothing
+     in the header scrolls, so opting out of native touch handling is safe. */
+  touch-action: none;
+}
+
+.header .title {
+  flex: 1;
+  margin: 0;
+  font-family: var(--heading);
+  font-size: var(--fs-title);
+  font-weight: 500;
+  color: var(--text-h);
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-2) calc(var(--space-3) + var(--safe-right))
+    var(--space-4) calc(var(--space-3) + var(--safe-left));
+  /* The shade sits over the shell; reaching the end of the content
+     shouldn't start scrolling whatever is behind it. */
+  overscroll-behavior: contain;
+}
+
+/* Android-shade-style pull affordance at the sheet's bottom edge — the
+   visible pill is small but the strip around it is a full-height touch
+   target for drag-to-close. */
+.grabHandle {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  touch-action: none;
+}
+
+.grabHandle::before {
+  content: "";
+  width: 40px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--border-strong, var(--border));
+}

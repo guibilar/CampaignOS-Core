@@ -1,0 +1,120 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  padding-bottom: var(--space-2-5);
+  border-bottom: 1px solid var(--border);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-title);
+  font-weight: 650;
+  color: var(--text-h);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-xs);
+  color: var(--text);
+  opacity: 0.85;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+/* Overrides on the shared SectionLabel: .section's own gap/border already
+   space these headings, so the shared margin would double it. Scoped under
+   .section (not a bare class) to outrank the shared rule regardless of
+   stylesheet order. The size/weight follow the shared component now — this
+   file's old copy had drifted to 11px/600, which nobody chose. */
+.section .sectionLabel {
+  margin: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+}
+
+.attachmentList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.attachmentRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.attachmentLink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+  padding: var(--space-1);
+}
+
+.attachmentLink:hover {
+  background: var(--surface-2);
+}
+
+.thumbnail {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.attachmentName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-md);
+}
+
+.attachmentSize {
+  flex: none;
+  font: 600 var(--fs-xs) / 1 var(--mono);
+  color: var(--text);
+  opacity: 0.7;
+}
+
+.footer {
+  display: flex;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}

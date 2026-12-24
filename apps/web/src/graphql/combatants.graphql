@@ -1,0 +1,17 @@
+# Every CHARACTER-category entity in the campaign (Wayfarers and NPCs
+# both set category CHARACTER)
+# — the Combat window's combatant picker/roster, distinct from
+# CharacterOptions.graphql (id/name/ownerUserId only, used by DiceRollsWindow)
+# because CombatantCard needs each participant's full extensionValues (whatever
+# decides turn order, and what a hit costs) up front.
+query Combatants($campaignId: ID!) {
+  entities(campaignId: $campaignId, filter: { category: CHARACTER }) {
+    id
+    name
+    type
+    visibility
+    ownerUserId
+    extensionValues
+    canViewSheet
+  }
+}

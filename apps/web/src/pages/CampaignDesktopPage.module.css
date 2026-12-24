@@ -1,0 +1,93 @@
+/* Full-bleed shell: the campaign desktop is a workspace, not a document, so
+   it overrides index.css's centered `main` column and owns the viewport.
+   Class over element selector — no !important needed. */
+.shell {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 1fr var(--taskbar-height);
+  /* Without this, the implicit column defaults to auto-sized-to-content:
+     whichever window has the widest content (Explorer's fixed-width tree,
+     Notes' toolbar, ...) stretches the whole shell past the viewport, and
+     `overflow: hidden` below then clips the excess instead of each window
+     scrolling its own content — silently cutting off part of the panel,
+     sometimes including its own close button, on mobile. */
+  grid-template-columns: minmax(0, 1fr);
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--bg);
+  background-image: var(--desktop-bg-image, none);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* Everything above the taskbar: wallpaper, icons, windows. Positioned so the
+   start menu and the context menu can anchor against it. */
+.desk {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Mobile variant: MobileDesktop is the shell's only child and lays out its
+   own status bar / screen / nav bar internally (see MobileDesktop.module.css)
+   instead of the desktop's two-row taskbar grid. */
+.shellMobile {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The mobile shell's own metrics, overriding the desktop defaults from
+   index.css for everything under it. Custom properties inherit through the
+   DOM, so they sit on .shellMobile — an ancestor of the shell AND of the
+   media player / timer widgets mounted as its siblings inside <main> — and
+   every bar, drawer and sheet inherits whichever version applies and stays
+   in agreement by construction. (They used to sit on MobileDesktop's .wrap,
+   which the widgets are not descendants of, so the widgets' sheets computed
+   against the desktop 48px taskbar height.) */
+@media (pointer: coarse) {
+  .shellMobile {
+    /* A 34px bar holding 32px buttons is a mouse-sized strip. Both grow so
+       the tray controls (theme, preset, media) clear the ~40px a fingertip
+       actually needs — the nav bar below is already at 44px. */
+    --statusbar-height: 40px;
+    --statusbar-button-size: 38px;
+  }
+}
+
+/* Landscape on a phone, or a very short window. Fixed chrome that costs
+   ~90px of a 390px-tall viewport is most of the room the foreground app
+   has, so the bars give some of it back — the tray is still tappable at
+   32px, and this is the case where content is scarcer than precision.
+   Ordered after the coarse-pointer block deliberately: a landscape phone
+   matches both, and this one has to win. */
+@media (max-height: 480px) {
+  .shellMobile {
+    --statusbar-height: 30px;
+    --statusbar-button-size: 30px;
+    --taskbar-height: 40px;
+  }
+}
+
+/* Standing "you are in scenario setup" strip across the top of the desk.
+   High z-index so no window covers it — losing track of which surface
+   you're editing is exactly the mistake this exists to prevent. */
+.scenarioBanner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-banner);
+  padding: 0.35rem 1rem;
+  text-align: center;
+  font-size: var(--fs-md);
+  letter-spacing: 0.02em;
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 24%, var(--bg));
+  border-bottom: 1px solid var(--border);
+  pointer-events: none;
+}

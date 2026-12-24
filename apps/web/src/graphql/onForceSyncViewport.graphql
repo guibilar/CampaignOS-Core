@@ -1,0 +1,12 @@
+subscription OnForceSyncViewport($campaignId: ID!) {
+  forceSyncViewport(campaignId: $campaignId) {
+    campaignId
+    mapId
+    center {
+      lat
+      lng
+    }
+    zoom
+    broadcasterId
+  }
+}

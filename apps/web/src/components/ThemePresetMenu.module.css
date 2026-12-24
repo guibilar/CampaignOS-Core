@@ -1,0 +1,7 @@
+.presetSwatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: var(--space-1-5);
+}

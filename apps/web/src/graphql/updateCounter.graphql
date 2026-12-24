@@ -1,0 +1,14 @@
+mutation UpdateCounter($input: UpdateCounterInput!) {
+  updateCounter(input: $input) {
+    id
+    name
+    description
+    stepCount
+    filled
+    visibleToPlayers
+    steps {
+      index
+      description
+    }
+  }
+}

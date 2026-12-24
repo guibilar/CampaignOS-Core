@@ -1,0 +1,75 @@
+.input {
+  font: inherit;
+  font-size: var(--fs-lg);
+  width: 100%;
+  padding: var(--space-2-5) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-h);
+  box-sizing: border-box;
+  transition:
+    border-color var(--dur-1) var(--ease),
+    box-shadow var(--dur-1) var(--ease);
+}
+
+.input:hover:not(:disabled):not(:focus) {
+  border-color: var(--accent-border);
+}
+
+.input::placeholder {
+  color: var(--text);
+}
+
+.input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.input:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* checkbox/radio have no business inheriting the text-field box model above
+   (width: 100% turns a checkbox into a giant padded rectangle that blows
+   out whatever row it sits in — see CombatWindow's combatant picker) — the
+   dedicated Checkbox component's own raw <input> gets the same native,
+   unstyled treatment, this just extends it to Input's own type="checkbox"/
+   "radio" call sites instead of every one of them needing a local override. */
+.input[type="checkbox"],
+.input[type="radio"] {
+  width: auto;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.invalid {
+  border-color: var(--danger);
+}
+
+.invalid:focus-visible {
+  border-color: var(--danger);
+  box-shadow: var(--focus-ring-danger);
+}
+
+/* iOS Safari zooms the viewport in whenever a form control under 16px takes
+   focus, and it never zooms back out — not on blur, not on a pinch. That is
+   merely annoying on a scrolling page, but the campaign shell is
+   `position: fixed; inset: 0` (CampaignDesktopPage.module.css), so there is
+   nothing to scroll back: tapping a field leaves the whole shell cropped
+   until a reload. 16px is the documented threshold. Applied on coarse
+   pointers only, so the 15px desktop density above is untouched.
+
+   Textarea, Select, Combobox and SearchInput carry the same block for the
+   same reason; fieldFontSize.test.ts is the guard that a sixth field
+   component doesn't ship without one. */
+@media (pointer: coarse) {
+  .input {
+    font-size: 16px;
+  }
+}

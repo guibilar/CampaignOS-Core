@@ -1,0 +1,31 @@
+# Edits and retractions of messages already delivered. Merged by id *over*
+# whatever the feed already holds for that message — unlike OnCampaignChatMessage,
+# which appends. A retraction arrives as the tombstone itself: same id, empty
+# body, deletedAt set.
+subscription OnCampaignChatMessageChanged($campaignId: ID!) {
+  campaignChatMessageChanged(campaignId: $campaignId) {
+    id
+    authorUserId
+    author {
+      userId
+      user {
+        id
+        displayName
+      }
+    }
+    body
+    visibility
+    inCharacter
+    recipients {
+      userId
+      user {
+        id
+        displayName
+      }
+    }
+    createdAt
+    editedAt
+    deletedAt
+    cursor
+  }
+}

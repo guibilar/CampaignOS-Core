@@ -1,0 +1,30 @@
+# Every note in the campaign, not just the roots. The tree derives its root
+# list from `parentNoteId` rather than making a second request for it.
+#
+# `after` is the id of the last note of the previous page (the server pages 500
+# at a time, visibility applied first). Callers go through useAllNotes, which
+# pages until a short page — never read this document directly.
+#
+# The note *tree*, not the notes: every caller of this list (Explorer, the
+# note editor's linkable list, the command palette) needs a note's identity,
+# place and audience, never its body or its links. Those per-row link fields
+# (`linkedEntities`, `linkedNotes`, `backlinks`) cost the server several
+# queries per note, and Explorer re-reads this list on every NOTE ping, so
+# carrying them here turned one save into thousands of queries for every
+# client with Explorer open. A single note's body and links come from
+# NoteViewWindow's own `note(id)` query.
+query Notes($campaignId: ID!, $after: ID) {
+  notes(campaignId: $campaignId, after: $after) {
+    id
+    authorId
+    title
+    parentNoteId
+    # parentNoteId reads null under a hidden or deleted parent; this tells the
+    # note's editor it is still not at the root, so it can be moved there.
+    hasHiddenParent
+    visibility
+    recipientIds
+    createdAt
+    updatedAt
+  }
+}

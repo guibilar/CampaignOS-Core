@@ -1,0 +1,14 @@
+extend type Subscription {
+  """
+  Delivers every change to one plugin-owned shared state slot to every
+  campaign member watching — the generic transport Lanternfall's combat encounter
+  (and any future plugin with similar shared/real-time state) runs on.
+  `state: null` means the slot was just cleared (e.g. combat ending).
+  """
+  # Nullable on purpose: `resolve` returns null to drop an event for a
+  # subscriber who may no longer see it (membership revoked, visibility
+  # tightened). Declared non-null, graphql-js cannot deliver that drop and
+  # raises a non-nullable-field error into the stream instead — which tells
+  # a removed member that something just happened.
+  pluginStateChanged(campaignId: ID!, pluginId: ID!, key: String!): PluginState
+}

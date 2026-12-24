@@ -1,0 +1,143 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      # Long enough for the 32-character floor in apps/api/src/config/env.ts.
+      JWT_SECRET: ci-test-secret-not-for-real-use-0123456789
+      RESEND_API_KEY: re_ci_test_key
+      WEB_ORIGIN: http://localhost:5173
+    steps:
+      # Supply-chain hardening TODO: pin these actions to full commit SHAs
+      # (e.g. `pnpm/action-setup@<40-char-sha>  # v6`) rather than mutable
+      # tags, so a retagged/compromised release can't execute here. The
+      # third-party `pnpm/action-setup` matters most; `actions/*` are
+      # first-party. Left as tags for now because the pinning SHA must be
+      # resolved and verified against the upstream release, not guessed.
+      - uses: actions/checkout@v7
+        with:
+          # Full history (all branches and tags) so `origin/<base>` and
+          # commit-range diffs are resolvable for the affected-package test
+          # filter below.
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ^22.22.2
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@v6
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-
+      # Runs before any build on purpose: migrate:deploy's chained tag-name
+      # backfill resolves @campaignos/domain from source (tsconfig.source-deps.json),
+      # so it must not depend on dist — migrateDeploySourceDeps.test.ts guards it.
+      - run: pnpm --filter @campaignos/database migrate:deploy
+      # Lint and build are cheap and mostly cached, so they run wide.
+      - run: pnpm turbo run lint build
+      - run: pnpm lint:css
+      # Tests do not, and the reason is worth writing down rather than
+      # rediscovering. Three of the test tasks are heavy: apps/api boots the
+      # service graph and talks to Postgres, and web and lantern-plugin render
+      # hundreds of components under jsdom. Turbo defaults to one task per
+      # core, so all three land on the runner at once and oversubscribe it —
+      # each of them *also* forks its own vitest worker pool. The symptoms
+      # were not assertion failures: the heaviest render sat at 61
+      # seconds before timing out, and web exited non-zero with every one of
+      # its tests reported green, which is a worker dying rather than a test
+      # failing. Both reproduce locally by running the three concurrently and
+      # neither reproduces when they run alone.
+      #
+      # Two at a time is enough to keep the third off the runner while still
+      # overlapping the cheap tasks. Drop to 1 if this ever goes marginal
+      # again; the wall-clock cost is small next to a red build nobody trusts.
+      #
+      # Only test packages actually affected by this push/PR, plus their
+      # dependents (`...[range]`), instead of every package every time.
+      # $FILTER stays empty (full/unfiltered run — today's behavior) for
+      # workflow_dispatch and for a branch's very first push, where there is
+      # no meaningful base to diff against.
+      - name: Determine affected-package test filter
+        id: affected
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          FILTER=""
+          if [ "$EVENT_NAME" = "pull_request" ] \
+            && git rev-parse --verify --quiet "origin/${BASE_REF}" > /dev/null; then
+            FILTER="--filter=...[origin/${BASE_REF}...HEAD]"
+          elif [ "$EVENT_NAME" = "push" ] \
+            && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] \
+            && git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+            FILTER="--filter=...[${BEFORE_SHA}...HEAD]"
+          fi
+          echo "Resolved filter: ${FILTER:-<none — full run>}"
+          echo "filter=$FILTER" >> "$GITHUB_OUTPUT"
+      # $FILTER must stay UNQUOTED here: an unquoted empty expansion
+      # contributes zero arguments (the full/unfiltered run), but a quoted
+      # empty string is passed to turbo as a literal argument, and turbo
+      # errors on it ("Could not find task ``").
+      - run: pnpm turbo run test --concurrency=2 ${{ steps.affected.outputs.filter }}
+
+  # A second runner whose whole job is catching the things that only break on
+  # Windows. Nothing here is Windows-specific at runtime — there is no desktop
+  # app, no native module, and the app itself is a browser SPA — so this is
+  # about the contributor experience: a `clean` script that shelled out to
+  # `rm -rf`, a git hook that spawned `pnpm` without resolving the `.cmd` shim,
+  # and line endings. Each of those was broken and none of them was visible on
+  # an Ubuntu-only matrix.
+  #
+  # Build and unit tests only. The integration suites need the Postgres service
+  # above, and GitHub does not run service containers on Windows runners — so
+  # they stay where the database is.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ^22.22.2
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      # Exercises the `clean` scripts on the platform where `rm -rf` did not
+      # exist, then confirms the tree still builds from nothing.
+      - run: pnpm -r run clean
+      - run: pnpm turbo run build
+      - run: pnpm turbo run test:unit --concurrency=2
+      # The pre-commit hook's own runner, on the platform where spawning
+      # "pnpm" fails with ENOENT. --dry-run so it reports what it would run
+      # without running the suite twice.
+      - run: node scripts/testStaged.mjs --dry-run

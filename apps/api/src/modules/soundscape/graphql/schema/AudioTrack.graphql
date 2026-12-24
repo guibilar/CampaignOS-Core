@@ -1,0 +1,50 @@
+"""
+One uploaded audio file in a campaign's sound library.
+
+Readable by any campaign member — a player has to be able to see what the
+track they are hearing is called. Managing the library (upload, rename,
+delete) needs MANAGE_SOUNDSCAPE: Owner/Storyteller/Co-Storyteller.
+
+Deliberately says nothing about playback. Whether this track is currently
+audible, at what volume and how far in belongs to the mix, not to the
+library, which is what lets one rain loop sit under several scenes.
+"""
+type AudioTrack {
+  id: ID!
+  campaignId: ID!
+  """
+  Display label. Defaults to the uploaded file's name without its extension
+  and is freely renameable; `fileName` keeps the original either way.
+  """
+  name: String!
+  """
+  A root-relative `/uploads/...` path served by this API behind a campaign
+  membership check. Never an off-origin URL — see the domain's
+  uploadedFileUrl guard.
+  """
+  url: String!
+  fileName: String!
+  mimeType: String!
+  sizeBytes: Int!
+  """
+  Seconds (fractional, millisecond precision), as read from the uploading
+  client's own audio element. Used for loop arithmetic and the progress bar,
+  which is why it is not rounded: a whole-second period drifts against the
+  element's real loop.
+  """
+  durationSeconds: Float!
+  createdAt: String!
+  updatedAt: String!
+}
+
+"""
+How much of a campaign's library allowance is spent. Both halves are capped:
+a track count alone would admit 50 maximum-size files, and a byte budget
+alone would admit thousands of one-second stings.
+"""
+type AudioLibraryUsage {
+  trackCount: Int!
+  totalBytes: Int!
+  maxTracks: Int!
+  maxBytes: Int!
+}

@@ -1,0 +1,18 @@
+extend type Query {
+  # Aggregated, newest-first, cursor-paginated feed of every roll in a
+  # campaign — tied to a session or not (KAN-142). `before` pages
+  # backward through history (pass the previous page's `nextBefore`; a bare
+  # createdAt timestamp is still accepted from older clients); `limit`
+  # defaults to 30. Rolls tied to a PRIVATE
+  # session are already filtered out for non-attendees.
+  # `entityId` narrows the feed to the rolls made for one entity — what an
+  # entity window's Rolls tab shows. Without it the only way to answer "what
+  # has this character rolled" would be to page the whole campaign's history
+  # client-side.
+  campaignDiceRolls(
+    campaignId: ID!
+    before: String
+    limit: Int
+    entityId: ID
+  ): DiceRollPage!
+}

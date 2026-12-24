@@ -1,0 +1,38 @@
+extend type Mutation {
+  "Create a timer. Requires MANAGE_TIMERS. Not available in a scenario workspace."
+  createCampaignTimer(input: CreateCampaignTimerInput!): CampaignTimer!
+
+  "Retarget a timer — label, mode, duration, player visibility. Requires MANAGE_TIMERS."
+  updateCampaignTimer(input: UpdateCampaignTimerInput!): CampaignTimer!
+
+  deleteCampaignTimer(id: ID!): Boolean!
+
+  "Start, or resume from a pause. Starting an already-running timer is a no-op."
+  startCampaignTimer(id: ID!): CampaignTimer!
+
+  "Stop the clock, banking the current run."
+  pauseCampaignTimer(id: ID!): CampaignTimer!
+
+  "Back to zero and stopped, round counter included."
+  resetCampaignTimer(id: ID!): CampaignTimer!
+
+  """
+  Move a ROUND timer on: set (or increment) the round and restart its
+  countdown from zero. A clock that was running restarts running; one that
+  was stopped stays stopped.
+
+  `round` lets a combat system that already owns a round number mirror it
+  here rather than the two counting independently and drifting apart; omit
+  it to simply increment.
+
+  `expectedStartedAt` makes the advance a compare-and-swap: when the clock's
+  current run no longer started at that instant (someone restarted it since
+  this client read it), nothing changes and the timer comes back as it is.
+  Lets two devices react to the same expiry without both restarting the turn.
+  """
+  advanceCampaignTimerRound(
+    id: ID!
+    round: Int
+    expectedStartedAt: String
+  ): CampaignTimer!
+}

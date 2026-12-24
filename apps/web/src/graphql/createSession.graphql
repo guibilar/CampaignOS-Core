@@ -1,0 +1,15 @@
+mutation CreateSession($input: CreateSessionInput!) {
+  createSession(input: $input) {
+    id
+    sessionNumber
+    date
+    summary
+    attendees {
+      userId
+      user {
+        id
+        displayName
+      }
+    }
+  }
+}

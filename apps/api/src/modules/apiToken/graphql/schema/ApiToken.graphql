@@ -1,0 +1,57 @@
+enum ApiTokenScope {
+  READ_ONLY
+  READ_WRITE
+}
+
+"""
+A long-lived credential the owner minted for a non-browser client (an MCP
+server, a script). The plaintext is never readable here — only at creation,
+once.
+"""
+type ApiToken {
+  id: ID!
+  name: String!
+  scope: ApiTokenScope!
+  """
+  Campaigns this token may touch. Empty means unrestricted: every campaign
+  the owner is a member of. A restricted token can only ever narrow the
+  owner's own access, never widen it.
+  """
+  campaignIds: [ID!]!
+  """
+  Null means the token never expires on its own and lives until revoked.
+  """
+  expiresAt: String
+  """
+  Derived from expiresAt, not stored — no background job flips a row when its
+  expiry passes.
+  """
+  isExpired: Boolean!
+  lastUsedAt: String
+  revokedAt: String
+  createdAt: String!
+  """
+  The OAuth client this token was granted to, or null for a token its owner
+  minted in account settings. Lets the account page group a client's grants
+  and revoke them together (revokeApiTokensForClient).
+  """
+  clientId: ID
+}
+
+"""
+The caller's live tokens. Bounded, never silently: `truncated` is true when
+more exist than were returned, and the bulk revocations reach those too.
+"""
+type ApiTokenList {
+  tokens: [ApiToken!]!
+  truncated: Boolean!
+}
+
+"""
+The one and only response that carries a token's plaintext. It is not stored
+(only its SHA-256 hash is), so a caller that loses it has to mint a new one.
+"""
+type CreatedApiToken {
+  apiToken: ApiToken!
+  token: String!
+}

@@ -1,0 +1,8 @@
+.label {
+  display: block;
+  font-size: var(--fs-md);
+  font-weight: 500;
+  color: var(--text-h);
+  margin-bottom: var(--space-1-5);
+  text-align: left;
+}

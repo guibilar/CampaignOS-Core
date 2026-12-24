@@ -1,0 +1,7 @@
+mutation CopyCampaignAsScenario($input: CopyCampaignAsScenarioInput!) {
+  copyCampaignAsScenario(input: $input) {
+    id
+    name
+    kind
+  }
+}

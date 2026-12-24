@@ -1,0 +1,18 @@
+mutation UpdateTerritory($input: UpdateTerritoryInput!) {
+  updateTerritory(input: $input) {
+    id
+    entityId
+    entity {
+      id
+      name
+      type
+      description
+      visibility
+    }
+    name
+    type
+    geometry
+    description
+    visibility
+  }
+}

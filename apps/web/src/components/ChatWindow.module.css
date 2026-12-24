@@ -1,0 +1,351 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+  height: 100%;
+  overflow: hidden;
+  /* Container queries rather than viewport ones: this content renders both
+     as a full-screen mobile app AND as a freely resizable desktop window,
+     so what matters is how wide *it* is, not the screen. Same reasoning as
+     DiceRollsWindow. */
+  container-type: inline-size;
+}
+
+/* --text at full strength, with the opacity gone. This line carries the
+   observer notice *and* the feed's load error, and dimmed to 0.7 the failure
+   message composited to 3.04:1 — below AA, for the one string in the window
+   whose whole job is to be read when something has gone wrong. See the
+   .author note below for why nothing here dims with opacity any more. */
+.hint {
+  flex: none;
+  font-size: var(--fs-xs);
+  color: var(--text);
+  margin: 0;
+}
+
+/* column-reverse so the newest message sits at the bottom and the scroller
+   stays pinned there as messages arrive — the browser keeps scrollTop at 0,
+   which in a reversed column is the bottom, without any scrollIntoView
+   bookkeeping. The feed list below is ordered newest-first to match. */
+/* Holds the scroller and the jump-to-newest button that floats over it. The
+   button cannot live inside .scrollArea itself — it would scroll away with
+   the content it exists to scroll back to. */
+.feedRegion {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.scrollArea {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column-reverse;
+  /* Makes the jump-to-newest button glide rather than teleport. Applies only
+     to programmatic scrolls — a wheel or a drag is unaffected. */
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrollArea {
+    scroll-behavior: auto;
+  }
+}
+
+/* Bottom-right rather than centred: centred sits over the last message's text,
+   and this edge is already where the feed's own row actions live, so it lands
+   in a lane the eye treats as controls. */
+.jumpToNewest {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  z-index: 1;
+  border-radius: 50%;
+  /* Reads as floating above the feed rather than as part of it. Without a
+     solid background the arrow sits directly on message text. */
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-1-5);
+}
+
+/* An empty (or still-loading) feed. Without this the reversed column packs
+   its one line against the *bottom* of the scroller — the empty state ended
+   up pressed into the composer's top rule under a window's worth of blank
+   space, reading as a stray sentence rather than as an empty state. */
+.feedEmpty {
+  flex: 1;
+  justify-content: center;
+}
+
+/* A row is two columns: everything the message says, and the strip of things
+   you can do to it. The strip used to live *inside* the header, which is a
+   baseline-aligned row of 11px text — so a 28px (desktop) or 44px (touch)
+   IconButton set the header's height and dragged the author name down onto
+   its baseline. Adjacent messages then differed by 28px and their author
+   names sat on different lines, for a reason the reader cannot see: whether
+   they happen to have permission on that particular message.
+
+   As its own column the strip takes exactly the width it needs — one button
+   or two, no reserved gutter to guess at — and the header goes back to being
+   as tall as its text. */
+.message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: 6px 0;
+}
+
+/* `flex: 0 1 auto`, not `flex: 1`. Growing the text column made it absorb
+   every spare pixel in the row, which parked the edit and delete buttons
+   against the window's right border however short the message was — a
+   one-word "ok" put its own controls several hundred pixels away from it, and
+   which row they belonged to stopped being obvious once two neighbours both
+   had them. Shrink-wrapped, the strip sits just past the end of the text.
+
+   `min-width: 0` still matters, and more than before: it is what lets a long
+   message wrap inside the column instead of forcing the row wider than the
+   feed. */
+.messageMain {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.rowActions {
+  flex: none;
+}
+
+/* One line, with the shrink pushed onto the items that can absorb it.
+   Flex items shrink below their content width by default, which is how a
+   time of day ended up rendered as "09:14" over "PM" and the register tag as
+   "in" over "character" — neither has a break point worth taking. They are
+   now `flex: none` + `nowrap` (below), which leaves the prose items to give
+   way instead: the channel tag has `min-width: 0` so it takes the squeeze
+   first, and the author name wraps at a space if it still has to. */
+.messageHeader {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+/* --text-h for what the reader came for, --text for what frames it. The
+   window used to run everything off --text and dim the secondary tier with
+   opacity, which composited to 2.30-3.35:1 — every one of them under AA at
+   11-12px, where the large-text exemption does not apply. There is no room
+   below --text to dim into (it is 5.73:1 to begin with), so the hierarchy
+   moved up instead of down: the message and its author got darker, and the
+   frame around them now sits at --text with no opacity on it at all. */
+.author {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+/* The viewer's own messages, distinguished by weight rather than a coloured
+   bubble: this window is themed per campaign, and a fixed accent would fight
+   several of the shipped skins. */
+.own .author {
+  opacity: 0.75;
+  font-style: italic;
+}
+
+.timestamp {
+  flex: none;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  color: var(--text);
+}
+
+.body {
+  margin: 2px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-h);
+  /* Preserve the author's own line breaks (Shift+Enter in the composer) and
+     wrap anything long — including an unbroken 2000-character string, which
+     would otherwise force the whole window to scroll sideways. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A retracted message keeps its row and loses its text. Italic and set back
+   to the secondary tier rather than struck through: there is nothing left to
+   strike, and the row is a statement that something was withdrawn, not a
+   rendering of what it said. (Dimming .body's --text-h with opacity is what
+   this used to do, and it put a legible sentence at 2.30:1.) */
+.deleted {
+  font-style: italic;
+  color: var(--text);
+}
+
+/* A tighter gap than the field-to-field spacing elsewhere: these two buttons
+   act on the field directly above them, and the wider gap read as a gap
+   between sections rather than as a field with its own controls. */
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+/* Left-aligned, under the start of the field rather than pushed to the far
+   right of the window. Save/Cancel belong to the textarea immediately above,
+   and at the feed's full width `flex-end` put them at the opposite end of the
+   row from the text being edited and from the caret. */
+.editorActions {
+  display: flex;
+  justify-content: flex-start;
+  gap: var(--space-2);
+}
+
+/* The edit field borrows .field from the composer, which is `flex: 1` for the
+   composer's flex ROW. Inside this flex COLUMN that grows nothing and leaves
+   the field at its intrinsic width, so the column's own width is restated
+   here. */
+.editor .field {
+  width: 100%;
+}
+
+.loadMore {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-1) 0;
+}
+
+/* Level markers. A left rule plus the spelled-out label in the header, not a
+   colour on its own: the campaign themes vary too much for a hue to carry
+   this reliably, and mistaking a Storyteller message for party chat is the
+   one rendering failure that costs a table its plot. */
+.storyteller,
+.whisper {
+  border-left: 2px solid var(--border);
+  padding-left: var(--space-2);
+}
+
+.storyteller {
+  border-left-color: var(--warning);
+}
+
+.whisper {
+  border-left-color: var(--accent);
+}
+
+/* The header's shock absorber: the only item allowed below its content
+   width, so a crowded row squeezes the tag rather than breaking a timestamp
+   in half. */
+.channelTag {
+  min-width: 0;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: lowercase;
+  color: var(--text);
+}
+
+.storyteller .channelTag {
+  color: var(--warning);
+}
+
+.whisper .channelTag {
+  color: var(--accent);
+  /* Two lines, hard stop. This is the one item in the header whose length is
+     written by a member rather than by the app, and capping the *number* of
+     names is not enough on its own — a single 30-character display name
+     still ran the label to four lines, taller than the message it labels.
+     The count cap keeps the text meaningful, this keeps it bounded, and the
+     title attribute keeps the full roll call reachable. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* The in-fiction voice, in the one treatment every chat client has used for
+   it. Type rather than colour, like the channel markers above: the shipped
+   themes vary too much for a hue to carry this, and the header tag is what
+   actually carries it for anyone the italics don't reach. */
+.inCharacter {
+  font-style: italic;
+}
+
+/* nowrap for the same reason as .timestamp: "in character" is two words and
+   one label, and this is the marker the italics above exist alongside for
+   anyone the italics don't reach — it broke in half *and* sat at 3.35:1. */
+.registerTag {
+  flex: none;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: lowercase;
+  color: var(--text);
+}
+
+.composerControls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+/* The channel picker takes the room it needs; the register sits beside it and
+   never grows. */
+.register {
+  flex: none;
+  font-size: var(--fs-xs);
+}
+
+.composer {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-2-5);
+  border-top: 1px solid var(--border);
+}
+
+.composerRow {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+/* Only what the composer needs on top of ui's Textarea, which owns the
+   border, focus ring and invalid state. It sits in a flex row rather than
+   filling a form column; it must not be hand-resized inside a window that is
+   itself resizable; and it runs one step tighter than a form field because a
+   chat line is not a form. (Same className-override shape as .channel over
+   Combobox above.) */
+.field {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  resize: none;
+  font-size: var(--fs-sm);
+  padding: var(--space-2);
+}
+
+.composerSide {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+.counter {
+  font-size: var(--fs-xs);
+  color: var(--text);
+}
+
+.overLimit {
+  color: var(--danger);
+}

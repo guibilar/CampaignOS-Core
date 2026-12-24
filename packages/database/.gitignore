@@ -1,0 +1,9 @@
+node_modules
+# Keep environment variables out of version control
+.env
+
+/generated/prisma
+
+# Copied in by scripts/syncPluginSchemas.ts — the plugin's own prisma/
+# directory is the source of truth, this is regenerated every run.
+/prisma/schema/*/

@@ -1,0 +1,144 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  font: inherit;
+  font-weight: 550;
+  font-size: var(--fs-base);
+  line-height: 1;
+  padding: 10px 18px;
+  border-radius: var(--corner-treatment, var(--radius-md));
+  border: 1px solid transparent;
+  border-style: var(--button-border-style, solid);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    box-shadow var(--dur-1) var(--ease),
+    transform var(--dur-1) var(--ease),
+    opacity var(--dur-1) var(--ease);
+}
+
+/* 10px of padding around a 14px line box is a 37px control — a mouse target,
+   and the one primitive here that never got the treatment IconButton,
+   SearchInput and Combobox already have. It is also the shape the *primary*
+   action takes on a phone ("New event" at the foot of the timeline), so it
+   is the last one that should be under the 44px both platform guidelines
+   ask for.
+
+   min-height rather than height: a Button may wrap to two lines (the
+   dashboard's "Create and open" does at 375px), and a fixed height would
+   crop it. The padding is unchanged, so nothing moves on a desktop. */
+@media (pointer: coarse) {
+  .button {
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.button:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+.button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.primary {
+  background: var(--accent-grad);
+  color: var(--accent-contrast);
+  box-shadow: var(--shadow-sm);
+}
+
+.primary:hover:not(:disabled) {
+  box-shadow: var(--shadow-md);
+  filter: brightness(1.06);
+}
+
+.primary:focus-visible {
+  box-shadow: var(--focus-ring), var(--shadow-sm);
+}
+
+.secondary {
+  background: var(--surface);
+  color: var(--text-h);
+  border-color: var(--border-strong);
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+}
+
+.ghost {
+  background: none;
+  color: var(--text);
+  border-color: var(--border);
+  font-weight: 600;
+  font-size: var(--fs-xs);
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+}
+
+.ghost:hover:not(:disabled) {
+  color: var(--text-h);
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+}
+
+.text {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: var(--fs-base);
+  font-weight: 500;
+  color: var(--accent);
+  text-decoration: none;
+  border-radius: 2px;
+}
+
+.text:hover:not(:disabled) {
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.text:active:not(:disabled) {
+  transform: none;
+}
+
+.destructive {
+  composes: text;
+  color: var(--danger);
+}
+
+.tab {
+  background: none;
+  color: var(--text);
+  border-color: var(--border);
+  font-weight: 600;
+  font-size: var(--fs-sm);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+}
+
+.tab:hover:not(:disabled):not([aria-pressed="true"]) {
+  background: var(--accent-bg);
+  color: var(--text-h);
+}
+
+.tab[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+}
+
+.fullWidth {
+  width: 100%;
+}

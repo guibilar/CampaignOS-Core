@@ -1,0 +1,6 @@
+mutation SetMapVisibility($id: ID!, $visibility: MapVisibility!) {
+  setMapVisibility(id: $id, visibility: $visibility) {
+    id
+    visibility
+  }
+}

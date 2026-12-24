@@ -1,0 +1,25 @@
+query Campaigns {
+  campaigns {
+    id
+    name
+    description
+    archivedAt
+    disabledWindows
+    combatMode
+    combatTurnSeconds
+    requireSheetApproval
+    systemId
+    lastSessionAt
+    theme {
+      campaignId
+      presetKey
+      backgroundImage {
+        url
+      }
+    }
+    members {
+      userId
+      role
+    }
+  }
+}

@@ -1,0 +1,34 @@
+# entityId is selected (for tagging), but NOT the nested `entity { ... }`
+# object — urql's document cache exchange auto-invalidates any active query
+# whose result contains the same typename+id as a mutation response, so
+# echoing back a full Entity object here would spuriously refetch/remount
+# every open character sheet after every single dice roll. No caller reads
+# this mutation's own `.entity` field (the dice-roll-log's entityType-keyed
+# rendering reads it from the onCampaignDiceRolled subscription instead).
+#
+# The same goes for the roller: `roller { user { … } }` put CampaignMember and
+# User in the response, and every active query holding either typename — the
+# campaign, its sessions, the chat page — re-ran after every single roll. The
+# caller reads only groups/total; the log names the roller from the
+# subscription.
+mutation RollDice($input: RollDiceInput!) {
+  rollDice(input: $input) {
+    id
+    campaignId
+    sessionId
+    rollerUserId
+    entityId
+    label
+    kind
+    metadataJson
+    groups {
+      sides
+      count
+      sign
+      results
+    }
+    modifier
+    total
+    createdAt
+  }
+}

@@ -1,0 +1,42 @@
+input SubmitSheetChangeRequestInput {
+  entityId: ID!
+  """
+  The full proposed sheet — the same whole-field-map shape updateEntity's
+  extensionValues takes.
+  """
+  extensionValues: JSON!
+}
+
+extend type Mutation {
+  """
+  Player-owner only, and only while the campaign requires sheet approval.
+  Resubmitting while a request is pending replaces its proposal.
+  """
+  submitSheetChangeRequest(
+    input: SubmitSheetChangeRequestInput!
+  ): SheetChangeRequest!
+
+  """
+  Writer roles only. Applies the proposal to the entity (re-validated
+  against its current schema) — if applying fails, the request stays
+  pending and the error explains why.
+  """
+  approveSheetChangeRequest(
+    id: ID!
+    """
+    The request's updatedAt as the reviewer saw it. A player resubmission
+    replaces the proposal under the same id; when this no longer matches,
+    the call is refused instead of approving a proposal nobody reviewed.
+    """
+    expectedUpdatedAt: String
+  ): SheetChangeRequest!
+
+  """
+  Writer roles only. Closes the request without touching the entity.
+  """
+  rejectSheetChangeRequest(
+    id: ID!
+    "Same check as approveSheetChangeRequest's."
+    expectedUpdatedAt: String
+  ): SheetChangeRequest!
+}

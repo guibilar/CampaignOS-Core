@@ -1,0 +1,9 @@
+query AdminInvites {
+  adminInvites {
+    id
+    email
+    status
+    isExpired
+    createdAt
+  }
+}

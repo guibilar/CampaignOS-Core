@@ -1,0 +1,23 @@
+.actions {
+  display: flex;
+  gap: var(--space-1);
+  flex-shrink: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-1) var(--ease);
+}
+
+[data-row-actions-host]:hover .actions,
+.actions:focus-within,
+.pinned {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Touch devices have no hover, so there is nothing to reveal against. */
+@media (hover: none) {
+  .actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}

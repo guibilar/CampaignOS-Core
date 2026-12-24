@@ -1,0 +1,21 @@
+mutation UpdateSoundscapeChannel($input: UpdateSoundscapeChannelInput!) {
+  updateSoundscapeChannel(input: $input) {
+    campaignId
+    serverNow
+    maxChannels
+    channels {
+      id
+      source
+      trackId
+      videoId
+      label
+      trackUrl
+      mixVolume
+      loop
+      state
+      offsetSeconds
+      startedAt
+      durationSeconds
+    }
+  }
+}

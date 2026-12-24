@@ -1,0 +1,46 @@
+"""
+What the consent screen shows about a client that is asking for access.
+
+Deliberately thin: a client's name is its own unverified claim, so the screen
+also shows where it wants to send the user, which it cannot lie about — that
+value was checked against the client's registration before this was returned.
+"""
+type OAuthConsentRequest {
+  clientId: ID!
+  clientName: String!
+  "Host of the redirect target, shown so the user can judge the claim above."
+  redirectHost: String!
+}
+
+input ApproveOAuthAuthorizationInput {
+  clientId: ID!
+  redirectUri: String!
+  codeChallenge: String!
+  codeChallengeMethod: String!
+  scope: ApiTokenScope!
+  "Empty means every campaign the approver belongs to."
+  campaignIds: [ID!]
+  state: String
+  """
+  The account's current password — the grant mints a token that outlives a
+  password change, so a session alone does not authorize it.
+  """
+  currentPassword: String!
+}
+
+extend type Query {
+  """
+  Resolves a pending authorization request for display. Fails if the client is
+  unknown or the redirect URI is not one it registered, so the consent screen
+  never renders for a request that could not be honoured anyway.
+  """
+  oauthConsentRequest(clientId: ID!, redirectUri: String!): OAuthConsentRequest!
+}
+
+extend type Mutation {
+  """
+  Approves a client's request and returns the URL to send the browser to,
+  carrying a single-use authorization code.
+  """
+  approveOAuthAuthorization(input: ApproveOAuthAuthorizationInput!): String!
+}

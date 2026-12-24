@@ -1,0 +1,8 @@
+query PluginState($campaignId: ID!, $pluginId: ID!, $key: String!) {
+  pluginState(campaignId: $campaignId, pluginId: $pluginId, key: $key) {
+    campaignId
+    pluginId
+    key
+    state
+  }
+}

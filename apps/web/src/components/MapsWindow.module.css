@@ -1,0 +1,96 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  gap: var(--space-2);
+}
+
+.canvas {
+  flex: 1;
+  min-height: 0;
+}
+
+.mapTabs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.emptyState {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  color: var(--text);
+  text-align: center;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.syncField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 7px 10px;
+}
+
+.syncFieldLabel {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text);
+}
+
+.syncHint {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  max-width: 16rem;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.syncSuccess {
+  display: block;
+  padding: var(--space-1) var(--space-2-5) var(--space-0-5);
+  color: var(--accent);
+  font-size: 0.9em;
+}
+
+/* Territories whose stored shape the map can't draw — listed here so they
+   can still be reached, since the canvas leaves them off. */
+.undrawable {
+  flex-shrink: 0;
+  padding: var(--space-2) var(--space-2-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+}
+
+.undrawable p {
+  margin: 0 0 var(--space-1);
+}
+
+.undrawable ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.undrawable li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}

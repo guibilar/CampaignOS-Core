@@ -1,0 +1,38 @@
+enum NoteVisibility {
+  SHARED
+  PRIVATE
+  TARGETED
+}
+
+type Note {
+  id: ID!
+  campaignId: ID!
+  authorId: ID!
+  title: String!
+  content: String!
+  parentNoteId: ID
+  parent: Note
+  """
+  True when the note is filed under a parent the caller can't see (or a
+  deleted one) — parentNoteId reads null then, but the note is not at the
+  root. Only ever true for a caller who may edit (and so move) the note.
+  """
+  hasHiddenParent: Boolean!
+  """
+  Direct children the caller may see, oldest first. At most `first` (default
+  and maximum 500) per call; pass the last returned child's `pageCursor` as
+  `after` for the next page (its bare id is still accepted). A page shorter than `first` is the end.
+  """
+  children(first: Int, after: ID): [Note!]!
+  visibility: NoteVisibility!
+  recipientIds: [ID!]!
+  createdAt: String!
+  updatedAt: String!
+  """
+  This note's position in the `notes`, `noteRoots` and `children` lists, for
+  their `after`. Preferred over the bare id: it is read with no lookup, so a
+  page keeps working after the note it ended on is hidden or deleted.
+  """
+  pageCursor: String!
+  deletedAt: String
+}

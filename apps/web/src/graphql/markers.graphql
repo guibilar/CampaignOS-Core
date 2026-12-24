@@ -1,0 +1,26 @@
+# `after` is the id of the last marker of the previous page (the server pages 500
+# at a time). Callers go through useAllMarkers, which pages until a short page -
+# never read this document directly.
+query Markers($campaignId: ID!, $mapId: ID!, $after: ID) {
+  markers(campaignId: $campaignId, mapId: $mapId, after: $after) {
+    id
+    mapId
+    entityId
+    entity {
+      id
+      name
+      type
+      category
+      description
+      image
+      color
+      visibility
+      hiddenFromGraph
+    }
+    name
+    lat
+    lng
+    description
+    visibility
+  }
+}

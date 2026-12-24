@@ -1,0 +1,12 @@
+extend type Query {
+  """
+  All admin invites regardless of status. Requires SysAdmin.
+  """
+  adminInvites: [AdminInvite!]!
+  """
+  Public, no auth guard — must render for an anonymous visitor completing
+  registration. Returns null for any invalid token (not-found/expired/
+  revoked/accepted all render the same way).
+  """
+  adminInviteByToken(token: String!): AdminInvitePreview
+}

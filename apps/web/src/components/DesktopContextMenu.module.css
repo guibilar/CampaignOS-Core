@@ -1,0 +1,18 @@
+.menu {
+  position: absolute;
+  z-index: var(--z-overlay);
+  width: 216px;
+  padding: var(--space-1-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+/* Row styling lives on ui's OverflowMenuItem now; only the separator has no
+   component to carry it. Same rule as OverflowMenu's `.panel hr`. */
+.menu hr {
+  margin: 5px 4px;
+  border: none;
+  border-top: 1px solid var(--border);
+}

@@ -1,0 +1,51 @@
+.textarea {
+  font: inherit;
+  font-size: var(--fs-lg);
+  width: 100%;
+  padding: var(--space-2-5) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-h);
+  box-sizing: border-box;
+  resize: vertical;
+  transition:
+    border-color var(--dur-1) var(--ease),
+    box-shadow var(--dur-1) var(--ease);
+}
+
+.textarea::placeholder {
+  color: var(--text);
+}
+
+.textarea:hover:not(:disabled):not(:focus) {
+  border-color: var(--accent-border);
+}
+
+.textarea:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Meets the 16px floor that stops iOS Safari zooming the viewport on focus
+   — see Input.module.css for why that zoom is unrecoverable in this app. */
+@media (pointer: coarse) {
+  .textarea {
+    font-size: 16px;
+  }
+}
+
+.invalid {
+  border-color: var(--danger);
+}
+
+.invalid:focus-visible {
+  border-color: var(--danger);
+  box-shadow: var(--focus-ring-danger);
+}

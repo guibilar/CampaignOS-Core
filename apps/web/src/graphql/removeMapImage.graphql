@@ -1,0 +1,6 @@
+mutation RemoveMapImage($mapId: ID!) {
+  removeMapImage(mapId: $mapId) {
+    id
+    imageUrl
+  }
+}

@@ -1,0 +1,6 @@
+mutation RenameAudioTrack($id: ID!, $name: String!) {
+  renameAudioTrack(id: $id, name: $name) {
+    id
+    name
+  }
+}

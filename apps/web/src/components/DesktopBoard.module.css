@@ -1,0 +1,44 @@
+/* The desk surface itself: fills everything above the taskbar and lets the
+   wallpaper behind it show through. */
+.board {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* On for every programmatic geometry change — snap, maximize, tile, cascade,
+   applying a preset. */
+.animated {
+  transition:
+    left var(--dur-3) var(--ease),
+    top var(--dur-3) var(--ease),
+    width var(--dur-3) var(--ease),
+    height var(--dur-3) var(--ease),
+    box-shadow var(--dur-2) var(--ease),
+    border-color var(--dur-2) var(--ease);
+}
+
+/* Off for exactly as long as a pointer gesture is driving the DOM directly:
+   the gesture moves and sizes the element itself, and a transition would make
+   it animate a frame behind the cursor. Keyed off an attribute on the board
+   rather than a class swapped on each window, so starting and ending a drag
+   doesn't re-render every open window just to change one class. */
+.board[data-gesturing="true"] .animated {
+  transition: none;
+}
+
+/* Preview of where a drag-to-edge snap will land, drawn under the window
+   being dragged. */
+.snapGhost {
+  position: absolute;
+  z-index: var(--z-window-base);
+  border: 2px solid var(--accent-border);
+  border-radius: var(--radius-lg);
+  background: var(--accent-bg);
+  pointer-events: none;
+  transition:
+    left var(--dur-2) var(--ease),
+    top var(--dur-2) var(--ease),
+    width var(--dur-2) var(--ease),
+    height var(--dur-2) var(--ease);
+}

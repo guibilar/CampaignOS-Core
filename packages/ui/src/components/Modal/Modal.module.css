@@ -1,0 +1,62 @@
+.modal {
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  color: var(--text-h);
+  box-shadow: var(--shadow-lg);
+  max-width: min(480px, calc(100vw - 32px));
+  /* `dvh`, not `vh`: on a phone the interesting case is precisely the one
+     where the viewport is being resized under us — the on-screen keyboard
+     comes up for a form field, or the URL bar collapses — and `vh` is
+     frozen at the largest viewport, so a `vh`-sized dialog sits partly
+     behind the keyboard. The UA default here is `calc(100% - 6px - 2em)`,
+     which has the same problem and is why this is spelled out.
+
+     Paired with the flex column below so the overflow lands on .content:
+     the dialog stops growing, and the body scrolls inside it with the
+     rounded corners and border intact. */
+  max-height: min(85dvh, calc(100dvh - 32px));
+  animation: modal-in var(--dur-3) var(--ease);
+}
+
+/* Scoped to [open] on purpose. The UA stylesheet hides a closed dialog with
+   `dialog:not([open]) { display: none }`, and an author `display` on
+   `.modal` would win that outright — author origin beats UA origin whatever
+   the specificity — leaving every closed modal in the app permanently on
+   screen. */
+.modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.modal::backdrop {
+  background: var(--scrim);
+  backdrop-filter: blur(3px);
+  animation: modal-backdrop-in var(--dur-2) var(--ease);
+}
+
+/* Takes the overflow so .modal's max-height can actually bite: without
+   `min-height: 0` a flex item refuses to shrink below its content, and the
+   dialog would grow past the viewport again. */
+.content {
+  padding: var(--space-5);
+  min-height: 0;
+  overflow-y: auto;
+  /* A modal is the top layer — a scroll that reaches its end has nothing
+     useful to hand off to the shell underneath. */
+  overscroll-behavior: contain;
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes modal-backdrop-in {
+  from {
+    opacity: 0;
+  }
+}

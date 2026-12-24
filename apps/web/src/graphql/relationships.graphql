@@ -1,0 +1,60 @@
+# `after` is the id of the last relationship of the previous page (the server
+# pages 500 at a time, visibility applied first). Callers go through
+# useAllRelationships, which pages until a short page - never read this
+# document directly.
+#
+# The campaign-wide edge list (the graph, the relationship form's type
+# vocabulary). No endpoint objects: the graph already holds every entity, and
+# resolving two nested entities per edge is two lookups per edge on the server
+# for names the caller already has. An entity's own Relationships tab, which
+# does need the counterpart's name, reads EntityRelationships instead.
+query Relationships($campaignId: ID!, $after: ID) {
+  relationships(campaignId: $campaignId, after: $after) {
+    id
+    sourceEntityId
+    targetEntityId
+    concealedEndpoint
+    type
+    description
+    visibility
+    recipientIds
+  }
+}
+
+# One entity's edges, with each counterpart resolved (through the same
+# concealment check as the ids) so the tab can name it without fetching the
+# campaign's whole roster. Paged like Relationships via useAllEntityRelationships.
+query EntityRelationships($campaignId: ID!, $entityId: ID!, $after: ID) {
+  relationships(campaignId: $campaignId, entityId: $entityId, after: $after) {
+    id
+    sourceEntityId
+    targetEntityId
+    sourceEntity {
+      id
+      name
+      description
+      type
+      category
+      image
+      color
+      visibility
+      hiddenFromGraph
+    }
+    targetEntity {
+      id
+      name
+      description
+      type
+      category
+      image
+      color
+      visibility
+      hiddenFromGraph
+    }
+    concealedEndpoint
+    type
+    description
+    visibility
+    recipientIds
+  }
+}

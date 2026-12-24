@@ -1,0 +1,41 @@
+{
+  "name": "@campaignos/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "NODE_ENV=development tsx watch --env-file=.env src/index.ts",
+    "dev:debug": "NODE_ENV=development tsx watch --inspect=9229 --env-file=.env src/index.ts",
+    "build": "tsc",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:unit": "vitest run --config vitest.unit.config.ts",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:e2e": "vitest run --config vitest.e2e.config.ts"
+  },
+  "dependencies": {
+    "@campaignos/database": "workspace:*",
+    "@campaignos/domain": "workspace:*",
+    "@campaignos/mcp-server": "workspace:*",
+    "@campaignos/plugin-runtime": "workspace:*",
+    "@campaignos/plugin-sdk": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "bcrypt-ts": "^9.0.3",
+    "graphql": "^17.1.0",
+    "graphql-ws": "^6.5.0",
+    "graphql-yoga": "^6.2.0",
+    "image-size": "^2.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1",
+    "resend": "^6.44.0",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/ws": "^8.18.2",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

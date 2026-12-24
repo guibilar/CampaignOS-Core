@@ -1,0 +1,47 @@
+/* `as="button"` is a first-class use of this component — a link that runs a
+   handler instead of navigating — and a <button> arrives wearing the UA's own
+   chrome: a ButtonFace fill, a bevelled border, its own font and padding.
+   Nothing in this app resets buttons globally, so until now each call site had
+   to strip it by hand; EntityWindow did, EventWindow and TimelineWindow did
+   not, and on Android Chrome their links rendered as grey filled boxes. A
+   component that promises to look like a link owns that reset.
+
+   Wrapped in :where() to make it a floor rather than a fight. These are the
+   properties a caller is most likely to want back — EventWindow's participant
+   chips restore all three of padding, border and background — and a bare
+   `.link` would tie with the caller's own class on specificity, leaving the
+   winner to whichever stylesheet the bundler happened to emit second. At zero
+   specificity anything overrides it, deliberately. The rule below is
+   unwrapped, so `.link`'s own font-weight still beats the `font` shorthand
+   here regardless of source order. */
+:where(.link) {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 500;
+  border-radius: 2px;
+  transition: color var(--dur-1) var(--ease);
+}
+
+.link:hover {
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}

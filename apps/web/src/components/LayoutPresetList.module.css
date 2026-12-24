@@ -1,0 +1,60 @@
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 7px 8px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-h);
+  font: inherit;
+  font-size: var(--fs-md);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease);
+}
+
+.rows[data-density="comfortable"] .row {
+  padding: 9px 8px;
+  font-size: var(--fs-md);
+}
+
+.row:hover {
+  background: var(--accent-bg);
+}
+
+.row:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.row svg {
+  flex: none;
+  color: var(--accent);
+}
+
+/* See Taskbar.module.css's identical block (KAN-185). */
+@media (hover: none) {
+  .row:hover {
+    background: none;
+  }
+}
+
+/* Comfortable is the touch density; same 44px-ish floor reasoning as
+   RowButton's own coarse-pointer bump. */
+@media (pointer: coarse) {
+  .rows[data-density="comfortable"] .row {
+    padding: var(--space-3) var(--space-2-5);
+    font-size: var(--fs-base);
+  }
+}

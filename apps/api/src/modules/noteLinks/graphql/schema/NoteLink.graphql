@@ -1,0 +1,15 @@
+extend type Note {
+  linkedEntities: [Entity!]!
+  linkedNotes: [Note!]!
+  """
+  The notes the caller may see that link to this note, oldest first. At most
+  `first` (default and maximum 500) per call; pass the last returned note's id
+  as `after` for the next page. A page shorter than `first` is the end.
+  """
+  backlinks(first: Int, after: ID): [Note!]!
+}
+
+extend type Entity {
+  "The notes the caller may see that link to this entity; paged like `Note.backlinks`."
+  backlinks(first: Int, after: ID): [Note!]!
+}

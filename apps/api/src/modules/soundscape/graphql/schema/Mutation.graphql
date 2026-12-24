@@ -1,0 +1,102 @@
+extend type Mutation {
+  """
+  Uploads an audio file into the campaign's library. Requires
+  MANAGE_SOUNDSCAPE.
+
+  `durationSeconds` is supplied by the client, read off its own audio element
+  once the file's metadata has loaded — the server does not decode the
+  container for a value used only for loop arithmetic and a progress bar. It
+  is therefore a claim, and the domain bounds it accordingly.
+
+  `name` is optional; omitted, the track is labelled with the file's name
+  minus its extension.
+  """
+  uploadAudioTrack(
+    campaignId: ID!
+    file: Upload!
+    durationSeconds: Float!
+    name: String
+  ): AudioTrack!
+
+  """
+  Renames a library track. The stored file, its url and its original
+  fileName are untouched — this is a label, not a re-upload. Requires
+  MANAGE_SOUNDSCAPE on the track's OWN campaign.
+  """
+  renameAudioTrack(id: ID!, name: String!): AudioTrack!
+
+  """
+  Removes a track from the library and deletes its file. Requires
+  MANAGE_SOUNDSCAPE on the track's OWN campaign.
+  """
+  deleteAudioTrack(id: ID!): Boolean!
+}
+
+input AddSoundscapeChannelInput {
+  campaignId: ID!
+  source: SoundscapeSource!
+  """
+  Required when `source` is UPLOAD; must be a track in this campaign.
+  """
+  trackId: ID
+  """
+  Required when `source` is YOUTUBE.
+  """
+  videoId: ID
+  """
+  Defaults to the track's name, or "YouTube".
+  """
+  label: String
+  mixVolume: Float
+  loop: Boolean
+}
+
+input UpdateSoundscapeChannelInput {
+  id: ID!
+  """
+  Omitted fields are left alone; this is a partial update.
+  """
+  mixVolume: Float
+  loop: Boolean
+  label: String
+}
+
+extend type Mutation {
+  """
+  Adds a layer to the mix, paused at zero — the caller plays it when ready.
+  Requires MANAGE_SOUNDSCAPE. At most 8 channels, of which at most one may be
+  a YouTube channel.
+  """
+  addSoundscapeChannel(input: AddSoundscapeChannelInput!): Soundscape!
+
+  """
+  Requires MANAGE_SOUNDSCAPE on the channel's OWN campaign.
+  """
+  updateSoundscapeChannel(input: UpdateSoundscapeChannelInput!): Soundscape!
+
+  """
+  Starts a channel. A channel that has run past its end restarts from the top
+  rather than resuming at its own inaudible end.
+  """
+  playSoundscapeChannel(id: ID!): Soundscape!
+
+  """
+  Pauses a channel, banking its current playhead.
+  """
+  pauseSoundscapeChannel(id: ID!): Soundscape!
+
+  """
+  Moves a channel's playhead, leaving it playing or paused as it was.
+  """
+  seekSoundscapeChannel(id: ID!, positionSeconds: Float!): Soundscape!
+
+  """
+  Removes a layer from the mix. The library track itself is untouched.
+  """
+  removeSoundscapeChannel(id: ID!): Soundscape!
+
+  """
+  Stops everything and empties the mix.
+  """
+  clearSoundscape(campaignId: ID!): Soundscape!
+}

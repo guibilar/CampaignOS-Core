@@ -1,0 +1,202 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--taskbar-height);
+  padding: 0 var(--space-2);
+  /* Frosted over the wallpaper rather than a flat fill, so the desktop keeps
+     reading as a surface the bar sits on top of. */
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  backdrop-filter: saturate(160%) blur(20px);
+  -webkit-backdrop-filter: saturate(160%) blur(20px);
+  border-top: 1px solid var(--border);
+}
+
+.start {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  height: 34px;
+  padding: 0 var(--space-3) 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-h);
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease);
+}
+
+.start:hover,
+.start[aria-expanded="true"] {
+  background: var(--accent-bg);
+}
+
+.start[aria-expanded="true"] {
+  border-color: var(--accent-border);
+}
+
+.start:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.sigil {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--accent-grad);
+  color: var(--accent-contrast);
+  font-family: var(--heading);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.divider {
+  flex: none;
+  width: 1px;
+  height: 24px;
+  background: var(--border);
+}
+
+.tasks {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.task {
+  /* The unread pip sits after the label in the DOM and, here, in the flow
+     too (WindowBadge placement="inline") rather than pinned to this corner —
+     .tasks above scrolls, which clips both axes, and a corner pip lost its
+     top edge to that. `position: relative` stays for the focus ring. */
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  max-width: 172px;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+/* `min-width: 0` is what lets the ellipsis actually happen: a flex item will
+   not shrink below its content width without it, so on a badged button the
+   pip was pushed past the 172px cap instead of the name being truncated. */
+.taskLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task:hover {
+  background: color-mix(in srgb, var(--surface) 65%, transparent);
+  color: var(--text-h);
+}
+
+.task:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Underline length encodes window state: a wide accent bar for the focused
+   window, a short dim stub for one that's minimized. */
+.task::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 6px;
+  height: 2px;
+  border-radius: 2px;
+  transform: translateX(-50%);
+  background: var(--text);
+  opacity: 0.45;
+  transition:
+    width var(--dur-2) var(--ease),
+    opacity var(--dur-2) var(--ease),
+    background-color var(--dur-2) var(--ease);
+}
+
+.task[data-state="active"] {
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  color: var(--text-h);
+}
+
+.task[data-state="active"]::after {
+  width: 18px;
+  opacity: 1;
+  background: var(--accent);
+}
+
+.task[data-state="minimized"] {
+  color: var(--text);
+}
+
+.task[data-state="minimized"]::after {
+  opacity: 0.3;
+}
+
+.tray {
+  display: flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  flex: none;
+}
+
+/* The thin strip at the far end, same as every desktop's "show desktop". */
+.peek {
+  flex: none;
+  width: 10px;
+  height: 34px;
+  margin-left: var(--space-0-5);
+  padding: 0;
+  border: none;
+  border-left: 1px solid var(--border);
+  background: none;
+  cursor: pointer;
+}
+
+.peek:hover {
+  background: var(--accent-bg);
+}
+
+.peek:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Hover backgrounds are a mouse affordance; on touch they don't preview
+   anything and iOS Safari can leave them visually "stuck" after a tap
+   until the next tap elsewhere. Suppress them the same way the window
+   CSS files already gate their own hover-only affordances (KAN-185). */
+@media (hover: none) {
+  .start:hover,
+  .task:hover,
+  .peek:hover {
+    background: none;
+  }
+}

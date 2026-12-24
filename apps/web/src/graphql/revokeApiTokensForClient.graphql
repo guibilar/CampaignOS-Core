@@ -1,0 +1,3 @@
+mutation RevokeApiTokensForClient($clientId: ID!) {
+  revokeApiTokensForClient(clientId: $clientId)
+}

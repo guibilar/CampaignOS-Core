@@ -1,0 +1,40 @@
+{
+  "name": "@campaignos/database",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "sync:schemas": "tsx scripts/syncPluginSchemas.ts",
+    "generate": "pnpm run sync:schemas && prisma generate",
+    "migrate": "pnpm run sync:schemas && prisma migrate dev",
+    "migrate:deploy": "pnpm run sync:schemas && prisma migrate deploy && pnpm run backfill:tag-names",
+    "studio": "pnpm run sync:schemas && prisma studio",
+    "format": "pnpm run sync:schemas && prisma format",
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.scripts.json",
+    "lint": "eslint .",
+    "dev": "tsx watch src/test.ts",
+    "dev:debug": "tsx watch --inspect=9230 src/test.ts",
+    "seed": "tsx prisma/seed.ts",
+    "bootstrap:admin": "tsx scripts/bootstrapSysAdmin.ts",
+    "backfill:email-encryption": "tsx scripts/backfillEmailEncryption.ts",
+    "backfill:campaign-invite-users": "tsx scripts/backfillCampaignInviteUsers.ts",
+    "backfill:tag-names": "tsx --tsconfig tsconfig.source-deps.json scripts/backfillTagNames.ts",
+    "test": "vitest run",
+    "test:unit": "vitest run --config vitest.unit.config.ts",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
+  },
+  "dependencies": {
+    "@campaignos/domain": "workspace:*",
+    "@campaignos/plugin-runtime": "workspace:*",
+    "@campaignos/plugin-sdk": "workspace:*",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "bcrypt-ts": "^9.0.3",
+    "dotenv": "^18.0.10"
+  },
+  "devDependencies": {
+    "prisma": "^7.10.1",
+    "vitest": "^5.1.2"
+  }
+}

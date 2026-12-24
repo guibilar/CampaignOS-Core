@@ -1,0 +1,6 @@
+mutation RenameMap($id: ID!, $name: String!) {
+  renameMap(id: $id, name: $name) {
+    id
+    name
+  }
+}

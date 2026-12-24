@@ -1,0 +1,65 @@
+input CreateMarkerInput {
+  visibility: MapVisibility
+  campaignId: ID!
+  mapId: ID!
+  entityId: ID
+  name: String!
+  lat: Float!
+  lng: Float!
+  description: String
+}
+
+input UpdateMarkerInput {
+  visibility: MapVisibility
+  id: ID!
+  # Pass null to unlink; omit to leave the existing link untouched.
+  entityId: ID
+  name: String
+  lat: Float
+  lng: Float
+  description: String
+}
+
+input CreateTerritoryInput {
+  visibility: MapVisibility
+  campaignId: ID!
+  mapId: ID!
+  entityId: ID
+  name: String!
+  type: String!
+  geometry: String!
+  description: String
+}
+
+input UpdateTerritoryInput {
+  visibility: MapVisibility
+  id: ID!
+  # Pass null to unlink; omit to leave the existing link untouched.
+  entityId: ID
+  name: String
+  type: String
+  geometry: String
+  description: String
+}
+
+extend type Mutation {
+  createMarker(input: CreateMarkerInput!): Marker!
+  updateMarker(input: UpdateMarkerInput!): Marker!
+  deleteMarker(id: ID!): Boolean!
+  createTerritory(input: CreateTerritoryInput!): Territory!
+  updateTerritory(input: UpdateTerritoryInput!): Territory!
+  deleteTerritory(id: ID!): Boolean!
+  createMap(campaignId: ID!, name: String!, visibility: MapVisibility): Map!
+  setMapVisibility(id: ID!, visibility: MapVisibility!): Map!
+  renameMap(id: ID!, name: String!): Map!
+  deleteMap(id: ID!): Boolean!
+  uploadMapImage(mapId: ID!, file: Upload!): Map!
+  removeMapImage(mapId: ID!): Map!
+  """
+  Storyteller-only (KAN-128's BROADCAST_TO_PLAYERS). Pushes the caller's
+  current map center/zoom to the targeted player(s) via the
+  `forceSyncViewport` subscription (KAN-129). Persists nothing — this is a
+  transient live-view nudge, not a saved map state.
+  """
+  forceSyncViewport(input: ForceSyncViewportInput!): Boolean!
+}

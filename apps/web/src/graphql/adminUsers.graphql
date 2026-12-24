@@ -1,0 +1,14 @@
+query AdminUsers($before: String, $beforeId: ID, $limit: Int) {
+  adminUsers(before: $before, beforeId: $beforeId, limit: $limit) {
+    users {
+      id
+      email
+      displayName
+      role
+      isBanned
+      createdAt
+      lastLoginAt
+    }
+    hasMore
+  }
+}

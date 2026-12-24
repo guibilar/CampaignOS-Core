@@ -1,0 +1,113 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--surface);
+}
+
+/* An app kept alive behind the foreground one (it holds unsaved work). The
+   class's display: flex would otherwise beat the UA's [hidden] rule. */
+.wrap[hidden] {
+  display: none;
+}
+
+.appBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  padding: 8px 14px 8px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+/* The refetch indicator for the app bar's refresh button. A 2px strip under
+   the bar rather than the desktop's full-content dimming overlay — a phone
+   shows one app at a time, so covering the content to report that it's
+   being refreshed hides the thing you're waiting to see.
+
+   Kept mounted and toggled by opacity so it can fade rather than pop, and
+   so the animation isn't restarted by every unrelated re-render. */
+.loadingBar {
+  position: relative;
+  flex: none;
+  height: 2px;
+  overflow: hidden;
+  background: var(--accent-bg);
+  opacity: 0;
+  transition: opacity var(--dur-1) var(--ease);
+}
+
+.loadingBar[data-loading="true"] {
+  opacity: 1;
+}
+
+.loadingBar[data-loading="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: var(--accent);
+  animation: mobile-app-loading var(--dur-pulse) var(--ease) infinite;
+}
+
+@keyframes mobile-app-loading {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(350%);
+  }
+}
+
+.title {
+  flex: 1;
+  margin: 0;
+  font-family: var(--sans);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--text-h);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-4);
+  /* Reaching the end of an app's content shouldn't hand the scroll to the
+     shell behind it — same containment the drawer and the shell itself
+     apply. */
+  overscroll-behavior: contain;
+  /* The same query container packages/ui's Window.module.css declares on a
+     desktop window body, and for the same reason — except here it was
+     missing entirely, which made every `@container window (...)` rule in the
+     app dead code on a phone.
+
+     That failure is silent and it points the wrong way: those rules exist to
+     handle a *narrow* container, so the shell that is always narrow was the
+     one shell where none of them could ever apply. EntityWindow's
+     `@container window (max-width: 420px)` unfloats a 160px portrait once the
+     text beside it gets cramped; on a 375px phone the body is 343px — well
+     under the threshold — and the portrait stayed floated, leaving a 175px
+     column that wrapped a long entity name over five lines.
+
+     Inline-axis only, matching Window: the block axis carries this element's
+     own scrolling and must not be contained. */
+  container-type: inline-size;
+  container-name: window;
+}
+
+/* Landscape: the app bar is pure chrome above the app's own content, and
+   the viewport it's eating into is ~390px tall. */
+@media (max-height: 480px) {
+  .appBar {
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  }
+
+  .body {
+    padding: var(--space-2) var(--space-3);
+  }
+}

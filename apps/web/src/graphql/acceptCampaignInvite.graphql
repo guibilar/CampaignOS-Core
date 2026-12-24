@@ -1,0 +1,5 @@
+mutation AcceptCampaignInvite($token: String!) {
+  acceptCampaignInvite(token: $token) {
+    campaignId
+  }
+}

@@ -1,0 +1,170 @@
+.bar {
+  /* TrayButton (the shared tray control) sizes off these — mapped onto the
+     shell metric so the coarse-pointer and short-viewport overrides in
+     MobileDesktop.module.css move the bar's height and its targets
+     together. */
+  --tray-button-size: var(--statusbar-button-size);
+  --tray-button-pad-x: 6px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  height: var(--statusbar-height);
+  /* Grows upward past the notch the same way MobileNavBar grows down past
+     the home indicator — content-box, so the controls keep their full
+     --statusbar-height row. In landscape the cutout moves to a side, hence
+     the horizontal insets too. */
+  padding: var(--safe-top) calc(var(--space-2) + var(--safe-right)) 0
+    calc(var(--space-2) + var(--safe-left));
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  backdrop-filter: saturate(160%) blur(20px);
+  -webkit-backdrop-filter: saturate(160%) blur(20px);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  transition:
+    opacity var(--dur-2) var(--ease),
+    transform var(--dur-2) var(--ease);
+}
+
+.controls[data-hidden="true"] {
+  opacity: 0;
+  transform: translateY(-6px);
+  pointer-events: none;
+}
+
+/* The roll "notification": overlays the same strip the controls sit in,
+   so a roll takes over the bar rather than pushing it down. Hidden by
+   default (rather than unmounted) so it can crossfade with .controls
+   using nothing but CSS transitions. */
+.rollBanner {
+  position: absolute;
+  /* Not `inset: 0`: the banner covers the same strip .controls occupies,
+     and .bar's own box now extends up under the notch. Starting at
+     --safe-top keeps the roll text out of the cutout while the banner's
+     background still fills the bar edge to edge. */
+  inset: var(--safe-top) 0 0 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 calc(var(--space-2) + var(--safe-right)) 0
+    calc(var(--space-2) + var(--safe-left));
+  background: var(--accent-bg);
+  color: var(--text-h);
+  transition:
+    opacity var(--dur-2) var(--ease),
+    transform var(--dur-2) var(--ease);
+}
+
+.rollBanner svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.rollBanner[data-hidden="true"] {
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+}
+
+/* A roll linked to an entity whose plugin recognizes it as a pass/fail
+   check (see classifyDiceRollOutcome) colors the whole notification by
+   outcome instead of the neutral accent — the "did it work" signal a
+   glance at the status bar should answer without reading the text. Text/
+   icon/total-chip colors below apply whenever any of the four is set. */
+.rollBanner[data-outcome="critical"] {
+  background: var(--accent-grad, var(--accent));
+}
+
+.rollBanner[data-outcome="success"] {
+  background: var(--success-solid);
+}
+
+.rollBanner[data-outcome="failure"] {
+  background: var(--warning-solid);
+}
+
+.rollBanner[data-outcome="fumble"] {
+  background: var(--danger-solid);
+}
+
+.rollBanner[data-outcome] {
+  color: var(--status-contrast);
+}
+
+.rollBanner[data-outcome] svg {
+  color: var(--status-contrast);
+}
+
+.rollBanner[data-outcome] .rollDetail {
+  color: var(--on-media-muted);
+}
+
+.rollBanner[data-outcome] .rollTotal {
+  background: var(--on-media-fill);
+  color: var(--status-contrast);
+}
+
+/* The critical fill is the accent gradient, which is light in dark mode, so
+   white --status-contrast fell to ~1.9:1 there. --accent-contrast is the
+   label colour every preset (and plugin theme) guarantees 4.5:1 against
+   every stop of its own --accent-grad (tokenContrast.test.ts). */
+.rollBanner[data-outcome="critical"],
+.rollBanner[data-outcome="critical"] svg,
+.rollBanner[data-outcome="critical"] .rollDetail,
+.rollBanner[data-outcome="critical"] .rollTotal {
+  color: var(--accent-contrast);
+}
+
+.rollOutcome {
+  flex: none;
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.rollText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+}
+
+.rollText strong {
+  font-weight: 650;
+}
+
+.rollDetail {
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: var(--fs-2xs);
+}
+
+.rollTotal {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.spacer {
+  flex: 1;
+  min-width: 0;
+}

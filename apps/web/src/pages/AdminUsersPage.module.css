@@ -1,0 +1,267 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.lede {
+  color: var(--text);
+  font-size: var(--fs-lg);
+  margin-top: var(--space-1);
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.status {
+  color: var(--text);
+  margin-top: var(--space-5);
+}
+
+/* The card itself is ui's SettingsSection; these panels keep their denser
+   padding and page-flow spacing. Element-qualified (section.panel, .panel
+   h2) so the overrides beat the component's single-class rules regardless
+   of CSS emission order. */
+section.panel {
+  margin-top: var(--space-5);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.panel h2 {
+  font-size: 16px;
+  margin: 0 0 var(--space-2);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2-5) var(--space-2);
+  border-radius: var(--radius-sm);
+  border-bottom: 1px solid var(--border);
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+/* The identity is the row's handle — hovering it is how you keep your place
+   scanning a long list sideways to the actions. Pointer-gated so it never
+   sticks on touch. */
+@media (hover: hover) {
+  .row:hover {
+    background: var(--surface-2);
+  }
+}
+
+.primary,
+.identity {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  color: var(--text-h);
+  font-weight: 550;
+}
+
+.email {
+  color: var(--text);
+}
+
+.roleCell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.role {
+  color: var(--text);
+  font-size: var(--fs-sm);
+  letter-spacing: 0.04em;
+}
+
+.sentDate {
+  flex-shrink: 0;
+  font-size: var(--fs-sm);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-1);
+}
+
+.loadMore {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-4);
+}
+
+.auditSection {
+  margin-top: 28px;
+}
+
+/* Column labels for .userRow's desktop grid — same track sizes, so the
+   heading text sits over the cell it names. */
+.tableHead {
+  display: none;
+}
+
+/* From 900px the user rows become a real table: fixed tracks for role and
+   the two dates so they line up column-wise instead of each row ending
+   wherever its own text does, and the email drops under the name rather
+   than sharing a line with it. Roomier than the flex fallback because a
+   desktop pointer doesn't need the density a phone list does. */
+/* The actions track: a row shows at most three icon buttons (promote/demote,
+   reassign, ban/unban), each 28px — 44px on a coarse pointer, IconButton's
+   touch sizing. A fixed 84px fit neither: three buttons spilled out of it on
+   a mouse and badly on a touch laptop or tablet. The floor is the widest row
+   so the header (a separate grid) and every row resolve to the same width
+   and stay aligned; max-content above it means a fourth button would widen
+   the column rather than overflow it. */
+.tableHead,
+.userRow {
+  --actions-track-min: calc(3 * 28px + 2 * var(--space-1));
+}
+
+@media (pointer: coarse) {
+  .tableHead,
+  .userRow {
+    --actions-track-min: calc(3 * 44px + 2 * var(--space-1));
+  }
+}
+
+@media (min-width: 900px) {
+  .tableHead,
+  .userRow {
+    display: grid;
+    grid-template-columns:
+      minmax(0, 1fr) 150px 110px 110px
+      minmax(var(--actions-track-min), max-content);
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .tableHead {
+    padding: 0 var(--space-2) var(--space-2);
+    border-bottom: 1px solid var(--border);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+
+  .userRow .identity {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    overflow: visible;
+  }
+
+  .userRow .separator {
+    display: none;
+  }
+
+  .userRow .name,
+  .userRow .email {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .userRow .email {
+    font-size: var(--fs-md);
+  }
+
+  .userRow .actions {
+    justify-content: flex-end;
+  }
+}
+
+/* Below the grid the user row is a flex line, and the reassign panel a ban
+   opens inside it has to take a line of its own rather than squeeze in
+   beside the actions — so the row wraps. The identity keeps a zero basis,
+   so wrapping only ever moves the panel down and never pushes the role and
+   dates off the first line (the phone layout below gives the identity its
+   own line instead). From 900px the row is a grid and neither applies. */
+.userRow {
+  flex-wrap: wrap;
+}
+
+.userRow > .identity {
+  flex-basis: 0;
+}
+
+/* The rows are `email | role | date | up to four icon buttons` on one line,
+   which needs roughly 500px to not collide — and on a touch device the
+   buttons are 44px each (IconButton's coarse-pointer sizing), so the
+   actions alone claim ~190px of a 360px screen and the email is squeezed to
+   an ellipsis two characters in.
+
+   Below that width the row becomes two lines: the identity on its own,
+   then the metadata and the actions beneath it. Pure CSS, so the markup
+   stays one flat row and the reading order is unchanged. */
+@media (max-width: 640px) {
+  .row {
+    flex-wrap: wrap;
+    padding: var(--space-2-5) 0;
+  }
+
+  section.panel {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+
+  .primary,
+  .identity {
+    /* Its own full-width line. `anywhere` because an email address is one
+       unbroken token and will otherwise overflow rather than wrap. */
+    flex: 1 1 100%;
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* Same stack as the desktop grid uses, for the same reason: a name and an
+     address rarely fit one phone line together, and wrapping them as one
+     run strands the separator at the end of the first line. */
+  .identity {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .userRow > .identity {
+    flex-basis: 100%;
+  }
+
+  .separator {
+    display: none;
+  }
+
+  /* Pushed to the end of the second line, away from the metadata, so a
+     destructive action isn't adjacent to text you might be tapping to
+     select. */
+  .actions {
+    margin-left: auto;
+  }
+}

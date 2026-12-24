@@ -1,0 +1,10 @@
+# Re-parents a note. The server rejects cycles and over-deep nesting, so the
+# error this can return is a real one to render rather than a theoretical one.
+mutation MoveNote($id: ID!, $parentNoteId: ID) {
+  moveNote(id: $id, parentNoteId: $parentNoteId) {
+    id
+    title
+    parentNoteId
+    hasHiddenParent
+  }
+}

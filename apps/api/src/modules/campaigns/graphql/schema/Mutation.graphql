@@ -1,0 +1,31 @@
+input CreateCampaignDTO {
+  name: String!
+  description: String
+  disabledWindows: [String!]
+  combatMode: CombatMode
+  combatTurnSeconds: Int
+  requireSheetApproval: Boolean
+  systemId: String
+}
+
+input UpdateCampaignInput {
+  id: ID!
+  name: String
+  description: String
+  disabledWindows: [String!]
+  combatMode: CombatMode
+  """
+  Default combat turn length in seconds for this table's round clock, or 0
+  for a table that doesn't time turns. Pre-fills a new ROUND CampaignTimer;
+  changing it never retargets an existing one.
+  """
+  combatTurnSeconds: Int
+  requireSheetApproval: Boolean
+  systemId: String
+}
+
+extend type Mutation {
+  createCampaign(input: CreateCampaignDTO!): Campaign!
+  updateCampaign(input: UpdateCampaignInput!): Campaign!
+  archiveCampaign(id: ID!): Boolean!
+}

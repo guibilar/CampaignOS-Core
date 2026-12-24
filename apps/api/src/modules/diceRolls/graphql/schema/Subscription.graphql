@@ -1,0 +1,12 @@
+extend type Subscription {
+  """
+  Live feed of every roll logged in a campaign — tied to a session or not
+  (KAN-134/KAN-138/KAN-142). Emits each new `DiceRoll` as it's created, for
+  every client currently watching that campaign's aggregated roll feed.
+  Null for an event a given subscriber isn't allowed to see (e.g. a
+  PRIVATE session's roll reaching a non-attendee) — filtered per-subscriber
+  rather than omitted from the channel, since visibility depends on the
+  subscriber's own role/attendee status.
+  """
+  campaignDiceRolled(campaignId: ID!): DiceRoll
+}

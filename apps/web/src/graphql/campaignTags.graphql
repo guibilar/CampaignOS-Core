@@ -1,0 +1,6 @@
+query CampaignTags($campaignId: ID!) {
+  campaignTags(campaignId: $campaignId) {
+    id
+    name
+  }
+}

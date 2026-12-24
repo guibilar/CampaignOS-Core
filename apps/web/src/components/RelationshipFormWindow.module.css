@@ -1,0 +1,17 @@
+.swapRow {
+  display: flex;
+  justify-content: center;
+  margin-top: -6px;
+  margin-bottom: -6px;
+}
+
+.advancedDetails > summary {
+  cursor: pointer;
+  user-select: none;
+  /* Matches the weight/size FormField gives its own labels, so the
+     collapsed row reads as one of the form's fields rather than a stray
+     disclosure — same rule TerritoryFormWindow's geometryDetails uses. */
+  font-size: 0.9em;
+  font-weight: 500;
+  margin-bottom: var(--space-1);
+}

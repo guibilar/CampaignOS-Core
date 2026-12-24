@@ -1,0 +1,36 @@
+enum CombatMode {
+  AUTOMATED
+  MANUAL
+}
+
+enum CampaignKind {
+  CAMPAIGN
+  SCENARIO
+}
+
+type Campaign {
+  id: ID!
+  name: String!
+  description: String
+  createdAt: String!
+  updatedAt: String!
+  archivedAt: String
+  members: [CampaignMember!]!
+  disabledWindows: [String!]!
+  combatMode: CombatMode!
+  """
+  Default combat turn length in seconds for this table's round clock, 0 when
+  the table doesn't time turns.
+  """
+  combatTurnSeconds: Int!
+  """
+  When true, a player-owner's character-sheet changes queue as
+  SheetChangeRequests for a writer role to approve instead of applying
+  directly.
+  """
+  requireSheetApproval: Boolean!
+  systemId: String
+  kind: CampaignKind!
+  theme: CampaignTheme
+  lastSessionAt: String
+}

@@ -1,0 +1,37 @@
+enum UserRole {
+  USER
+  SYSADMIN
+}
+
+type User {
+  id: ID!
+  "How this user is shown to everyone else. Never null — defaults to the email's local part."
+  displayName: String!
+  avatarUrl: String
+  "A shareable, non-email identifier for adding this account to a campaign. Public, like displayName — never null, never reassigned."
+  campaignOsNumber: String!
+  """
+  Null unless you are this user or a SysAdmin. Visible to every campaign peer
+  otherwise, which would point anyone at the platform's admin accounts.
+  """
+  role: UserRole
+  "True once the account has been deleted. Its rows survive as tombstones."
+  isDeleted: Boolean!
+
+  """
+  Null unless you are this user or a SysAdmin. Reachable through
+  CampaignMember.user, AdminInvite.invitedBy and Session.attendees, so it
+  would otherwise hand every campaign member every peer's address.
+  """
+  email: String
+  "Null unless you are this user or a SysAdmin."
+  isBanned: Boolean
+  "Null unless you are this user or a SysAdmin."
+  bannedAt: String
+  "Null unless you are this user or a SysAdmin."
+  createdAt: String
+  "Null unless you are this user or a SysAdmin."
+  updatedAt: String
+  "Null unless you are this user or a SysAdmin, or the user has never signed in."
+  lastLoginAt: String
+}

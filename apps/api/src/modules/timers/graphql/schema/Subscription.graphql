@@ -1,0 +1,19 @@
+extend type Subscription {
+  """
+  Fires whenever any timer in the campaign is created, retargeted, started,
+  paused, reset, advanced or deleted — state transitions only, never a tick,
+  so a running timer costs no traffic at all.
+
+  Any campaign member may subscribe. Delivery is filtered per subscriber:
+  a Player or Observer never receives a timer whose `visibleToPlayers` is
+  false, and a timer they could see being hidden reaches them as a DELETED
+  event rather than as silence, so it disappears from their screen instead
+  of freezing there.
+  """
+  # Nullable on purpose: `resolve` returns null to drop an event for a
+  # subscriber who may no longer see it (membership revoked, visibility
+  # tightened). Declared non-null, graphql-js cannot deliver that drop and
+  # raises a non-nullable-field error into the stream instead — which tells
+  # a removed member that something just happened.
+  campaignTimerChanged(campaignId: ID!): CampaignTimerEvent
+}

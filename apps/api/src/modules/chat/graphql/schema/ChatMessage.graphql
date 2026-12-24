@@ -1,0 +1,71 @@
+"""
+Who a chat message reaches. `STORYTELLER` is a role check re-evaluated against
+the *reader's* current role — a demoted Co-Storyteller loses the channel's
+history too. `WHISPER` is a fixed recipient set resolved when the message was
+sent. See packages/domain's ChatMessageVisibility for why these cannot share
+one mechanism.
+"""
+enum ChatMessageVisibility {
+  PARTY
+  STORYTELLER
+  WHISPER
+}
+
+type ChatMessage {
+  id: ID!
+  campaignId: ID!
+  authorUserId: ID!
+  # The author's membership in this campaign, for their display name and
+  # role. Null only if they have since left the campaign — the message row
+  # itself outlives a membership, and is deleted only with the user.
+  author: CampaignMember
+  # Empty string once `deletedAt` is set — the text is dropped when a message
+  # is retracted, not withheld per viewer, so every reader gets the same
+  # tombstone. Render the retraction from `deletedAt`, never from an empty
+  # body.
+  body: String!
+  visibility: ChatMessageVisibility!
+  # Whether a character said this or the person playing them did. A second
+  # axis entirely independent of `visibility`: nothing filters on it, and a
+  # Storyteller message or a whisper may be either register. Fixed when the
+  # message was sent — an edit corrects wording, not which mouth it came from.
+  inCharacter: Boolean!
+  # Who a WHISPER was addressed to. Empty for every other level. Only ever
+  # readable by someone who can already read the message itself, so this
+  # cannot be used to learn who is being whispered to.
+  recipients: [CampaignMember!]!
+  createdAt: String!
+  # When the author last corrected this message, null if never. An edit is
+  # shown as an edit; clients should badge it rather than swap the text
+  # silently.
+  editedAt: String
+  # When this message was retracted, null if it still stands. The row remains
+  # in the feed at its original position with an empty body — see the
+  # `deletedAt` comment in the Prisma schema for why a hole would be worse.
+  deletedAt: String
+  # This message's own position in the feed. Pass it back as `before` to page
+  # older, or as `after` to catch up on a reconnect. Opaque — clients must
+  # echo it, not build it. See packages/domain's ChatMessageCursor for why it
+  # carries the message id and not just a timestamp.
+  cursor: String!
+}
+
+type ChatMessagePage {
+  messages: [ChatMessage!]!
+  hasMore: Boolean!
+  # Where the next older page starts: pass it back as
+  # `campaignChatMessages(before:)`. Usually the last message returned; after a
+  # read cut short by a long stretch you cannot see, a sealed token that skips
+  # that stretch without saying where it ends — paging from the last message
+  # you *received* instead can re-read the same stretch forever. Null
+  # when `hasMore` is false, and always null on the two catch-up queries, which
+  # are reloaded from the top rather than paged. Opaque: never parse or compare it.
+  nextCursor: String
+  # The server's clock when this page was read. Pass the most recent one back
+  # as `campaignChatRevisionsSince(since:)` to learn what has been edited or
+  # retracted since. Exists so that comparison is made against the clock the
+  # revisions were stamped with rather than the client's own, which may be
+  # minutes out — and the window it would skip is the one holding the
+  # retractions.
+  syncedAt: String!
+}

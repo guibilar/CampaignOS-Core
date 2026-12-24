@@ -1,0 +1,30 @@
+enum AdminInviteStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+}
+
+type AdminInvite {
+  id: ID!
+  email: String!
+  status: AdminInviteStatus!
+  """
+  Derived from expiresAt, not stored — a PENDING row past its expiresAt is
+  expired without needing a background job to flip its status.
+  """
+  isExpired: Boolean!
+  invitedByUserId: ID!
+  invitedBy: User!
+  expiresAt: String!
+  acceptedAt: String
+  createdAt: String!
+  updatedAt: String!
+}
+
+"""
+What an anonymous visitor sees at /register/:token — deliberately thin (no
+invite id, no inviter) since this is served without authentication.
+"""
+type AdminInvitePreview {
+  email: String!
+}

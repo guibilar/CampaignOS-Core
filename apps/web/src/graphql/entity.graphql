@@ -1,0 +1,32 @@
+query Entity($id: ID!) {
+  entity(id: $id) {
+    id
+    campaignId
+    name
+    type
+    category
+    description
+    image
+    color
+    extensionValues
+    canViewSheet
+    sheetPublic
+    visibility
+    isPlayerCharacter
+    ownerUserId
+    ownerMember {
+      userId
+      user {
+        id
+        displayName
+      }
+    }
+    hiddenFromGraph
+    tags {
+      id
+      name
+    }
+    createdAt
+    updatedAt
+  }
+}

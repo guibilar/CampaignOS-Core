@@ -1,0 +1,106 @@
+.wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--surface-2);
+}
+
+/* Clips the magnified image to the window instead of letting it spill over
+   the desktop, and is the box every measurement in useImageZoom is taken
+   against. touch-action: none so a pinch or a drag inside it is ours and
+   never the browser's own page zoom/scroll. */
+.viewport {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.viewport:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring) inset;
+}
+
+.viewport[data-pannable] {
+  cursor: grab;
+}
+
+.viewport[data-panning] {
+  cursor: grabbing;
+}
+
+.image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  /* The transform useImageZoom writes scales about the centre, which is the
+     same origin its offset maths assumes. */
+  transform-origin: center center;
+  /* A dragged picture must not be selected, and its own drag ghost is
+     already off via draggable={false}. */
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Floating over the picture rather than taking a strip of the window: these
+   windows open small, and a toolbar row would come out of the only space
+   the image has. Same discretion as EntityWindow's portrait chip — dimmed
+   at rest, full strength on hover or keyboard focus. */
+.controls {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  padding: var(--space-0-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  opacity: 0.6;
+  transition: opacity var(--dur-1) var(--ease);
+}
+
+.controls:hover,
+.controls:focus-within {
+  opacity: 1;
+}
+
+/* Two-class specificity, same reason as EntityWindow's portrait chip:
+   IconButton's own base rule matches a single class here, so a bare
+   override would win or lose on stylesheet order. */
+.controls .controlButton {
+  border-radius: var(--radius-pill);
+}
+
+.level {
+  min-width: 44px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.level:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.level:not(:disabled):hover {
+  color: var(--text-h);
+}
+
+.level:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}

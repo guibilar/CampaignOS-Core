@@ -1,0 +1,10 @@
+mutation Register($input: RegisterUserInput!) {
+  registerUser(input: $input) {
+    user {
+      id
+      email
+      displayName
+      role
+    }
+  }
+}

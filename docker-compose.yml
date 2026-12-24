@@ -1,0 +1,217 @@
+name: campaignos
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-campaignos}
+      # Fail-fast like JWT_SECRET and RESEND_API_KEY below, rather than
+      # falling back to a value that is published in this file. A default
+      # password is only ever a default in the deployments that most need
+      # it not to be.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set (see .env.example)}
+      POSTGRES_DB: ${POSTGRES_DB:-campaignos}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    # Not published by default. Postgres holds every credential hash in the
+    # system and nothing outside this compose network needs to reach it —
+    # the api service talks to it over the internal network by name. Add a
+    # "ports:" mapping locally if you want a psql client on the host.
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-campaignos} -d ${POSTGRES_DB:-campaignos}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # `prisma migrate deploy` applies every pending migration in one pass —
+  # there is no way to have it pause mid-run for an external script. That's
+  # fine for a fresh database (a new install has no User/CampaignInvite rows
+  # to backfill, so the NOT NULL/uniqueness constraints in migrations
+  # 20260808020000_enforce_email_hash_uniqueness and
+  # 20260808040000_campaign_invite_by_user are vacuously satisfied), which
+  # is what this compose stack always starts from.
+  #
+  # Upgrading an EXISTING deployment that already has real rows is a manual,
+  # two-step operation, not something this service can do automatically:
+  # first deploy only the four migrations up to and including
+  # 20260808030000_add_campaign_invite_invited_user, run `pnpm --filter
+  # @campaignos/database run backfill:email-encryption` followed by
+  # `backfill:campaign-invite-users` against that database, THEN deploy the
+  # version containing the two contract migrations. Skipping the backfills
+  # doesn't corrupt anything — the contract migrations simply fail outright
+  # (SET NOT NULL on a column with existing NULLs), which is the intended
+  # guardrail.
+  # DATABASE_URL below (here, on bootstrap and on api) splices POSTGRES_PASSWORD
+  # into a URL unescaped, so the password must be URL-safe — generate it with
+  # `openssl rand -hex 32` (.env.example). A password with `/`, `+`, `=`, `@` or
+  # `:` breaks the URL and the stack stalls here; to keep such a password, set
+  # DATABASE_URL in .env to a pre-encoded URL, which all three services prefer.
+  migrate:
+    image: campaignos-api:latest
+    command:
+      ["pnpm", "--filter", "@campaignos/database", "run", "migrate:deploy"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-campaignos}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-campaignos}}
+      EMAIL_ENCRYPTION_KEY: ${EMAIL_ENCRYPTION_KEY:?EMAIL_ENCRYPTION_KEY must be set (see .env.example)}
+      EMAIL_HASH_KEY: ${EMAIL_HASH_KEY:?EMAIL_HASH_KEY must be set (see .env.example)}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # First-SysAdmin bootstrap. No-ops (exit 0) once any SysAdmin already
+  # exists, so a redeploy never clobbers a live admin's password with
+  # whatever ADMIN_PASSWORD is currently sitting in the deploy env — see
+  # packages/database/scripts/bootstrapSysAdmin.ts. Its update-existing-user
+  # path decrypts whatever's already in that row, so on an existing
+  # deployment this also has to wait for the manual backfill described on
+  # `migrate` above — fine for the fresh-install path this stack always
+  # starts from, where there's no pre-existing row to decrypt.
+  bootstrap:
+    image: campaignos-api:latest
+    command:
+      ["pnpm", "--filter", "@campaignos/database", "run", "bootstrap:admin"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-campaignos}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-campaignos}}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?ADMIN_EMAIL must be set (see .env.example)}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD must be set (see .env.example)}
+      EMAIL_ENCRYPTION_KEY: ${EMAIL_ENCRYPTION_KEY:?EMAIL_ENCRYPTION_KEY must be set (see .env.example)}
+      EMAIL_HASH_KEY: ${EMAIL_HASH_KEY:?EMAIL_HASH_KEY must be set (see .env.example)}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  api:
+    image: campaignos-api:latest
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      bootstrap:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-campaignos}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-campaignos}}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set (see .env.example)}
+      EMAIL_ENCRYPTION_KEY: ${EMAIL_ENCRYPTION_KEY:?EMAIL_ENCRYPTION_KEY must be set (see .env.example)}
+      EMAIL_HASH_KEY: ${EMAIL_HASH_KEY:?EMAIL_HASH_KEY must be set (see .env.example)}
+      RESEND_API_KEY: ${RESEND_API_KEY:?RESEND_API_KEY must be set (see .env.example)}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-no-reply@example.com}
+      # Fail-fast: this is the CORS allowlist *and* the base of every emailed
+      # invite/reset link, so a forgotten value mails real users links
+      # pointing at localhost rather than failing visibly.
+      WEB_ORIGIN: ${WEB_ORIGIN:?WEB_ORIGIN must be set (see .env.example)}
+      # The web service's nginx sits in front and appends X-Forwarded-For,
+      # so the header can be believed here. Anything reaching the published
+      # port below bypasses that hop — see apps/api/src/graphql/clientIp.ts.
+      TRUST_PROXY: "true"
+      # Which hops' X-Forwarded-For entries to believe (addresses or CIDR
+      # ranges). Without this, clientIp.ts is default-deny and ignores the
+      # header entirely (keying on the socket peer), because "any
+      # private-range peer" would also cover every other container/pod sharing
+      # this network — any of which could then forge X-Forwarded-For and rotate
+      # its rate-limit key. Two hops are named:
+      #   - 172.28.0.10, the web/nginx service's fixed address (see its
+      #     ipv4_address below) — the only peer whose header is read at all;
+      #   - 172.28.0.1, the network's gateway. The host TLS terminator README
+      #     requires reaches nginx's loopback-published port through it, so it
+      #     is the address nginx appends. clientIp.ts walks the header from the
+      #     right past both and keys on the client the terminator saw; naming
+      #     only nginx put every user in one rate-limit bucket.
+      # If your terminator reaches nginx some other way (on this network, or
+      # from another host), name its address here instead of the gateway.
+      #
+      # Caveat: the gateway is also the source address of anything on the host
+      # itself that connects to the api's loopback-published port below, so a
+      # host-local process can set its own X-Forwarded-For. That port is
+      # loopback-only for exactly this reason; nothing off-box can do it.
+      # An entry that is not an address or CIDR range stops the api at boot.
+      TRUSTED_PROXY_IPS: "172.28.0.10,172.28.0.1"
+      # `memory` (one instance) or `postgres` (LISTEN/NOTIFY, needed for more
+      # than one api replica). Passed through explicitly: compose reads .env
+      # only to fill in ${...} here, it does not hand the file's variables to
+      # the container. An unknown value stops the api at boot rather than
+      # quietly falling back to `memory`.
+      PUBSUB_DRIVER: ${PUBSUB_DRIVER:-memory}
+    volumes:
+      - api-uploads:/app/apps/api/uploads
+    # Bound to loopback only. Public traffic must go through the web/nginx hop
+    # (which appends X-Forwarded-For), never straight at the raw API: reaching
+    # this port directly would bypass that proxy and let a caller forge
+    # X-Forwarded-For to rotate their rate-limit key. Loopback keeps the port
+    # usable for host-local debugging without exposing it off-box. See
+    # apps/api/src/graphql/clientIp.ts (TRUST_PROXY / trusted-peer gate).
+    ports:
+      - "127.0.0.1:${API_PORT:-4000}:4000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:4000/graphql').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        # Vite inlines this into the bundle at build time, so it must be a
+        # build arg — there is no runtime override. Relative by default so the
+        # app talks to the API through the nginx block below (same origin,
+        # which is what the CSP, the body cap and the X-Forwarded-For hop all
+        # assume). See the long note in apps/web/Dockerfile before changing it.
+        VITE_API_URL: ${VITE_API_URL:-/graphql}
+    restart: unless-stopped
+    # Waits for the api's healthcheck rather than its container merely
+    # starting, so the first requests nginx proxies are not answered 502.
+    depends_on:
+      api:
+        condition: service_healthy
+    # Bound to loopback, like the api service above. This listener is plain
+    # HTTP (nginx.conf listens on 8080 with no TLS) while the auth cookie is
+    # marked Secure in production — so publishing it on every interface offers
+    # the internet an origin on which login cannot work by design, and invites
+    # the "fix" of dropping Secure. Put a TLS terminator on the host in front
+    # of this port (it must set X-Forwarded-Proto: https, which is what
+    # nginx.conf keys HSTS off) and let that be the public listener. See the
+    # Docker section of README.md.
+    ports:
+      # Container listens on 8080 (non-root nginx-unprivileged; see
+      # apps/web/Dockerfile and nginx.conf).
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    # Pinned so the api can name it in TRUSTED_PROXY_IPS. A container's address
+    # on a compose network is otherwise assigned dynamically, and the api's
+    # trusted-proxy check compares the socket peer against a fixed value — see
+    # apps/api/src/graphql/clientIp.ts. This is the one hop allowed to set the
+    # X-Forwarded-For the api believes.
+    networks:
+      default:
+        ipv4_address: 172.28.0.10
+
+# A fixed subnet so the web/nginx hop can hold a stable address (above) for the
+# api's TRUSTED_PROXY_IPS to match, and a fixed gateway for the same reason (the
+# host-side TLS terminator arrives at nginx from it). Every service still shares
+# this one network by default; only web needs a pinned address on it.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+          gateway: 172.28.0.1
+
+volumes:
+  postgres-data:
+  api-uploads:

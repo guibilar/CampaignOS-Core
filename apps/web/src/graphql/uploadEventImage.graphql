@@ -1,0 +1,6 @@
+mutation UploadEventImage($eventId: ID!, $file: Upload!) {
+  uploadEventImage(eventId: $eventId, file: $file) {
+    id
+    image
+  }
+}

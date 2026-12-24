@@ -1,0 +1,16 @@
+query Counters($campaignId: ID!) {
+  counters(campaignId: $campaignId) {
+    id
+    name
+    description
+    stepCount
+    filled
+    isComplete
+    visibleToPlayers
+    currentStepDescription
+    steps {
+      index
+      description
+    }
+  }
+}

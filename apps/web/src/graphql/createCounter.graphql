@@ -1,0 +1,14 @@
+mutation CreateCounter($input: CreateCounterInput!) {
+  createCounter(input: $input) {
+    id
+    name
+    description
+    stepCount
+    filled
+    visibleToPlayers
+    steps {
+      index
+      description
+    }
+  }
+}

@@ -1,0 +1,30 @@
+extend type Subscription {
+  """
+  Pushed to every campaign member whenever the mix changes in any way — a
+  channel added, removed, played, paused, seeked, re-levelled, or the whole
+  mix cleared.
+
+  Carries the WHOLE mix, not the one channel that changed. A removal is a
+  statement about the set rather than about a member of it, so a per-channel
+  event would need a second shape for "and this one is gone", and a client
+  joining midway would have to reassemble the set from deltas it never saw.
+  Sending the set makes each event self-contained and the client's reconcile
+  idempotent — a duplicate or out-of-order delivery converges on the same mix.
+
+  Unlike `mediaSynced`, this is NOT filtered to a target list. A persisted mix
+  is campaign state, and the Storyteller hears what the table hears: excluding
+  the broadcaster is exactly what forced the old media widget to apply its own
+  changes locally as well as publish them.
+
+  Requires only campaign membership; changing the mix requires
+  MANAGE_SOUNDSCAPE.
+
+  Nullable because `resolve` returns null to drop an event for a subscriber
+  who has been removed, demoted or banned since the stream opened. graphql-js
+  cannot deliver that drop through a non-nullable field — it errors the field
+  instead, and on a subscription payload that tears down the stream rather
+  than skipping the event. Every other channel here is nullable for the same
+  reason.
+  """
+  soundscapeChanged(campaignId: ID!): Soundscape
+}

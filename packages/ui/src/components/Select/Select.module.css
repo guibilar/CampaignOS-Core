@@ -1,0 +1,61 @@
+.select {
+  font: inherit;
+  font-size: var(--fs-base);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  color: var(--text-h);
+  /* Right padding clears the chevron, same as Combobox's input. */
+  padding: 6px 26px 6px 8px;
+  box-sizing: border-box;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-1) var(--ease),
+    box-shadow var(--dur-1) var(--ease);
+  /* Swaps the native OS arrow (which looks different per browser/platform)
+     for the same lucide ChevronDown Combobox uses, so the two dropdown
+     styles genuinely match instead of just resembling each other. */
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 14px;
+}
+
+.select:hover:not(:disabled) {
+  border-color: var(--accent-border);
+}
+
+.select:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.select:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Meets the 16px floor that stops iOS Safari zooming the viewport on focus
+   — see Input.module.css for why that zoom is unrecoverable in this app.
+   The padding grows with it so the chevron keeps its clearance and the
+   control lands on a real touch target rather than a 28px sliver. */
+@media (pointer: coarse) {
+  .select {
+    font-size: 16px;
+    padding: 10px 30px 10px 10px;
+    background-position: right 10px center;
+  }
+}
+
+.invalid {
+  border-color: var(--danger);
+}
+
+.invalid:focus-visible {
+  border-color: var(--danger);
+  box-shadow: var(--focus-ring-danger);
+}

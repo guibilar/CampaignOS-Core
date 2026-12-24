@@ -1,0 +1,91 @@
+"""
+The kinds of content `searchCampaign` can return. Not every table with text
+in it — this is what somebody mid-session would try to recall by phrase.
+"""
+enum SearchResultType {
+  ENTITY
+  NOTE
+  EVENT
+  SESSION
+  CHAT_MESSAGE
+}
+
+"""
+A run of the excerpt, flagged for whether it matched the query.
+
+Structured rather than a string of HTML because the alternative is markup
+built from campaign prose reaching a browser through an
+`innerHTML`-equivalent. Render each segment as text and style `matched` ones.
+"""
+type SearchSnippetSegment {
+  text: String!
+  matched: Boolean!
+}
+
+type SearchHit {
+  """
+  The content's own id — pair it with `type` to build the `entity:{id}` /
+  `note:{id}` / `event:{id}` window key the app already uses.
+  """
+  id: ID!
+  type: SearchResultType!
+  """
+  Null only for `CHAT_MESSAGE`, which has no title of any kind. Render
+  `author`'s display name in its place rather than a placeholder.
+  """
+  title: String
+  """
+  The qualifier beside the title: an entity's type, an event's in-fiction
+  date, a session's real date as an ISO string.
+  """
+  subtitle: String
+  """
+  The matched excerpt. Drawn only from fields this viewer may already read —
+  an entity's sheet is never indexed, so a highlighted excerpt can never quote
+  one (see migration 20260815000000_add_search_vectors).
+  """
+  snippet: [SearchSnippetSegment!]!
+  """
+  Relevance, higher is better. Comparable between hits of the same type;
+  across types it means little, which is why results come grouped.
+  """
+  rank: Float!
+  "Who wrote it, for notes and chat messages. Null for the other three types."
+  author: CampaignMember
+  """
+  The record's own visibility level, spelled as its type spells it: an
+  entity's `PUBLIC`/`STORYTELLER`/`PRIVATE`, a note's `SHARED`/`PRIVATE`/
+  `TARGETED`, an event's `PUBLIC`/`STORYTELLER`, a session's
+  `PUBLIC`/`PRIVATE`, a chat message's `PARTY`/`STORYTELLER`/`WHISPER`.
+  Lets a Storyteller-tier reader tell party-visible material from hidden
+  material without a second read per hit.
+  """
+  visibility: String
+  """
+  ISO timestamp of the last change; a chat message reports its last edit, or
+  when it was sent if it was never edited.
+  """
+  updatedAt: String!
+}
+
+type SearchGroup {
+  type: SearchResultType!
+  hits: [SearchHit!]!
+  """
+  Whether more hits **this viewer may read** were found than `limit` allowed.
+
+  Never a count of what was filtered out. A flag that included hidden rows
+  would let any player measure how much of the campaign is being kept from
+  them, one query at a time — see SearchService's refill loop.
+  """
+  hasMore: Boolean!
+}
+
+type SearchResults {
+  "The query as submitted, echoed back so a client can spot a stale response."
+  query: String!
+  "One group per requested type, in a fixed order, empty groups included."
+  groups: [SearchGroup!]!
+  "Hits returned across every group. Post-filter, like everything else here."
+  totalCount: Int!
+}

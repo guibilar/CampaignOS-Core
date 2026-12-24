@@ -1,0 +1,137 @@
+"""
+How a timer counts. STOPWATCH counts up from zero with no target; COUNTDOWN
+counts down from `durationSeconds`; ROUND is a countdown that also carries a
+combat round number and restarts each round.
+"""
+enum TimerMode {
+  STOPWATCH
+  COUNTDOWN
+  ROUND
+}
+
+"""
+Whether the clock is moving. There is deliberately no EXPIRED state — a
+countdown reaching zero is derived from `durationSeconds` and the elapsed
+time, so nothing has to tick server-side to record it.
+"""
+enum TimerState {
+  IDLE
+  RUNNING
+  PAUSED
+}
+
+"""
+A clock measuring real time at the table: a stopwatch, a countdown, or a
+combat round clock.
+
+**This never ticks.** It reports when the current run started, not how far
+along it is, and clients derive the live value themselves:
+
+    elapsed = elapsedSeconds + (state == RUNNING ? serverNow - startedAt : 0)
+
+Doing it that way is what keeps every connected client on the same number: a
+running timer publishes nothing between state changes, and a client that
+reloads or joins the session late reconstructs the identical reading from one
+read.
+
+Owner/Storyteller/Co-Storyteller (MANAGE_TIMERS) may create and run timers.
+Every campaign member may read them, filtered to `visibleToPlayers` for
+Players and Observers.
+"""
+type CampaignTimer {
+  id: ID!
+  campaignId: ID!
+  label: String!
+  mode: TimerMode!
+  state: TimerState!
+  """
+  Target for COUNTDOWN and ROUND, always null for STOPWATCH.
+  """
+  durationSeconds: Int
+  """
+  Time banked from *previous* runs only — NOT the live reading. Add the time
+  since `startedAt` yourself when `state` is RUNNING. Fractional: banked at
+  millisecond resolution, so pause/resume cycles don't drift.
+  """
+  elapsedSeconds: Float!
+  """
+  ISO timestamp the current run started at, non-null if and only if `state`
+  is RUNNING.
+  """
+  startedAt: String
+  """
+  1-based combat round. Only meaningful in ROUND mode; the other modes leave
+  it at 1.
+  """
+  roundNumber: Int!
+  """
+  Whether Players and Observers can see this timer at all. A false timer is
+  filtered out of their reads and never delivered to their subscriptions.
+  """
+  visibleToPlayers: Boolean!
+  """
+  ROUND mode only: whether reaching zero moves the combat turn on, or only
+  changes what the clock says. Always false outside ROUND mode — retargeting a
+  timer away from ROUND clears it, so a stopwatch flipped back to ROUND months
+  later cannot silently start driving the table's combat.
+
+  Nothing server-side acts on this. Expiry is derived, never stored, so there
+  is no moment on the server at which a timer runs out; the advance is driven
+  by one client, which is the part that needs care.
+  """
+  autoAdvanceTurn: Boolean!
+  """
+  The server's clock at the moment this field was resolved, ISO format.
+
+  Included on every read and every subscription payload so a client can
+  compute its own offset (`serverNow - Date.now()`) and render from server
+  time rather than device time. Without it, two players whose laptops
+  disagree by a minute would see two different countdowns off identical data.
+  """
+  serverNow: String!
+  createdAt: String!
+  updatedAt: String!
+}
+
+"""
+Why a `campaignTimerChanged` event fired. DELETED carries only `timerId` —
+the timer is gone, or (for a Player/Observer whose view of it was just
+revoked) is no longer theirs to see.
+"""
+enum TimerEventKind {
+  UPDATED
+  DELETED
+}
+
+type CampaignTimerEvent {
+  kind: TimerEventKind!
+  timerId: ID!
+  timer: CampaignTimer
+}
+
+input CreateCampaignTimerInput {
+  campaignId: ID!
+  label: String!
+  mode: TimerMode!
+  """
+  Required for COUNTDOWN and ROUND; ignored for STOPWATCH.
+  """
+  durationSeconds: Int
+  visibleToPlayers: Boolean
+  """
+  ROUND mode only, and refused on any other mode rather than silently stored:
+  a setting that quietly does nothing is one a table believes is working.
+  Defaults false — an auto-advancing clock is a strong opinion about how a
+  table plays.
+  """
+  autoAdvanceTurn: Boolean
+}
+
+input UpdateCampaignTimerInput {
+  id: ID!
+  label: String
+  mode: TimerMode
+  durationSeconds: Int
+  visibleToPlayers: Boolean
+  autoAdvanceTurn: Boolean
+}

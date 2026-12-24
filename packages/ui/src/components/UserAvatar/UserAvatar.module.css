@@ -1,0 +1,23 @@
+.avatar,
+.fallback {
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+}
+
+.avatar {
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.fallback {
+  background: var(--accent-bg, var(--surface));
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1;
+  text-transform: uppercase;
+}

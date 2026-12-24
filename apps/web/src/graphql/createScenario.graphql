@@ -1,0 +1,9 @@
+mutation CreateScenario($input: CreateScenarioInput!) {
+  createScenario(input: $input) {
+    id
+    name
+    description
+    systemId
+    kind
+  }
+}

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <title>CampaignOS logo</title>
+  <defs>
+    <linearGradient id="g" x1="8" y1="6" x2="40" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5c85ff"/>
+      <stop offset="1" stop-color="#2b52ef"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#g)" fill-rule="evenodd" d="M 24.00 3.00 L 42.19 13.50 L 42.19 34.50 L 24.00 45.00 L 5.81 34.50 L 5.81 13.50 Z M 9.88 15.85 L 9.88 32.15 L 24.00 40.30 L 38.12 32.15 L 38.12 15.85 L 24.00 7.70 Z"/>
+  <circle cx="24" cy="24" r="8.4" fill="url(#g)"/>
+  <circle cx="24" cy="24" r="3.6" fill="#eaf1ff"/>
+</svg>

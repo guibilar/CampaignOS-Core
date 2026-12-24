@@ -1,0 +1,3 @@
+mutation MarkChatRead($campaignId: ID!, $cursor: String!) {
+  markChatRead(campaignId: $campaignId, cursor: $cursor)
+}

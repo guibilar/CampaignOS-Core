@@ -1,0 +1,15 @@
+extend type Query {
+  marker(id: ID!): Marker
+  """
+  A map's pins, oldest first. At most `first` (default and maximum 500) per
+  call; pass the last returned marker's id as `after` for the next page. A
+  page shorter than `first` is the end.
+  """
+  markers(campaignId: ID!, mapId: ID!, first: Int, after: ID): [Marker!]!
+  territory(id: ID!): Territory
+  "Same paging as `markers`."
+  territories(campaignId: ID!, mapId: ID!, first: Int, after: ID): [Territory!]!
+  "Same paging as `markers`."
+  maps(campaignId: ID!, first: Int, after: ID): [Map!]!
+  map(id: ID!): Map
+}

@@ -1,0 +1,12 @@
+mutation ApproveSheetChangeRequest($id: ID!, $expectedUpdatedAt: String) {
+  approveSheetChangeRequest(id: $id, expectedUpdatedAt: $expectedUpdatedAt) {
+    id
+    status
+    reviewedAt
+    entity {
+      id
+      extensionValues
+      updatedAt
+    }
+  }
+}

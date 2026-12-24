@@ -1,0 +1,136 @@
+.panel {
+  position: absolute;
+  left: var(--space-2);
+  bottom: calc(var(--taskbar-height) + 8px);
+  z-index: var(--z-overlay);
+  display: flex;
+  flex-direction: column;
+  width: 372px;
+  /* dvh rather than vh, matching Modal and CommandPalette. The desktop
+     shell is `position: fixed` so the two agree here today; the point is
+     that no rule in the app is left measuring against a viewport height
+     that a collapsing URL bar makes wrong. */
+  max-height: min(560px, calc(100dvh - var(--taskbar-height) - 24px));
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.header {
+  flex: none;
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.campaign {
+  margin: 0 0 var(--space-3);
+  font-family: var(--heading);
+  font-size: var(--fs-xl);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--text-h);
+  text-wrap: balance;
+}
+
+.scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-3) var(--space-4);
+}
+
+.windowGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+
+.windowTile {
+  /* Anchors the unread pip, which sits after the label in the DOM. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: var(--space-2-5) var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-h);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    transform var(--dur-1) var(--ease);
+}
+
+.windowTile svg {
+  color: var(--accent);
+}
+
+.windowTile:hover {
+  background: var(--accent-bg);
+  transform: translateY(-1px);
+}
+
+.windowTile:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* A window that's already open reads as such here, so the menu doubles as a
+   view of what's on the desk. */
+.windowTile[data-open="true"] {
+  border-color: var(--accent-border);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: none;
+  padding: var(--space-2-5) var(--space-4);
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+}
+
+.who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.footerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+/* See Taskbar.module.css's identical block: suppress mouse-only hover
+   backgrounds on touch instead of leaving them visually stuck after a tap
+   (KAN-185). */
+@media (hover: none) {
+  .windowTile:hover {
+    background: none;
+    transform: none;
+  }
+}
+
+/* The signed-in row now leads with an avatar. */
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* A failed logout leaves the user signed in; say so under the control. */
+.logoutError {
+  flex: none;
+  margin: var(--space-2-5) var(--space-4);
+}

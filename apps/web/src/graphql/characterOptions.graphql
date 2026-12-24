@@ -1,0 +1,7 @@
+query CharacterOptions($campaignId: ID!) {
+  entities(campaignId: $campaignId, filter: { category: CHARACTER }) {
+    id
+    name
+    ownerUserId
+  }
+}

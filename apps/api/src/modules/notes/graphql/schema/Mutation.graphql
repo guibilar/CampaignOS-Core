@@ -1,0 +1,29 @@
+input CreateNoteInput {
+  campaignId: ID!
+  title: String!
+  content: String
+  parentNoteId: ID
+  visibility: NoteVisibility
+  recipientIds: [ID!]
+}
+
+input UpdateNoteInput {
+  id: ID!
+  title: String
+  content: String
+  visibility: NoteVisibility
+  recipientIds: [ID!]
+  """
+  The note's updatedAt as the editor last read it. When given, the save is
+  refused if the note has changed since, instead of silently overwriting the
+  other edit.
+  """
+  expectedUpdatedAt: String
+}
+
+extend type Mutation {
+  createNote(input: CreateNoteInput!): Note!
+  updateNote(input: UpdateNoteInput!): Note!
+  deleteNote(id: ID!): Boolean!
+  moveNote(id: ID!, parentNoteId: ID): Note!
+}

@@ -1,0 +1,92 @@
+.wrap {
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-3);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-1-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.card[data-state="active"] {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+}
+
+.cardButton {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-2-5);
+  padding: var(--space-2-5) var(--space-2);
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-h);
+  font: inherit;
+  font-size: var(--fs-md);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cardButton svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.cardButton:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.cardTitle {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardMeta {
+  flex: none;
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+@media (pointer: coarse) {
+  .cardButton {
+    padding: var(--space-3) var(--space-2);
+    font-size: var(--fs-base);
+  }
+}
+
+/* Landscape: the cards are a vertical list in a short viewport, so tighten
+   the gaps to fit more than two on screen — the whole point of Recents is
+   seeing what's running at a glance. */
+@media (max-height: 480px) {
+  .wrap {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .list {
+    gap: var(--space-1);
+  }
+}

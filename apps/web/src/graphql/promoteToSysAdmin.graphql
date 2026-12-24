@@ -1,0 +1,6 @@
+mutation PromoteToSysAdmin($userId: ID!) {
+  promoteToSysAdmin(userId: $userId) {
+    id
+    role
+  }
+}

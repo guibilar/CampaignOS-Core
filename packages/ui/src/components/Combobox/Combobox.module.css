@@ -1,0 +1,167 @@
+.combobox {
+  position: relative;
+}
+
+.input {
+  font: inherit;
+  font-size: var(--fs-base);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-h);
+  /* Right padding clears the chevron so a long label's text never runs
+     under it. */
+  padding: 6px 26px 6px 8px;
+  box-sizing: border-box;
+  width: 100%;
+  transition:
+    border-color var(--dur-1) var(--ease),
+    box-shadow var(--dur-1) var(--ease);
+}
+
+.input:hover:not(:disabled) {
+  border-color: var(--accent-border);
+}
+
+.input:focus-visible,
+.input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.input:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Same affordance a native <select> gets for free — without it, nothing
+   marks this as a dropdown rather than a plain text field. */
+.chevron {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  color: var(--text);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.input:disabled ~ .chevron {
+  opacity: 0.35;
+}
+
+/* Portaled to document.body and placed in viewport coordinates by
+   useAnchoredPanel — position/top/left/width/max-height all arrive as inline
+   style, so none of them belong here.
+
+   It used to be `position: absolute` anchored to the field, which a Window's
+   scrolling body clipped: a picker low in a window opened into the window's
+   own bottom edge and lost most of its options. `position: fixed` alone does
+   not help, because Window's `.body` sets `container-type: inline-size` and
+   CSS containment makes it a containing block for fixed descendants too —
+   hence the portal.
+
+   The 220px cap is now a starting size the hook shrinks to whatever the
+   viewport actually offers, rather than a hard limit. */
+.listbox {
+  z-index: var(--z-overlay);
+  max-height: 220px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-2);
+}
+
+.group + .group {
+  margin-top: var(--space-2);
+}
+
+.groupLabel {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text);
+  padding: var(--space-2) var(--space-3);
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--text-h);
+  font-size: var(--fs-base);
+  transition: background-color var(--dur-1) var(--ease);
+}
+
+.option.active {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+/* The current value, marked separately from the moving highlight so the list
+   shows where the field already is. */
+.option.checked .optionLabel {
+  font-weight: 600;
+}
+
+/* Options are as wide as the field, which can be narrow (a plugin sheet
+   inside a resizable window). A label with no break opportunity would otherwise widen the listbox past its
+   own anchor and out of the window. */
+.optionLabel,
+.optionDescription {
+  overflow-wrap: anywhere;
+}
+
+/* Stays muted against .option.active's accent colour rather than taking it,
+   so the label is still the thing being highlighted. */
+.optionDescription {
+  color: var(--text);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  opacity: 0.8;
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--text);
+  font-size: var(--fs-base);
+}
+
+/* Meets the 16px floor that stops iOS Safari zooming the viewport on focus
+   — see Input.module.css for why that zoom is unrecoverable in this app.
+   The listbox options grow to a real touch target alongside it: a 14px row
+   with 8px padding is a ~30px tap area, and this list is how entities get
+   picked on a phone (EntitySelectField). */
+@media (pointer: coarse) {
+  .input {
+    font-size: 16px;
+    padding: 10px 30px 10px 10px;
+  }
+
+  .option,
+  .empty {
+    padding: var(--space-3);
+    font-size: var(--fs-lg);
+  }
+
+  .optionDescription {
+    font-size: var(--fs-md);
+  }
+}
+
+.invalid {
+  border-color: var(--danger);
+}
+
+.invalid:focus-visible {
+  border-color: var(--danger);
+  box-shadow: var(--focus-ring-danger);
+}

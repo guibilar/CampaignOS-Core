@@ -1,0 +1,44 @@
+.fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  color: var(--text);
+}
+
+.title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.detail {
+  margin: 0;
+  font-size: var(--fs-sm);
+  /* An error message is arbitrary text and this can be rendered inside a
+     narrow window, so a long one wraps rather than forcing the container
+     wider than the space it was given. */
+  overflow-wrap: anywhere;
+}
+
+.retry {
+  padding: var(--space-1-5) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text-h);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.retry:hover {
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.retry:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}

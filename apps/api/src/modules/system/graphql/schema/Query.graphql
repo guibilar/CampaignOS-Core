@@ -1,0 +1,10 @@
+extend type Query {
+  """
+  The RPG system backing this campaign, and the entity sheets it defines.
+
+  Null when the campaign has no system set (a generic campaign has no sheet
+  schema), or when its systemId names a plugin this deployment does not have
+  registered. Requires campaign membership.
+  """
+  campaignSystem(campaignId: ID!): SystemSchema
+}

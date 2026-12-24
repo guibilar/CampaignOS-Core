@@ -1,0 +1,226 @@
+.panel {
+  position: fixed;
+  right: var(--space-4);
+  /* --safe-bottom-lift so the panel clears the real bottom of the taskbar on
+     devices with a home indicator, the same inset the taskbar pads with. */
+  bottom: calc(
+    var(--taskbar-height) + var(--space-2) + var(--safe-bottom-lift)
+  );
+  width: 320px;
+  max-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  z-index: var(--z-window-focused);
+}
+
+/* Collapsed. Positioned off-screen rather than display:none — some browsers
+   treat a display:none subtree as grounds to pause media, and although this
+   widget's audio elements live outside React in the mixer, keeping that
+   discipline means a future inline <audio> here cannot quietly break. */
+.hidden {
+  position: absolute;
+  left: -9999px;
+  top: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.panelChrome {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.chromeRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.panelTitle {
+  flex: 1 1 auto;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  /* Horizontal padding carries the display cutout insets, which the mobile
+     variant needs and the desktop panel reads as zero. This used to be a flat
+     var(--space-3) because the body stands in for MobileTopSheet's own
+     .scroll class (the sheet cannot use that component — its iframe must not
+     remount), and it inherited none of what .scroll does: on a notched phone
+     held sideways the mute button and both ends of every fader sat under the
+     hardware. */
+  padding: var(--space-3) calc(var(--space-3) + var(--safe-right))
+    var(--space-3) calc(var(--space-3) + var(--safe-left));
+  overflow-y: auto;
+  min-height: 0;
+  /* The panel sits over the shell; reaching the end of the mix shouldn't
+     start scrolling whatever is behind it. Also from .scroll. */
+  overscroll-behavior: contain;
+  /* Inherited by every range input and checkbox below, so the faders track
+     the campaign's accent instead of the browser's default blue — which a
+     plugin-contributed theme (see the presets in tokens.css) made obvious by
+     recolouring everything around them and leaving the faders behind. */
+  accent-color: var(--accent);
+}
+
+.scrollFade {
+  position: sticky;
+  /* Negative by the container's own padding, so it hugs the padding box's
+     real bottom edge rather than floating one step above it. */
+  bottom: calc(-1 * var(--space-3));
+  flex: none;
+  height: var(--space-4);
+  background: linear-gradient(to top, var(--surface), transparent);
+  pointer-events: none;
+}
+
+.masterRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.channels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.channel {
+  display: grid;
+  /* Not a plain 1fr, which floors at the label's min-content width and so
+     pushed the row past its container instead of ellipsising. Not minmax(0,
+     1fr) either: that let the name collapse to nothing at a reader's largest
+     text sizes, which is worse than a truncated one. 4ch keeps enough of it
+     on screen to tell two channels apart, and scales with the type. */
+  grid-template-columns: minmax(4ch, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.label {
+  font-size: var(--fs-sm);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.position {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The visible track is the browser's ~4px; the height here is hit area, which
+   a range input centres its track inside. At 16px these failed WCAG 2.2 AA
+   2.5.8 (24×24) on the surface most often driven with a thumb, and they are
+   the primary control on it. */
+.slider {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+}
+
+@media (pointer: coarse) {
+  .slider {
+    height: 44px;
+  }
+}
+
+.empty {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.sheetPanel {
+  display: flex;
+  flex-direction: column;
+  /* Clips the scrolling body to the panel's rounded bottom corners. Without
+     it rows painted into the radius on their way past. */
+  overflow: hidden;
+}
+
+/* A landscape phone is the worst case this sheet has: 70dvh of ~390px is
+   about one and a half channel rows, cut mid-row, above an empty half screen
+   — and the 44px touch target below made each row taller still. Two changes,
+   both scoped to short viewports. First, take the height that is going spare
+   anyway; the backdrop still stops short of the nav bar, so Back stays
+   reachable to close the sheet. */
+@media (max-height: 480px) {
+  .sheetPanel {
+    max-height: calc(90dvh + var(--safe-top));
+  }
+
+  /* Second, spend the width instead of the height: landscape has ~840px
+     across and none to spare downward, so the trim moves onto the label's own
+     row rather than under it. Flex rather than the grid above, so this holds
+     whether or not the row carries a play button (players don't get one). */
+  .sheetPanel .channel {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .sheetPanel .label {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .sheetPanel .slider {
+    flex: 0 1 16rem;
+    width: auto;
+  }
+}
+
+/* The sheet spans the device, which on a tablet or a landscape phone stretched
+   a per-listener trim into a metre-long fader with the track name and its
+   timecode at opposite edges (1000px on a portrait iPad Pro — a coarse pointer
+   at 1024px wide is squarely inside MOBILE_MEDIA_QUERY). The panel still runs
+   edge to edge; only its controls are capped. */
+.sheetPanel .body {
+  align-items: center;
+}
+
+.sheetPanel .body > * {
+  width: 100%;
+  max-width: 34rem;
+}
+
+.sheetHeader {
+  order: -1;
+}
+
+/* The YouTube channel's iframe host. Parked off-screen rather than
+   display:none or zero-sized, because the embed is audio-only here and a
+   hidden-or-collapsed iframe is the case browsers are most willing to pause.
+   Same reasoning as .hidden above. */
+.youtubeHost {
+  position: absolute;
+  left: -9999px;
+  top: -9999px;
+  width: 320px;
+  height: 180px;
+  overflow: hidden;
+}

@@ -1,0 +1,10 @@
+query UserByCampaignOsNumber($campaignId: ID!, $campaignOsNumber: String!) {
+  userByCampaignOsNumber(
+    campaignId: $campaignId
+    campaignOsNumber: $campaignOsNumber
+  ) {
+    id
+    displayName
+    avatarUrl
+  }
+}

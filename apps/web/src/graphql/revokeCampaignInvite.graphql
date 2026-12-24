@@ -1,0 +1,3 @@
+mutation RevokeCampaignInvite($campaignId: ID!, $inviteId: ID!) {
+  revokeCampaignInvite(campaignId: $campaignId, inviteId: $inviteId)
+}

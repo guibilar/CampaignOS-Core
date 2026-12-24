@@ -1,0 +1,53 @@
+"""
+Recipients of a Storyteller push-to-player action. Same shape every other
+push feature uses (`allPlayers` vs. an explicit `userIds` list) so the input
+conventions, the frontend picker and the tests stay interchangeable.
+"""
+input ForceOpenEventWindowTargetInput {
+  allPlayers: Boolean!
+  userIds: [ID!]!
+}
+
+input ForceOpenEventWindowInput {
+  campaignId: ID!
+  eventId: ID!
+  target: ForceOpenEventWindowTargetInput!
+}
+
+extend type Mutation {
+  """
+  Storyteller-only (`BROADCAST_TO_PLAYERS`): opens this event's window on the
+  targeted players' connected clients.
+
+  Publish-then-push, and deliberately NOT `forceOpenEntityWindow`'s
+  visibility bypass: a receiving client opens `EventWindow`, which fetches
+  through the normal `event(id)` query, and that query correctly rejects a
+  Player on a STORYTELLER event. So a STORYTELLER event is first persisted as
+  PUBLIC — a real `updateEvent` — and only then published. Sending a
+  Storyteller-only event through here permanently widens its audience to the
+  whole campaign, not just the chosen targets.
+
+  Returns the event as it now stands (rather than `Boolean!` like the entity
+  version, which has no persisted side effect) so the caller's own cached
+  copy picks up the visibility change without a refetch.
+  """
+  forceOpenEventWindow(input: ForceOpenEventWindowInput!): Event!
+}
+
+extend type Subscription {
+  """
+  Delivers an event a Storyteller pushed via `forceOpenEventWindow`, scoped
+  to the campaign and filtered so only a targeted subscriber receives it.
+
+  The payload is the same `Event` type the normal queries return and IS
+  visibility-filtered — by the time it is published the event is PUBLIC.
+  Unlike `entityWindowForceOpened` this is not a bypass; do not turn it into
+  one.
+  """
+  # Nullable on purpose: `resolve` returns null to drop an event for a
+  # subscriber who may no longer see it (membership revoked, visibility
+  # tightened). Declared non-null, graphql-js cannot deliver that drop and
+  # raises a non-nullable-field error into the stream instead — which tells
+  # a removed member that something just happened.
+  eventWindowForceOpened(campaignId: ID!): Event
+}

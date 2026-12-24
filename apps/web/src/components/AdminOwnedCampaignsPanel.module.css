@@ -1,0 +1,40 @@
+/* Spans the whole user row whichever layout it is in: every grid column
+   from 900px up, a full flex line of its own below that (the row wraps
+   there — see AdminUsersPage.module.css). */
+.panel {
+  grid-column: 1 / -1;
+  flex: 1 1 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.name {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.note {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}

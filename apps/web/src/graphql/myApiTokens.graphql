@@ -1,0 +1,17 @@
+query MyApiTokens {
+  myApiTokens {
+    truncated
+    tokens {
+      id
+      name
+      scope
+      campaignIds
+      expiresAt
+      isExpired
+      lastUsedAt
+      revokedAt
+      createdAt
+      clientId
+    }
+  }
+}

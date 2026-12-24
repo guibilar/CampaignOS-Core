@@ -1,0 +1,6 @@
+mutation DemoteFromSysAdmin($userId: ID!) {
+  demoteFromSysAdmin(userId: $userId) {
+    id
+    role
+  }
+}

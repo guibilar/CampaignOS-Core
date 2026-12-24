@@ -1,0 +1,25 @@
+extend type Query {
+  """
+  The campaign's sheet change requests, newest first — writer roles only.
+  """
+  sheetChangeRequests(
+    campaignId: ID!
+    status: SheetChangeRequestStatus
+  ): [SheetChangeRequest!]!
+
+  """
+  The caller's own pending request for this entity, if any — how a player's
+  sheet UI shows "awaiting approval". Null when there is none, or when the
+  pending request belongs to someone else.
+  """
+  mySheetChangeRequest(entityId: ID!): SheetChangeRequest
+
+  """
+  One of the caller's own requests by id, in whatever state it is now — how
+  a player's sheet learns what became of a proposal that stopped being
+  pending (approved, rejected, or closed when they lost the character).
+  Null for anyone but its requester, and once they can no longer see the
+  character.
+  """
+  mySheetChangeRequestById(id: ID!): SheetChangeRequest
+}

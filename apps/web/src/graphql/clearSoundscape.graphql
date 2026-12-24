@@ -1,0 +1,21 @@
+mutation ClearSoundscape($campaignId: ID!) {
+  clearSoundscape(campaignId: $campaignId) {
+    campaignId
+    serverNow
+    maxChannels
+    channels {
+      id
+      source
+      trackId
+      videoId
+      label
+      trackUrl
+      mixVolume
+      loop
+      state
+      offsetSeconds
+      startedAt
+      durationSeconds
+    }
+  }
+}

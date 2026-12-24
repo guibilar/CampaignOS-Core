@@ -1,0 +1,56 @@
+"""
+One segment of a Counter, with the optional consequence the Storyteller wrote
+for reaching it. `index` is 1-based and contiguous across a counter's steps.
+
+`description` is redacted to null for anyone below the writer tier, including
+on a counter revealed to the table: the segments are the point of a reveal,
+the text on them is the plot the clock is building toward. A player therefore
+cannot tell a hidden consequence from a step nobody wrote anything on, which
+is intended — the difference is itself a signal about where the Storyteller's
+attention is.
+"""
+type CounterStep {
+  index: Int!
+  description: String
+}
+
+"""
+A generic campaign tracker that fills up step by step — a doom clock, an
+investigation's progress, an artifact's remaining charges.
+
+Storyteller-side by default, revealable per counter. A counter with
+`visibleToPlayers` false is invisible to Players and Observers exactly as every
+counter used to be; one that is revealed shows them its **face** — name,
+`stepCount`, `filled`, `isComplete` — and nothing else. `description`,
+`steps.description` and `currentStepDescription` are redacted to null below the
+writer tier on every counter, revealed or not.
+"""
+type Counter {
+  id: ID!
+  campaignId: ID!
+  name: String!
+  """
+  The Storyteller's own note on this clock. Redacted to null for Players and
+  Observers even when the counter is revealed — see the type description.
+  """
+  description: String
+  """
+  Whether the table can watch this clock fill. Only writers ever see this as
+  true-or-false meaningfully: a player who can read the counter at all is
+  reading a revealed one.
+  """
+  visibleToPlayers: Boolean!
+  stepCount: Int!
+  filled: Int!
+  isComplete: Boolean!
+  """
+  The consequence written on the last step ticked off, or null when the
+  counter is empty, that step has no text of its own, **or** the viewer is
+  below the writer tier. A player watching a revealed clock reach four of six
+  sees the fourth segment light and reads nothing.
+  """
+  currentStepDescription: String
+  steps: [CounterStep!]!
+  createdAt: String!
+  updatedAt: String!
+}

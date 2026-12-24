@@ -1,0 +1,24 @@
+mutation AdvanceCampaignTimerRound(
+  $id: ID!
+  $round: Int
+  $expectedStartedAt: String
+) {
+  advanceCampaignTimerRound(
+    id: $id
+    round: $round
+    expectedStartedAt: $expectedStartedAt
+  ) {
+    id
+    campaignId
+    label
+    mode
+    state
+    durationSeconds
+    elapsedSeconds
+    startedAt
+    roundNumber
+    visibleToPlayers
+    autoAdvanceTurn
+    serverNow
+  }
+}

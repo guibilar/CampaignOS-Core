@@ -1,0 +1,96 @@
+/* Modal's own cap is min(480px, …), sized for a form. A crop stage narrower
+   than the image being framed is unusable on a laptop, so this widens it —
+   the viewport subtraction stays identical so the phone case is unchanged.
+
+   `width`, not just `max-width`: a <dialog> shrink-wraps its content, and the
+   crop stage is `width: 100%` with no intrinsic size of its own, so a cap
+   alone leaves the whole modal sized by its button row. */
+.modal {
+  width: min(720px, calc(100vw - 32px));
+  max-width: min(720px, calc(100vw - 32px));
+}
+
+.title {
+  margin: 0 0 var(--space-4);
+}
+
+/* react-easy-crop absolutely positions its own container to fill this, so it
+   needs a position and an intrinsic height of its own. A fixed 4:3 box rather
+   than the selected aspect: the stage frames the whole image while the crop
+   rectangle moves inside it, so resizing it with every aspect change would
+   make the picker jump under the pointer. */
+.stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 52dvh;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  /* A neutral, theme-independent backdrop — the checkerboard-free equivalent
+     of a light table. Transparency in the source reads against this. */
+  background: var(--overlay-bg);
+}
+
+.stageFree {
+  aspect-ratio: 3 / 2;
+}
+
+.controls {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.zoom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  /* Takes the slack so the shape picker and rotate button stay their natural
+     size and the range absorbs the rest of the row. */
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.aspect {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 0 1 auto;
+}
+
+.controlLabel {
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+
+.zoomRange {
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.zoomRange:focus-visible {
+  outline: none;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--focus-ring);
+}
+
+.zoomRange:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.notice {
+  margin: var(--space-3) 0 0;
+  font-size: var(--fs-md);
+  color: var(--warning);
+}
+
+.actions {
+  margin-top: var(--space-4);
+}

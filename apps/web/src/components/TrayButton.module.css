@@ -1,0 +1,40 @@
+/* Sized off custom properties rather than literals so each bar keeps its own
+   shell metrics: Taskbar leaves the 32px/8px defaults, MobileStatusBar sets
+   --tray-button-size to --statusbar-button-size (see MobileDesktop.module.css
+   for why that token moves with the bar's height). */
+.trayButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--tray-button-size, 32px);
+  min-width: var(--tray-button-size, 32px);
+  padding: 0 var(--tray-button-pad-x, 8px);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+.trayButton:hover {
+  background: var(--accent-bg);
+  color: var(--text-h);
+}
+
+.trayButton:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Hover backgrounds are a mouse affordance; on touch they don't preview
+   anything and iOS Safari can leave them visually "stuck" after a tap
+   (KAN-185), same as every other shell hover rule. */
+@media (hover: none) {
+  .trayButton:hover {
+    background: none;
+  }
+}

@@ -1,0 +1,23 @@
+input LoginInput {
+  email: String!
+  password: String!
+}
+
+input RegisterUserInput {
+  email: String!
+  password: String!
+  inviteToken: String!
+  "Optional. Defaults to the email's local part."
+  displayName: String
+}
+
+type AuthPayload {
+  token: String!
+  user: User!
+}
+
+extend type Mutation {
+  login(input: LoginInput!): AuthPayload!
+  registerUser(input: RegisterUserInput!): AuthPayload!
+  logout: Boolean!
+}

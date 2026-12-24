@@ -1,0 +1,8 @@
+/* Sits under a field to explain an input format or a checkbox's consequence.
+   Matches ManageCampaignModal's .combatModeHint rather than introducing a
+   second hint treatment. */
+.hint {
+  font-size: var(--fs-xs);
+  color: var(--text-h);
+  margin: var(--space-1) 0 0;
+}

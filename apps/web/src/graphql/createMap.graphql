@@ -1,0 +1,15 @@
+mutation CreateMap(
+  $campaignId: ID!
+  $name: String!
+  $visibility: MapVisibility
+) {
+  createMap(campaignId: $campaignId, name: $name, visibility: $visibility) {
+    id
+    campaignId
+    name
+    imageUrl
+    imageWidth
+    imageHeight
+    visibility
+  }
+}

@@ -1,0 +1,24 @@
+input CreateScenarioInput {
+  name: String!
+  description: String
+  disabledWindows: [String!]
+  combatMode: CombatMode
+  systemId: String
+}
+
+input CopyCampaignAsScenarioInput {
+  campaignId: ID!
+  name: String!
+}
+
+input CreateCampaignFromScenarioInput {
+  scenarioId: ID!
+  name: String!
+  description: String
+}
+
+extend type Mutation {
+  createScenario(input: CreateScenarioInput!): Campaign!
+  copyCampaignAsScenario(input: CopyCampaignAsScenarioInput!): Campaign!
+  createCampaignFromScenario(input: CreateCampaignFromScenarioInput!): Campaign!
+}

@@ -1,0 +1,14 @@
+query CampaignInvites($campaignId: ID!) {
+  campaignInvites(campaignId: $campaignId) {
+    id
+    invitedUser {
+      id
+      displayName
+      avatarUrl
+    }
+    role
+    status
+    isExpired
+    createdAt
+  }
+}

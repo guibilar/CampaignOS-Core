@@ -1,0 +1,28 @@
+# Normalize line endings so a Windows checkout does not turn every file it
+# touches into a whole-file diff.
+#
+# Git's default `core.autocrlf=true` on Windows checks files out with CRLF,
+# while Prettier — which has no config in this repo and so uses its default
+# `endOfLine: "lf"` — rewrites them to LF. lint-staged runs `prettier --write`
+# on commit, so the two conventions met on every staged file and the result was
+# a diff nobody made.
+#
+# `text=auto eol=lf` settles it in one direction: LF in the repository and LF in
+# the working tree, on every platform.
+* text=auto eol=lf
+
+# Binaries must never be line-ending converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.mp3 binary
+*.wav binary
+*.ogg binary
+*.pdf binary

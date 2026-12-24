@@ -1,0 +1,7 @@
+extend type Query {
+  """
+  Every timer in the campaign, oldest first. Any member may call this;
+  Players and Observers receive only the `visibleToPlayers` ones.
+  """
+  campaignTimers(campaignId: ID!): [CampaignTimer!]!
+}

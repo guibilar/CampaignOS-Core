@@ -1,0 +1,143 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  height: 100%;
+  width: 100%;
+  /* width: 100% plus side padding ran the body past a 360px window. */
+  box-sizing: border-box;
+  overflow: auto;
+  padding: var(--space-1) var(--space-0-5);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 0.95em;
+}
+
+.sectionHint {
+  margin: 0;
+  font-size: 0.85em;
+  color: var(--text);
+}
+
+.presetGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.presetOption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-h);
+  cursor: pointer;
+}
+
+.presetOption[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.presetOption:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.soundStyleList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.soundStyleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-width: 0;
+}
+
+.soundStyleRow > :last-child {
+  flex: none;
+}
+
+.soundStyleOption {
+  flex: 1;
+  /* Without it the option's text sets its floor, and at 360px the row plus
+     its preview button ran 4px past the window. */
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: var(--space-1-5) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-h);
+  cursor: pointer;
+  text-align: left;
+}
+
+.soundStyleOption[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.soundStyleOption:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.soundStyleLabel {
+  font-size: 0.9em;
+}
+
+.soundStyleDescription {
+  font-size: 0.8em;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.preview {
+  width: 100%;
+  max-height: 160px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+}
+
+.previewEmpty {
+  padding: var(--space-4);
+  text-align: center;
+  font-size: 0.85em;
+  color: var(--text);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+}
+
+.imageActions {
+  display: flex;
+  gap: var(--space-2);
+}

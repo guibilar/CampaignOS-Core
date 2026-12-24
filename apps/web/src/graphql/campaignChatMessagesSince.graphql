@@ -1,0 +1,43 @@
+# The reconnect catch-up. Same selection as CampaignChatMessages so both
+# feed the one merge in useCampaignChatFeed; only the direction and the
+# meaning of `hasMore` differ (here it means "the gap was bigger than this
+# page — reload from the top instead of stitching").
+query CampaignChatMessagesSince(
+  $campaignId: ID!
+  $after: String!
+  $limit: Int
+) {
+  campaignChatMessagesSince(
+    campaignId: $campaignId
+    after: $after
+    limit: $limit
+  ) {
+    hasMore
+    syncedAt
+    messages {
+      id
+      authorUserId
+      author {
+        userId
+        user {
+          id
+          displayName
+        }
+      }
+      body
+      visibility
+      inCharacter
+      recipients {
+        userId
+        user {
+          id
+          displayName
+        }
+      }
+      createdAt
+      editedAt
+      deletedAt
+      cursor
+    }
+  }
+}

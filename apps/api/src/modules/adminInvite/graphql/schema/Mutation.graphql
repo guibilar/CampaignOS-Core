@@ -1,0 +1,16 @@
+input CreateAdminInviteInput {
+  email: String!
+}
+
+extend type Mutation {
+  """
+  Creates a new PENDING invite, or reissues (new token, bumped expiry) if
+  one is already PENDING for this email — this is what "resend" means, no
+  separate mutation. Requires SysAdmin.
+  """
+  createAdminInvite(input: CreateAdminInviteInput!): AdminInvite!
+  """
+  Requires SysAdmin.
+  """
+  revokeAdminInvite(inviteId: ID!): Boolean!
+}

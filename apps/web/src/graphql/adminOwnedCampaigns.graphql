@@ -1,0 +1,11 @@
+query AdminOwnedCampaigns($userId: ID!) {
+  adminOwnedCampaigns(userId: $userId) {
+    id
+    name
+    candidates {
+      userId
+      displayName
+      role
+    }
+  }
+}

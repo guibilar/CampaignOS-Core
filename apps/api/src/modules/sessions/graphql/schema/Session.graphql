@@ -1,0 +1,24 @@
+enum SessionStatus {
+  NEW
+  IN_PROGRESS
+  PAUSED
+  FINALIZED
+}
+
+enum SessionVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+type Session {
+  id: ID!
+  campaignId: ID!
+  sessionNumber: Int!
+  date: String!
+  summary: String
+  status: SessionStatus!
+  visibility: SessionVisibility!
+  attendees: [CampaignMember!]!
+  createdAt: String!
+  updatedAt: String!
+}

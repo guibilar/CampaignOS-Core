@@ -1,0 +1,20 @@
+mutation MutatePluginState(
+  $campaignId: ID!
+  $pluginId: ID!
+  $key: String!
+  $method: String!
+  $argsJson: String!
+) {
+  mutatePluginState(
+    campaignId: $campaignId
+    pluginId: $pluginId
+    key: $key
+    method: $method
+    argsJson: $argsJson
+  ) {
+    campaignId
+    pluginId
+    key
+    state
+  }
+}

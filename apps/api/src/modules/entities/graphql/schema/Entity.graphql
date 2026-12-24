@@ -1,0 +1,58 @@
+scalar JSON
+
+enum EntityVisibility {
+  PUBLIC
+  STORYTELLER
+  PRIVATE
+}
+
+enum EntityCategory {
+  CHARACTER
+  LOCATION
+  ORGANIZATION
+  ITEM
+  OTHER
+}
+
+type Entity {
+  id: ID!
+  campaignId: ID!
+  type: String!
+  category: EntityCategory!
+  name: String!
+  description: String
+  icon: String
+  image: String
+  color: String
+  """
+  Redacted per viewer: `{}` unless canViewSheet is true. CHARACTER sheets
+  are readable only by writer roles and the owning player; other categories
+  follow the sheetPublic flag.
+  """
+  extensionValues: JSON!
+  """
+  Whether the current viewer may read this entity's extensionValues —
+  distinguishes a genuinely empty sheet from a redacted one.
+  """
+  canViewSheet: Boolean!
+  """
+  Writer's choice for non-CHARACTER entities; ignored for CHARACTER, whose
+  sheets are never public.
+  """
+  sheetPublic: Boolean!
+  visibility: EntityVisibility!
+  isPlayerCharacter: Boolean!
+  hiddenFromGraph: Boolean!
+  ownerUserId: ID
+  ownerMember: CampaignMember
+  createdAt: String!
+  updatedAt: String!
+  """
+  This entity's position in the `entities` list, for that query's `after`.
+  Preferred over the bare id: it is read with no lookup, so a page keeps
+  working after the row it ended on is hidden or deleted.
+  """
+  pageCursor: String!
+  deletedAt: String
+  tags: [Tag!]!
+}

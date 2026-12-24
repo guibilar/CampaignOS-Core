@@ -1,0 +1,36 @@
+subscription OnCampaignDiceRolled($campaignId: ID!) {
+  campaignDiceRolled(campaignId: $campaignId) {
+    id
+    sessionId
+    session {
+      id
+      sessionNumber
+    }
+    rollerUserId
+    roller {
+      userId
+      user {
+        id
+        displayName
+      }
+    }
+    entityId
+    entity {
+      id
+      name
+      type
+    }
+    label
+    kind
+    metadataJson
+    groups {
+      sides
+      count
+      sign
+      results
+    }
+    modifier
+    total
+    createdAt
+  }
+}

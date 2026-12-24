@@ -1,0 +1,9 @@
+mutation SetCounterProgress($id: ID!, $filled: Int!) {
+  setCounterProgress(id: $id, filled: $filled) {
+    id
+    filled
+    isComplete
+    visibleToPlayers
+    currentStepDescription
+  }
+}

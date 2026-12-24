@@ -1,0 +1,20 @@
+query AdminAuditLog($before: String, $limit: Int) {
+  adminAuditLog(before: $before, limit: $limit) {
+    entries {
+      id
+      action
+      createdAt
+      actor {
+        id
+        displayName
+      }
+      target {
+        id
+        displayName
+      }
+      targetType
+      targetId
+    }
+    hasMore
+  }
+}

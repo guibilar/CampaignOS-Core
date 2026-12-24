@@ -1,0 +1,9 @@
+query CampaignInviteByToken($token: String!) {
+  campaignInviteByToken(token: $token) {
+    campaignName
+    invitedUserId
+    invitedUserDisplayName
+    invitedUserAvatarUrl
+    role
+  }
+}

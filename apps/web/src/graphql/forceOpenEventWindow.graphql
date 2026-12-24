@@ -1,0 +1,6 @@
+mutation ForceOpenEventWindow($input: ForceOpenEventWindowInput!) {
+  forceOpenEventWindow(input: $input) {
+    id
+    visibility
+  }
+}

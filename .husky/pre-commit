@@ -1,0 +1,6 @@
+# Cheap, staged-only checks first — a lint error shouldn't cost a test run.
+pnpm lint-staged
+
+# Only the tests that reach the staged files. The full suite runs on pre-push
+# and in CI; see scripts/testStaged.mjs for what this deliberately skips.
+node scripts/testStaged.mjs

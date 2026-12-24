@@ -1,0 +1,128 @@
+.hint {
+  color: var(--text-muted, var(--text));
+  font-size: var(--fs-md);
+  margin: var(--space-1) 0 var(--space-3);
+  max-width: 58ch;
+}
+
+.formActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-top: var(--space-3);
+}
+
+/* Spacing only — the message itself is ui's FormError. Element-qualified so
+   it outweighs FormError's own `margin: 0` regardless of which module's CSS
+   the bundler emits first. */
+p.error {
+  margin-top: var(--space-3);
+}
+
+/* The one-and-only sighting of the plaintext. Given its own panel and a
+   status role so it is both visually and programmatically impossible to
+   scroll past — a token the user misses here is a token they have to mint
+   again. */
+.issued {
+  border: 1px solid var(--success);
+  border-radius: var(--radius-md, 8px);
+  padding: var(--space-4);
+  margin-bottom: 18px;
+}
+
+.issuedLede {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-base);
+  font-weight: 550;
+  color: var(--text-h);
+}
+
+.issuedToken {
+  display: block;
+  /* Tokens are 40+ characters of base64url with no spaces to break on. */
+  word-break: break-all;
+  font-family: var(--font-mono, monospace);
+  font-size: var(--fs-md);
+  background: var(--surface-2, var(--surface));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2-5);
+}
+
+.issuedActions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.campaignList {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+  padding: var(--space-3);
+  margin: var(--space-2) 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.empty {
+  color: var(--text);
+  font-size: var(--fs-base);
+  margin-top: 18px;
+}
+
+.tokenList {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.token {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+  padding: var(--space-3);
+}
+
+.tokenMain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  /* Takes the slack so status and Revoke stay right-aligned. */
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.tokenName {
+  font-size: var(--fs-base);
+  font-weight: 550;
+  color: var(--text-h);
+}
+
+.tokenMeta {
+  font-size: var(--fs-md);
+  color: var(--text-muted, var(--text));
+}
+
+.statusActive {
+  font-size: var(--fs-md);
+  color: var(--success);
+}
+
+.statusDead {
+  font-size: var(--fs-md);
+  color: var(--text-muted, var(--text));
+}
+
+.revokeConfirm {
+  display: inline-flex;
+  gap: var(--space-2);
+}

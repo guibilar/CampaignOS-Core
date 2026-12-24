@@ -1,0 +1,146 @@
+/* The shade chrome (backdrop, panel, header, scroll) comes from
+   MobileTopSheet.module.css — this module styles the quick-roll strip and
+   the roll log. */
+
+/* Quick-settings-style strip above the log: pick a character (optional),
+   tap a die. Anything fancier lives in the full Dice Rolls app. */
+.quickRoll {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.characterField {
+  align-self: stretch;
+}
+
+.diceRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.dieButton {
+  flex: 1;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text-h);
+  font: 700 var(--fs-md) / 1 var(--mono);
+  cursor: pointer;
+}
+
+.dieButton:active {
+  background: var(--surface);
+}
+
+.dieButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.sessionHint {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--text);
+  opacity: 0.7;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roll {
+  padding: var(--space-2) var(--space-2-5);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.roll[data-outcome="critical"] {
+  border-left-color: var(--accent);
+}
+
+.roll[data-outcome="success"] {
+  border-left-color: var(--success-solid);
+}
+
+.roll[data-outcome="failure"] {
+  border-left-color: var(--warning-solid);
+}
+
+.roll[data-outcome="fumble"] {
+  border-left-color: var(--danger);
+}
+
+.rollTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--fs-xs);
+}
+
+.who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
+  color: var(--text-h);
+}
+
+.as {
+  font-weight: 400;
+  color: var(--text);
+}
+
+.time {
+  flex: none;
+  font-family: var(--mono);
+  color: var(--text);
+}
+
+.rollBottom {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-0-5);
+}
+
+/* Handed to RollLabel, so this sizes the line rather than laying it out —
+   the label itself is either the host's badge (summary + detail + tier) or a
+   plugin's own dice-log row, both of which wrap. Deliberately no longer
+   nowrap+ellipsis: truncating a plugin's reading of a roll to one line is
+   what the shade was doing before it rendered them at all. */
+.rollTitle {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-md);
+  color: var(--text-h);
+}
+
+.total {
+  flex: none;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

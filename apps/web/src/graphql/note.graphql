@@ -1,0 +1,51 @@
+# `afterChildren` / `afterBacklinks` are the ids of the last child / backlink
+# of the previous page (the server pages 500 at a time, visibility applied
+# first). Callers go through useAllNote, which pages each list until a short
+# page - never read this document directly.
+query Note($id: ID!, $afterChildren: ID, $afterBacklinks: ID) {
+  note(id: $id) {
+    id
+    campaignId
+    authorId
+    title
+    content
+    visibility
+    recipientIds
+    createdAt
+    updatedAt
+    linkedEntities {
+      id
+      name
+      type
+      category
+      description
+      image
+      color
+      visibility
+      hiddenFromGraph
+    }
+    linkedNotes {
+      id
+      title
+    }
+    children(after: $afterChildren) {
+      id
+      authorId
+      title
+      content
+      visibility
+    }
+    backlinks(after: $afterBacklinks) {
+      id
+      title
+    }
+    attachments {
+      id
+      url
+      fileName
+      mimeType
+      sizeBytes
+      createdAt
+    }
+  }
+}

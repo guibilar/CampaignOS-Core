@@ -1,0 +1,65 @@
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  /* The reset every copy of this was repeating: a <button> is chosen for its
+     keyboard and focus behaviour, not for looking like a button. */
+  appearance: none;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease);
+}
+
+.row:hover {
+  background: var(--surface-2);
+}
+
+.row:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.row:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.compact {
+  padding: 7px var(--space-2);
+  font-size: var(--fs-md);
+}
+
+.comfortable {
+  padding: 9px var(--space-2);
+  font-size: var(--fs-md);
+}
+
+/* Rows that stack a title over a preview line rather than sitting on one
+   line — the notes list and the map-appearances list both do this. */
+.row[data-stacked="true"] {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 3px;
+}
+
+/* `comfortable` is the density MobileHome/EntityBrowserSections pick for
+   touch, but 9px of padding around 13px text is still only a ~31px row —
+   and these rows are stacked flush against each other, which is the layout
+   where an undersized target is easiest to miss. `compact` is left alone:
+   it exists for dense desktop panels, and a caller that asked for it on a
+   touch device meant it. */
+@media (pointer: coarse) {
+  .comfortable {
+    padding: var(--space-3) var(--space-3);
+    font-size: var(--fs-base);
+  }
+}

@@ -1,0 +1,8 @@
+extend type Query {
+  """
+  The current shared state for one plugin-owned slot in this campaign, or
+  null if nothing has been started/saved yet (or no handler is registered
+  for that pluginId/key).
+  """
+  pluginState(campaignId: ID!, pluginId: ID!, key: String!): PluginState
+}

@@ -1,0 +1,42 @@
+/* A default a caller can override with its own className — 6px is what two
+   of the three shipped consumers wanted; the tray's slimmer bar says 4px. */
+.track {
+  height: 6px;
+  width: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  /* Colour always transitions. Width only if the caller asks: a bar driven by
+     a 250ms tick (a countdown) would spend its life chasing an animation and
+     permanently lag the digits beside it, while one that moves in discrete
+     jumps (a damage roll) reads better animated. Set --meter-width-transition
+     on the track to opt in. */
+  transition:
+    background-color var(--dur-1) var(--ease),
+    width var(--meter-width-transition, 0s);
+}
+
+/* The four-stop gauge ramp from tokens.css, which documents itself as
+   deliberately generic: "running out of time" reads the same as "running out
+   of health", so a second vocabulary for one idea would be a mistake. Every
+   consumer picks a band and gets the same four colours. */
+.healthy {
+  background: var(--gauge-ok);
+}
+
+.wounded {
+  background: var(--gauge-warn);
+}
+
+.critical {
+  background: var(--gauge-bad);
+}
+
+.spent {
+  background: var(--gauge-spent);
+}

@@ -1,0 +1,21 @@
+mutation PlaySoundscapeChannel($id: ID!) {
+  playSoundscapeChannel(id: $id) {
+    campaignId
+    serverNow
+    maxChannels
+    channels {
+      id
+      source
+      trackId
+      videoId
+      label
+      trackUrl
+      mixVolume
+      loop
+      state
+      offsetSeconds
+      startedAt
+      durationSeconds
+    }
+  }
+}

@@ -1,0 +1,180 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+}
+
+.canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* Floated over the canvas instead of stacked above it: the graph is the point
+   of this window, so the controls shouldn't eat a row of its height. */
+.toolbar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1-5);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-sm);
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.fieldLabel {
+  font-size: var(--fs-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text);
+  padding-left: var(--space-1);
+}
+
+.select {
+  min-width: 150px;
+  height: 32px;
+  padding-block: 0;
+  font-size: var(--fs-sm);
+}
+
+/* Bottom-left so it never fights the toolbar above or the zoom controls at
+   bottom-right, both of which are anchored to their own corners. */
+.clusterPanel {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 5;
+  max-height: 60%;
+  width: 210px;
+  overflow-y: auto;
+  padding: var(--space-2-5) var(--space-3) var(--space-3);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Top-left, mirroring the toolbar's top-right corner, so it stays clear of
+   the cluster panel which owns bottom-left. */
+.filterPanel {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  z-index: 5;
+  width: 170px;
+  padding: var(--space-2-5) var(--space-3) var(--space-3);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-sm);
+}
+
+.panelHeading {
+  margin: 0 0 var(--space-1-5);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.panelHeading:not(:first-child) {
+  margin-top: var(--space-3);
+}
+
+.clusterList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+}
+
+/* Checkbox's "row" variant supplies the row itself; this only lets the
+   name flex so the trailing count stays right-aligned. */
+.clusterRow {
+  width: 100%;
+}
+
+.swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.clusterName {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clusterCount {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.panelNote {
+  margin: var(--space-2-5) 0 0;
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+  color: var(--text);
+}
+
+/* React Flow's own chrome ships light-mode colours; colorMode="dark" handles
+   most of it but the control buttons still need the app's surface tokens to
+   sit on the canvas rather than float as a white brick. */
+.canvas :global(.react-flow__controls) {
+  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.canvas :global(.react-flow__controls-button) {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-h);
+  width: 28px;
+  height: 28px;
+}
+
+.canvas :global(.react-flow__controls-button:hover) {
+  background: var(--surface-2);
+}
+
+.canvas :global(.react-flow__controls-button svg) {
+  fill: currentColor;
+}
+
+.canvas :global(.react-flow__edge) {
+  transition: opacity var(--dur-2) var(--ease);
+}
+
+.canvas :global(.react-flow__edge-path) {
+  transition:
+    stroke-width var(--dur-2) var(--ease),
+    opacity var(--dur-2) var(--ease);
+}
+
+.canvas :global(.react-flow__edge:hover .react-flow__edge-path) {
+  stroke-width: 2.6;
+}

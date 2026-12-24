@@ -1,0 +1,30 @@
+# The full feed row (author and recipients included): an edit is rare, and a
+# response that reconciles into the feed by id must not be a half-populated
+# row. SendChatMessage, by contrast, is trimmed — see its header.
+mutation EditChatMessage($input: EditChatMessageInput!) {
+  editChatMessage(input: $input) {
+    id
+    authorUserId
+    author {
+      userId
+      user {
+        id
+        displayName
+      }
+    }
+    body
+    visibility
+    inCharacter
+    recipients {
+      userId
+      user {
+        id
+        displayName
+      }
+    }
+    createdAt
+    editedAt
+    deletedAt
+    cursor
+  }
+}

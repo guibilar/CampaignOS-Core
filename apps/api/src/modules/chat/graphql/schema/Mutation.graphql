@@ -1,0 +1,56 @@
+input SendChatMessageInput {
+  campaignId: ID!
+  # 1–2000 characters after trimming. Stored and returned verbatim — the
+  # server never interprets it as markup, and clients must render it as plain
+  # text.
+  body: String!
+  # Defaults to PARTY. STORYTELLER is refused for a PLAYER/OBSERVER.
+  visibility: ChatMessageVisibility
+  # Required (and non-empty) for WHISPER, rejected for every other level.
+  # Every id must be a member of the same campaign.
+  recipientUserIds: [ID!]
+  # Defaults to false (out of character). Accepted at any visibility and
+  # refused at none — it changes how the message renders, never who sees it.
+  inCharacter: Boolean
+}
+
+input EditChatMessageInput {
+  messageId: ID!
+  # Held to the same 1–2000 characters a send is, and trimmed the same way.
+  body: String!
+}
+
+extend type Mutation {
+  sendChatMessage(input: SendChatMessageInput!): ChatMessage!
+
+  """
+  Corrects the wording of a message. The author only — not a Storyteller and
+  not the Owner: deleting someone else's message removes a line from the log,
+  editing one replaces it.
+
+  Returns the updated message and pushes it on `campaignChatMessageChanged` so
+  every client that already merged the original converges. A retracted message
+  cannot be edited.
+  """
+  editChatMessage(input: EditChatMessageInput!): ChatMessage!
+
+  """
+  Retracts a message: the author's own, or anyone's for a Storyteller-tier
+  role acting as moderator — except a whisper, which the tier cannot read and
+  therefore cannot moderate.
+
+  A tombstone, not a removal. The message keeps its place in the feed and its
+  channel, and loses its body. Idempotent: retracting an already-retracted
+  message succeeds and changes nothing. A message the caller may not read is
+  reported as missing rather than forbidden, so the mutation cannot be used to
+  test whether an id exists.
+  """
+  deleteChatMessage(messageId: ID!): ChatMessage!
+
+  """
+  Advances this member's read position to `cursor` (a `ChatMessage.cursor`).
+  Never retreats it: an older cursor arriving after a newer one — two tabs, or
+  a slow request landing late — is ignored rather than applied.
+  """
+  markChatRead(campaignId: ID!, cursor: String!): Boolean!
+}

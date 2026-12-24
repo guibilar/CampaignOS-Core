@@ -1,0 +1,22 @@
+mutation UpdateEvent($input: UpdateEventInput!) {
+  updateEvent(input: $input) {
+    id
+    campaignId
+    title
+    description
+    occurredAt
+    visibility
+    sortOrder
+    sessionId
+    session {
+      id
+      sessionNumber
+    }
+    participants {
+      id
+      name
+    }
+    createdAt
+    updatedAt
+  }
+}

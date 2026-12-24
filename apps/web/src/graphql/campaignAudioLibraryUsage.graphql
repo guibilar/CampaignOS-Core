@@ -1,0 +1,8 @@
+query CampaignAudioLibraryUsage($campaignId: ID!) {
+  campaignAudioLibraryUsage(campaignId: $campaignId) {
+    trackCount
+    totalBytes
+    maxTracks
+    maxBytes
+  }
+}

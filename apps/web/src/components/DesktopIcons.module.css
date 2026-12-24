@@ -1,0 +1,88 @@
+.icons {
+  position: absolute;
+  top: var(--space-4);
+  bottom: var(--space-3);
+  left: var(--space-4);
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(auto-fill, 92px);
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  /* Below every window: icons are the surface, not a layer over it. */
+  z-index: 0;
+  /* Rows are auto-filled into whatever height this box has, so stretching it
+     to the bottom of the screen meant column count was a function of viewport
+     height alone: a tall display packed everything into one or two very long
+     columns down the left edge. Capping at six rows keeps the block anchored
+     in the top-left corner and lets it grow sideways instead. `top`/`bottom`
+     stay so a short viewport still can't overflow the desk — an over-constrained
+     absolute box drops `bottom`, which is what anchors the cap to the top. */
+  max-height: calc(6 * 92px);
+}
+
+.icon {
+  /* Anchors the unread pip, which sits after the label in the DOM. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1-5);
+  width: 84px;
+  padding: var(--space-2) var(--space-1) var(--space-1-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease);
+}
+
+.icon:hover {
+  background: color-mix(in srgb, var(--surface) 45%, transparent);
+}
+
+.icon[data-selected="true"] {
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+}
+
+.icon:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.glyph {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+
+.label {
+  max-width: 82px;
+  font-size: var(--fs-sm);
+  line-height: 1.25;
+  color: var(--text-h);
+  /* The wallpaper is a low-contrast gradient either way, but a label can
+     still land on a bright band of it. */
+  text-shadow: 0 1px 3px color-mix(in srgb, var(--bg) 85%, transparent);
+}
+
+/* Kept in sync with MOBILE_BREAKPOINT_PX in lib/breakpoints.ts — see
+   breakpoints.test.ts for the drift guard (KAN-184). */
+@media (max-width: 768px) {
+  .icons {
+    display: none;
+  }
+}

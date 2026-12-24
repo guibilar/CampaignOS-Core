@@ -1,0 +1,76 @@
+"""
+The kinds of campaign data a `campaignDataChanged` ping can be about.
+
+One value per *surface a client re-reads*, not one per table — an attachment
+arrives as `NOTE` and a tag as `ENTITY`, because the window that has to notice
+is the one showing the note or the entity.
+"""
+enum CampaignDataResource {
+  ENTITY
+  NOTE
+  EVENT
+  COUNTER
+  RELATIONSHIP
+  SESSION
+  MEMBER
+  INVITE
+  MAP
+  SHEET_CHANGE_REQUEST
+  CAMPAIGN
+}
+
+enum CampaignDataAction {
+  CREATED
+  UPDATED
+  DELETED
+}
+
+"""
+Something in the campaign changed. Deliberately says only *what kind* and
+*which one* — never the row itself.
+"""
+type CampaignDataChangedEvent {
+  resource: CampaignDataResource!
+  action: CampaignDataAction!
+  """
+  The row that changed, or null for "one of this kind did, and you are not
+  being told which".
+
+  Null is never "nothing happened": it means either that the mutation restated
+  a set rather than a row, or that the changed row is one this subscriber may
+  not read. Treat a null as "re-read this kind" and both cases come out right —
+  the re-read goes through the ordinary queries, which filter by exactly the
+  rules a page load would.
+  """
+  id: ID
+  """
+  The member who caused the change, so a client can recognise the echo of its
+  own mutation. Advisory: nothing about correctness depends on it.
+  """
+  actorUserId: ID
+}
+
+extend type Subscription {
+  """
+  Fires whenever a campaign's world data changes — an entity edited, a note
+  filed, a clock ticked, a member's role changed — so open windows re-read
+  instead of waiting to be refreshed by hand.
+
+  A notification, not a feed: it carries no campaign data, only the fact that
+  some changed. That is what lets one channel serve every surface at once
+  instead of one channel per kind, and it is why subscribing to it can disclose
+  nothing a query would refuse. Where a surface needs the row *pushed* rather
+  than re-read — a timer, the mix, chat, dice — it has a channel of its own
+  that carries it, and those changes are deliberately not repeated here.
+
+  Any campaign member may subscribe. `resources` narrows delivery to the kinds
+  a client actually renders; omitting it means all of them.
+  """
+  # Nullable for the reason campaignTimerChanged is: `resolve` returns null to
+  # drop an event for a subscriber who is no longer a member, and a non-null
+  # field would surface that drop as a stream error instead.
+  campaignDataChanged(
+    campaignId: ID!
+    resources: [CampaignDataResource!]
+  ): CampaignDataChangedEvent
+}

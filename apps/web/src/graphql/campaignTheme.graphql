@@ -1,0 +1,14 @@
+query CampaignTheme($campaignId: ID!) {
+  campaignTheme(campaignId: $campaignId) {
+    campaignId
+    presetKey
+    timerSoundKey
+    backgroundImage {
+      url
+      fileName
+      width
+      height
+    }
+    updatedAt
+  }
+}

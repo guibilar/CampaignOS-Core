@@ -1,0 +1,91 @@
+input ChangePasswordInput {
+  currentPassword: String!
+  newPassword: String!
+}
+
+"""
+Deliberately carries no `avatarUrl`. An avatar is set by `uploadAvatar` and
+cleared by `removeAvatar`, both of which derive the path from the file they
+just wrote — there is no legitimate reason for a client to name one, and
+letting it do so made the field an arbitrary-file-delete handle: both of
+those mutations delete whatever the *previous* value pointed at, so claiming
+another record's `/uploads/<id>/<file>` path and then removing it erased that
+file. `AccountService.updateProfile` enforces the same rule for any
+non-GraphQL caller.
+"""
+input UpdateProfileInput {
+  displayName: String
+}
+
+extend type Mutation {
+  """
+  Changes the signed-in user's own password. Requires the current password
+  as well as a valid session — a stolen cookie alone must not be enough to
+  take an account over.
+
+  Ends every *other* session: the change bumps `sessionsValidFrom`, so any
+  JWT issued earlier stops being honoured on its next request. The caller's
+  own session is kept alive by the freshly issued token in `AuthPayload`,
+  which is also set as the auth cookie on the response.
+  """
+  changePassword(input: ChangePasswordInput!): AuthPayload!
+
+  """
+  Updates the signed-in user's own profile. Omitted fields are left alone,
+  so this can be called with just the field being edited.
+  """
+  updateProfile(input: UpdateProfileInput!): User!
+
+  """
+  Starts an email change. Requires the current password, and does *not*
+  move the address — a confirmation link is mailed to the new one, and the
+  old one gets a heads-up notice.
+
+  The round trip is required because email is both the login identifier and
+  the password-reset destination: applying an unverified address would lock
+  the real owner out and hand account recovery to whoever owns it.
+  """
+  requestEmailChange(newEmail: String!, currentPassword: String!): Boolean!
+
+  """
+  Completes an email change. **Intentionally unguarded** — the token is the
+  credential, exactly as with `resetPassword`. Applying it invalidates every
+  session issued before the change.
+  """
+  confirmEmailChange(token: String!): Boolean!
+
+  """
+  Replaces the signed-in user's avatar. Validation (mime type, 5MB cap,
+  filename length) lives in the shared image store, same as note
+  attachments. The previous file is removed only after the new URL is
+  committed, so a failed write can't orphan the live avatar.
+  """
+  uploadAvatar(file: Upload!): User!
+
+  """
+  Removes the signed-in user's avatar, deleting the stored file.
+  """
+  removeAvatar: User!
+
+  """
+  Deletes the signed-in user's own account. Requires the current password —
+  a stolen session must not be enough to erase an account.
+
+  This is a soft delete that anonymizes the row: the email is rewritten
+  (freeing the real address for re-registration), the display name becomes
+  "Deleted user", and the avatar is dropped. The row itself survives
+  because every back-reference is a cascade — a hard delete would take the
+  user's notes, dice rolls and session attendance with it, which is shared
+  campaign history rather than theirs alone.
+
+  Refused while you are the sole OWNER of any campaign: transfer ownership
+  first, or the campaign is left with nobody able to administer it.
+  """
+  deleteMyAccount(currentPassword: String!): Boolean!
+
+  """
+  Requires SysAdmin. Same soft delete and the same sole-owner blocker as
+  deleteMyAccount.
+  """
+  deleteUser(userId: ID!): Boolean!
+}

@@ -1,0 +1,75 @@
+/* The per-die chip strip, shared by DiceRollsWindow's feed and
+   MobileDiceDrawer's log. Both surfaces used to carry their own copy of
+   these rules, and they had already drifted: different padding, and the
+   filled max-die used var(--bg) on the desktop against var(--accent-contrast)
+   on the shade. --accent-contrast is the token that means "readable on
+   --accent"; --bg is the desk behind the window and only happened to work. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.die {
+  font: 700 var(--fs-xs) / 1 var(--mono);
+  min-width: 20px;
+  text-align: center;
+  padding: var(--space-1) 5px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* The shade runs its rows tighter than the window does. The only difference
+   between the two surfaces that survived the merge. */
+.compact .die {
+  padding: 3px 5px;
+}
+
+.dieMax {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.dieMin {
+  opacity: 0.55;
+}
+
+.dieNegative {
+  border-style: dashed;
+}
+
+.groupLabel {
+  align-self: center;
+  font: 600 var(--fs-2xs) / 1 var(--mono);
+  color: var(--text);
+  opacity: 0.6;
+  margin-right: -2px;
+}
+
+/* Static marker for a surface that can't expand (the shade is a glance) —
+   the button below is what a surface that can expand renders instead. */
+.more {
+  align-self: center;
+  font: 600 var(--fs-2xs) / 1 var(--mono);
+  color: var(--text);
+  opacity: 0.6;
+}
+
+.moreButton {
+  font: 600 var(--fs-xs) / 1 var(--mono);
+  padding: var(--space-1) var(--space-1-5);
+  border-radius: var(--radius-xs);
+  border: 1px dashed var(--border);
+  background: none;
+  color: var(--text);
+  opacity: 0.75;
+  cursor: pointer;
+}
+
+.moreButton:hover {
+  opacity: 1;
+}

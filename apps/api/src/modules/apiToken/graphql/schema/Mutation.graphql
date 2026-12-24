@@ -1,0 +1,50 @@
+input CreateApiTokenInput {
+  """
+  How the owner will recognize this token later, e.g. "Claude Desktop —
+  laptop". Not an identifier; duplicates are allowed.
+  """
+  name: String!
+  scope: ApiTokenScope! = READ_ONLY
+  """
+  Restricts the token to these campaigns. Omit or pass an empty list for an
+  unrestricted token.
+  """
+  campaignIds: [ID!]
+  """
+  ISO-8601. Omit for a token that never expires on its own.
+  """
+  expiresAt: String
+  """
+  The account's current password. Holding a session is not enough to mint a
+  credential that outlives a password change and a sign-out everywhere.
+  """
+  currentPassword: String!
+}
+
+extend type Mutation {
+  """
+  Mints a token and returns its plaintext — the only time it is ever
+  readable. Requires a password-backed session: a caller authenticated *with*
+  an API token is refused, so a leaked read-only token cannot bootstrap
+  itself into a read-write one.
+  """
+  createApiToken(input: CreateApiTokenInput!): CreatedApiToken!
+  """
+  Idempotent — revoking an already-revoked token succeeds. Takes effect on
+  the token's very next request, since every request re-derives usability
+  from the row rather than trusting anything cached.
+  """
+  revokeApiToken(id: ID!): Boolean!
+  """
+  Revokes every live token the caller holds for one OAuth client — all of its
+  installs at once — and returns how many were revoked. An unknown client
+  revokes nothing. Requires a password-backed session: a token may burn
+  itself (revokeApiToken) but not the owner's other credentials.
+  """
+  revokeApiTokensForClient(clientId: ID!): Int!
+  """
+  Revokes every live token the caller holds, personal and OAuth alike, and
+  returns how many were revoked. Password-backed session only, as above.
+  """
+  revokeAllApiTokens: Int!
+}

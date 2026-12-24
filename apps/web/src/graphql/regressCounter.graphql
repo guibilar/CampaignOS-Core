@@ -1,0 +1,9 @@
+mutation RegressCounter($id: ID!) {
+  regressCounter(id: $id) {
+    id
+    filled
+    isComplete
+    visibleToPlayers
+    currentStepDescription
+  }
+}

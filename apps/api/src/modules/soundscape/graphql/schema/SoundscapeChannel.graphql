@@ -1,0 +1,100 @@
+enum SoundscapeSource {
+  UPLOAD
+  YOUTUBE
+}
+
+"""
+Whether a channel is sounding. There is deliberately no STOPPED: removing the
+channel is what stop means, and a third state would only give two clients a
+way to disagree.
+"""
+enum SoundscapeState {
+  PLAYING
+  PAUSED
+}
+
+"""
+One layer of a campaign's live soundscape.
+
+**Nothing ticks server-side.** `offsetSeconds` is what accumulated across
+previous runs and `startedAt` is non-null if and only if `state` is PLAYING;
+the live playhead is
+
+    position = offsetSeconds + (state == PLAYING ? serverNow - startedAt : 0)
+
+wrapped by `durationSeconds` when `loop` is set, and clamped to it when it is
+not. A playing channel therefore emits no traffic at all — only its
+transitions do — and a client that reloads or joins late reconstructs the same
+playhead as everyone else from one read.
+
+Readable by any campaign member. Changing the mix needs MANAGE_SOUNDSCAPE.
+"""
+type SoundscapeChannel {
+  id: ID!
+  campaignId: ID!
+  source: SoundscapeSource!
+  """
+  Set for an UPLOAD channel; null for YOUTUBE. Exactly one of this and
+  `videoId` is ever non-null.
+  """
+  trackId: ID
+  """
+  Set for a YOUTUBE channel; null for UPLOAD. The video plays as audio only —
+  there is no video surface.
+  """
+  videoId: ID
+  """
+  Display name, copied from the track when the channel was added rather than
+  joined on read, so renaming a library track cannot silently retitle a
+  channel already labelled for a scene.
+  """
+  label: String!
+  """
+  Where this channel's audio lives — a `/uploads/...` path served behind a
+  membership check. Copied from the track when the channel was added, because
+  the stored file is named with a random uuid and so the path cannot be
+  rebuilt from `campaignId` and `trackId`. Null for a YouTube channel.
+  """
+  trackUrl: String
+  """
+  The Storyteller's level for this layer, 0..1. Each listener multiplies it by
+  their own master and per-channel trim locally; those never reach the server,
+  so one player turning the rain down does not turn it down for the table.
+  """
+  mixVolume: Float!
+  loop: Boolean!
+  state: SoundscapeState!
+  """
+  Banked position from previous runs. NOT the live playhead — see the formula
+  above.
+  """
+  offsetSeconds: Float!
+  startedAt: String
+  """
+  Null for a YouTube channel, whose length the server never learns; the player
+  owns what happens at the end there.
+  """
+  durationSeconds: Float
+  createdAt: String!
+  updatedAt: String!
+}
+
+"""
+A campaign's whole mix, plus the server's clock.
+
+`serverNow` is what makes the derived playhead agree across a table. Without
+it, two players whose laptops disagree by a minute would compute two different
+positions from identical data; the client takes
+`offsetMs = serverNow - Date.now()` and renders from server time. Same
+mechanism `CampaignTimer` uses, and for the same reason.
+"""
+type Soundscape {
+  campaignId: ID!
+  channels: [SoundscapeChannel!]!
+  serverNow: String!
+  """
+  The ceiling on simultaneous channels, so a client can disable "add" at the
+  limit rather than discovering it through an error.
+  """
+  maxChannels: Int!
+}

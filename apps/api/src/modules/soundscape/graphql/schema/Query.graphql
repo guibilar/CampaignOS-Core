@@ -1,0 +1,27 @@
+extend type Query {
+  """
+  The campaign's audio library. Any member may read it — hearing the mix and
+  knowing what is playing is the feature, not a privilege.
+  """
+  campaignAudioTracks(campaignId: ID!): [AudioTrack!]!
+
+  """
+  How much of this campaign's library allowance is spent, so the DM's
+  dashboard can show the headroom before an upload is refused rather than
+  after. Requires MANAGE_SOUNDSCAPE — it is a management figure, not
+  something a player needs.
+  """
+  campaignAudioLibraryUsage(campaignId: ID!): AudioLibraryUsage!
+}
+
+extend type Query {
+  """
+  The campaign's current mix. Any member may read it — hearing the soundscape
+  is the feature, not a privilege.
+
+  Always returns a Soundscape, with an empty `channels` list when nothing is
+  playing: "the mix is empty" is a real answer a client needs, not a missing
+  one.
+  """
+  campaignSoundscape(campaignId: ID!): Soundscape!
+}

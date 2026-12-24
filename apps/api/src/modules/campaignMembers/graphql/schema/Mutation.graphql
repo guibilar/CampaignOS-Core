@@ -1,0 +1,27 @@
+input UpdateCampaignMemberRoleInput {
+  campaignId: ID!
+  userId: ID!
+  role: CampaignRole!
+}
+
+extend type Mutation {
+  removeCampaignMember(campaignId: ID!, userId: ID!): Boolean!
+  """
+  Removes *yourself* from a campaign. Requires only membership, not
+  MANAGE_MEMBERS — otherwise leaving would need the owner to do it for you,
+  which leaves you stuck if they've gone quiet.
+
+  Takes no user argument on purpose: the account removed is always the
+  authenticated caller, so this can't be used as an unguarded
+  removeCampaignMember. The OWNER is refused — transfer ownership first.
+  """
+  leaveCampaign(campaignId: ID!): Boolean!
+  updateCampaignMemberRole(
+    input: UpdateCampaignMemberRoleInput!
+  ): CampaignMember!
+  """
+  Hands OWNER over to another existing campaign member, atomically demoting
+  the current OWNER to STORYTELLER. Only the current OWNER may call this.
+  """
+  transferCampaignOwnership(campaignId: ID!, userId: ID!): CampaignMember!
+}

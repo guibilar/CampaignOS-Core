@@ -1,0 +1,50 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+.turbo
+dist
+dist-ssr
+*.local
+
+# tsc's incremental build cache. Not ignored until now, which is how three of
+# these ended up committed — a `pnpm build` leaves one per package and any
+# `git add -A` sweeps it in.
+#
+# Note that `apps/api/` and `packages/ui/` already have tracked copies on main.
+# A rule here does not untrack those, so they keep behaving exactly as they do
+# today; what it stops is a fourth one appearing. Untracking the existing two is
+# worth doing on its own.
+*.tsbuildinfo
+
+# Local upload storage
+apps/api/uploads/
+
+# Env files
+.env
+.env.*
+!.env.example
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.aider*
+
+*storybook.log
+storybook-static
+
+# Claude Code agent worktrees
+.claude/worktrees/

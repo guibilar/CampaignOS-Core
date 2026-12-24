@@ -1,0 +1,18 @@
+# Only the row's own fields. The composer reads nothing from the response but
+# that it succeeded — the message reaches the feed through the subscription —
+# and nested `author`/`recipients { user }` objects put CampaignMember and User
+# in it, which re-ran every active query holding those typenames (the
+# campaign, its sessions, the dice log) after every line typed.
+mutation SendChatMessage($input: SendChatMessageInput!) {
+  sendChatMessage(input: $input) {
+    id
+    authorUserId
+    body
+    visibility
+    inCharacter
+    createdAt
+    editedAt
+    deletedAt
+    cursor
+  }
+}

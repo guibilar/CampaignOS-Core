@@ -1,0 +1,6 @@
+mutation MoveEvent($eventId: ID!, $afterEventId: ID) {
+  moveEvent(eventId: $eventId, afterEventId: $afterEventId) {
+    id
+    sortOrder
+  }
+}

@@ -1,0 +1,15 @@
+# `after` is the id of the last map of the previous page (the server pages 500
+# at a time). Callers go through useAllMaps, which pages until a short page -
+# never read this document directly.
+query Maps($campaignId: ID!, $after: ID) {
+  maps(campaignId: $campaignId, after: $after) {
+    id
+    campaignId
+    name
+    imageUrl
+    imageFileName
+    imageWidth
+    imageHeight
+    visibility
+  }
+}

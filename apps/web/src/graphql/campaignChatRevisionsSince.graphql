@@ -1,0 +1,46 @@
+# The other half of the reconnect catch-up: messages edited or retracted while
+# this client was away. CampaignChatMessagesSince walks creation time and so
+# can only return messages that did not exist before — a retraction of an
+# hour-old message is invisible to it, and without this query the withdrawn
+# text would stay on screen for the rest of the session.
+#
+# `since` is a `syncedAt` handed out by an earlier read, never a client clock.
+query CampaignChatRevisionsSince(
+  $campaignId: ID!
+  $since: String!
+  $limit: Int
+) {
+  campaignChatRevisionsSince(
+    campaignId: $campaignId
+    since: $since
+    limit: $limit
+  ) {
+    hasMore
+    syncedAt
+    messages {
+      id
+      authorUserId
+      author {
+        userId
+        user {
+          id
+          displayName
+        }
+      }
+      body
+      visibility
+      inCharacter
+      recipients {
+        userId
+        user {
+          id
+          displayName
+        }
+      }
+      createdAt
+      editedAt
+      deletedAt
+      cursor
+    }
+  }
+}

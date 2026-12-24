@@ -1,0 +1,6 @@
+mutation RemoveEventImage($eventId: ID!) {
+  removeEventImage(eventId: $eventId) {
+    id
+    image
+  }
+}

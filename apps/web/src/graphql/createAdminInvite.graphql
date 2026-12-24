@@ -1,0 +1,8 @@
+mutation CreateAdminInvite($input: CreateAdminInviteInput!) {
+  createAdminInvite(input: $input) {
+    id
+    email
+    status
+    createdAt
+  }
+}

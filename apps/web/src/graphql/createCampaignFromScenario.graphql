@@ -1,0 +1,8 @@
+mutation CreateCampaignFromScenario($input: CreateCampaignFromScenarioInput!) {
+  createCampaignFromScenario(input: $input) {
+    id
+    name
+    description
+    kind
+  }
+}

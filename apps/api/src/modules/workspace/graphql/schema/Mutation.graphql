@@ -1,0 +1,35 @@
+input SaveWorkspaceStateInput {
+  campaignId: ID!
+  # JSON-encoded partial layout: only the window entries that changed since
+  # the caller's last successful save, keyed by window id (KAN-183) — merged
+  # into whatever is already stored rather than replacing it wholesale. A
+  # first-ever save for this (user, campaign) has nothing to merge into, so
+  # it should include every currently-open window.
+  layout: String!
+  # Window ids present in a previous save that should be dropped entirely
+  # (a closed dynamic window) — a merge can't represent deleting a key, so
+  # removal is named explicitly instead of inferred from a key's absence.
+  removedWindowIds: [String!]
+  # JSON-encoded array of entity ids, the whole list. Omit to keep the stored
+  # one. The four whole-blob fields below and this one are all "omit to
+  # keep": a client sends only what it changed, so a tab or device that never
+  # touched them can't overwrite them with its own stale copy.
+  recentEntityIds: String
+  # JSON-encoded personal theme override; omit to keep it, null to clear it.
+  theme: String
+  # JSON-encoded named layout snapshots. Unlike `layout` this is the whole
+  # set, not a patch — presets are small and change only when the user saves,
+  # renames or deletes one. Omit to keep them, null to clear them.
+  presets: String
+  # JSON-encoded per-user UI preferences, namespaced by surface. Whole set
+  # rather than a patch, same as `presets`. Omit to keep them, null to clear.
+  preferences: String
+}
+
+extend type Mutation {
+  """
+  Overwrites the current user's saved workspace state for this campaign.
+  Insert-or-update — there's only ever one per (user, campaign).
+  """
+  saveWorkspaceState(input: SaveWorkspaceStateInput!): WorkspaceState!
+}

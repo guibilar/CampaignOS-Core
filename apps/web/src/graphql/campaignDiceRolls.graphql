@@ -1,0 +1,50 @@
+query CampaignDiceRolls(
+  $campaignId: ID!
+  $before: String
+  $limit: Int
+  $entityId: ID
+) {
+  campaignDiceRolls(
+    campaignId: $campaignId
+    before: $before
+    limit: $limit
+    entityId: $entityId
+  ) {
+    hasMore
+    nextBefore
+    rolls {
+      id
+      sessionId
+      session {
+        id
+        sessionNumber
+      }
+      rollerUserId
+      roller {
+        userId
+        user {
+          id
+          displayName
+        }
+      }
+      entityId
+      entity {
+        id
+        name
+        type
+      }
+      label
+      kind
+      metadataJson
+      groups {
+        sides
+        count
+        sign
+        results
+      }
+      modifier
+      total
+      createdAt
+    }
+  }
+}

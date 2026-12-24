@@ -1,0 +1,215 @@
+.root {
+  position: relative;
+  display: inline-flex;
+}
+
+/* Accent-toned rather than the plain secondary/ghost icon-button look — this
+   is a catch-all for several actions collapsed out of the row, so it needs
+   to read as its own control, not disappear next to plain icon buttons. */
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-border);
+  background: var(--accent-bg);
+  color: var(--accent);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+.trigger:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--surface);
+}
+
+.trigger:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.trigger[aria-expanded="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--surface);
+}
+
+/* Matches Window.module.css's own .control/.close/.refresh titlebar buttons
+   — for a trigger meant to blend in among them rather than stand out. */
+.plain {
+  width: 22px;
+  height: 22px;
+  border-color: transparent;
+  background: none;
+  color: var(--text);
+}
+
+.plain:hover {
+  background: var(--accent-bg);
+  border-color: transparent;
+  color: var(--text-h);
+}
+
+.plain[aria-expanded="true"] {
+  background: var(--accent-bg);
+  border-color: transparent;
+  color: var(--text-h);
+}
+
+/* Touch sizing, the same problem IconButton solves in its own module — this
+   trigger is a separate button element, so it needs its own rule.
+   `.plain` stops at 36px rather than 44px because the one place it appears
+   on a touch device is MobileStatusBar's tray (the colour-preset picker),
+   and that bar is 40px tall on coarse pointers. A 44px control inside it
+   would either overflow the bar or force it taller, which is the opposite
+   of what a status bar is for; 36px still clears the ~32px a fingertip
+   needs, and its neighbours in the tray are the same size. */
+@media (pointer: coarse) {
+  .trigger {
+    width: 44px;
+    height: 44px;
+  }
+
+  .plain {
+    width: 36px;
+    height: 36px;
+  }
+
+  /* The menu rows are the actual destination of the tap, and a 12.5px row
+     with 7px of padding is a ~27px target stacked directly against its
+     neighbours — the easiest kind of row to mis-hit. */
+  .panel button,
+  .item {
+    padding: 11px 12px;
+    font-size: var(--fs-base);
+  }
+}
+
+/* Instant, styled tooltip rather than the native `title` — the trigger's
+   collapsed actions are exactly the ones a user is least likely to already
+   know, so hover feedback shouldn't wait out the browser's title delay. */
+.tooltip {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: var(--space-1-5);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-h);
+  border: 1px solid var(--border);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-2px);
+  transition:
+    opacity var(--dur-1) var(--ease),
+    transform var(--dur-1) var(--ease);
+  z-index: var(--z-overlay);
+}
+
+.trigger:hover .tooltip,
+.trigger:focus-visible .tooltip {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* position/top/left/max-height arrive as inline style from useAnchoredPanel,
+   which places this in viewport coordinates from the trigger's own rect —
+   the panel is portaled to document.body, so it has nothing else to be
+   positioned against.
+
+   `overflow-y` is the other half of that hook's contract: it caps the panel
+   at whatever room the chosen side actually offers, and a menu with more
+   rows than fit has to scroll them rather than have them cut off at the
+   viewport edge with no way to reach the last one. */
+.panel {
+  position: fixed;
+  z-index: var(--z-overlay);
+  min-width: min(220px, calc(100vw - 8px));
+  /* The positioning hook clamps the panel 4px inside the viewport; without a
+     cap, a long label on a narrow phone pushed it flush against the far
+     edge (or past it). */
+  max-width: calc(100vw - 8px);
+  padding: var(--space-1-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  overflow-y: auto;
+}
+
+.panel button,
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-h);
+  font: inherit;
+  font-size: var(--fs-md);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease);
+}
+
+.panel button:hover:not(:disabled),
+.item:hover:not(:disabled) {
+  background: var(--accent-bg);
+}
+
+.panel button:disabled,
+.item:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.panel button:focus-visible,
+.item:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.panel button svg,
+.item svg {
+  color: var(--text);
+  flex: none;
+}
+
+.panel button:hover:not(:disabled) svg,
+.item:hover:not(:disabled) svg {
+  color: var(--accent);
+}
+
+.panel hr {
+  margin: 5px 4px;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
+/* OverflowMenuItem's own class, carried on the selectors above so an item
+   is fully styled wherever it renders — DesktopContextMenu mounts these in
+   its own container, not this file's .panel. The rules below add what a
+   plain button can't express: the checked state of a row that is one of a
+   set of choices. */
+.item[aria-checked="true"] {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.item[aria-checked="true"] svg {
+  color: var(--accent);
+}

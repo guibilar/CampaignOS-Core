@@ -1,0 +1,24 @@
+# No nested `ownerMember { user }` or `tags`: no caller reads them from the
+# response (the entity window re-reads its own details), and they put
+# CampaignMember, User and Tag in it — so every active query holding those
+# typenames (members, chat, dice, tags, sessions) re-ran after every sheet
+# save and every HP tick in combat. `ownerUserId` still says who owns it.
+mutation UpdateEntity($input: UpdateEntityInput!) {
+  updateEntity(input: $input) {
+    id
+    name
+    type
+    category
+    description
+    image
+    color
+    extensionValues
+    canViewSheet
+    sheetPublic
+    visibility
+    isPlayerCharacter
+    ownerUserId
+    hiddenFromGraph
+    updatedAt
+  }
+}

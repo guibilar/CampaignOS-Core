@@ -1,0 +1,9 @@
+mutation AddTagToEntity($entityId: ID!, $name: String!) {
+  addTagToEntity(entityId: $entityId, name: $name) {
+    id
+    tags {
+      id
+      name
+    }
+  }
+}

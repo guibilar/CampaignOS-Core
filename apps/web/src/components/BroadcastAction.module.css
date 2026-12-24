@@ -1,0 +1,48 @@
+.wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-1);
+  min-width: 200px;
+}
+
+/* --warning rather than --danger: this is a consequence to read before
+   sending, not a failure. FormError would say the wrong thing in the wrong
+   colour. Capped so a wide panel doesn't stretch the copy into one long line. */
+.warning {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1-5);
+  margin: 0;
+  padding: var(--space-1-5) var(--space-2);
+  max-width: 280px;
+  border: 1px solid var(--warning-border);
+  border-radius: 4px;
+  background: var(--warning-bg);
+  color: var(--warning);
+  font-size: 0.85em;
+  line-height: 1.4;
+}
+
+.warning svg {
+  flex: none;
+  margin-top: var(--space-0-5);
+}
+
+.panelActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.success {
+  color: var(--accent);
+  font-size: 0.9em;
+  white-space: nowrap;
+}

@@ -1,0 +1,576 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.searchWrap {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.tree {
+  flex: none;
+  width: 180px;
+  overflow-y: auto;
+  padding: var(--space-2) 0;
+  border-right: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.nodeList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Only the roots get the gap — nesting it at every level would compound
+   into a visibly loose tree by the third sub-note. */
+.rootGroup {
+  margin-bottom: var(--space-0-5);
+}
+
+/* The row owns the selected/hover background so it spans the disclosure
+   chevron too. Focus lands on the <li role="treeitem"> that wraps this — a
+   treeitem may not contain a focusable element, so the two buttons each row
+   used to be are gone, and with them 31 of the tree's 32 tab stops. */
+.nodeList li:focus-visible {
+  outline: none;
+}
+
+.nodeList li:focus-visible > .folderRow {
+  box-shadow: var(--focus-ring);
+}
+
+.folderRow {
+  display: flex;
+  align-items: center;
+  padding-left: calc(var(--explorer-depth, 0) * 13px);
+  border-left: 2px solid transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease);
+}
+
+.folderRow:hover {
+  background: var(--accent-bg);
+}
+
+.folderRow[data-current="true"] {
+  background: var(--accent-bg);
+  border-left-color: var(--accent);
+}
+
+.folderRow[data-current="true"] .folder {
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.disclosure,
+.disclosureSpacer {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+}
+
+.chevron {
+  transition: transform var(--dur-1) var(--ease);
+}
+
+.chevronOpen {
+  transform: rotate(90deg);
+}
+
+/* The label group inside the row. The indent lives on .folderRow above so
+   the selected background still spans the full width; this only has to lay
+   the glyph, the label and the count out. The depth the indent uses is
+   clamped by the caller (MAX_INDENT_DEPTH in ExplorerTree): .tree is 180px
+   wide, 120px under the mobile breakpoint, and past four levels there is no
+   label left to read. */
+.folder {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-width: 0;
+  padding: 6px var(--space-3) 6px 4px;
+  color: var(--text-h);
+  font-size: var(--fs-md);
+  text-align: left;
+}
+
+.folder svg {
+  color: var(--accent);
+}
+
+/* Long note titles are what nest deepest, and the tree is 180px wide. */
+.folderLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: var(--fs-2xs);
+  color: var(--text);
+}
+
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.contentHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.breadcrumbText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Every step but the last is a way back to that folder. They shrink before
+   the final one does: the folder you are actually in is the part worth
+   keeping legible when the path outgrows the header. */
+.crumbStep {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.crumbLink {
+  overflow: hidden;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--dur-1) var(--ease);
+}
+
+.crumbLink:hover {
+  color: var(--text-h);
+  text-decoration: underline;
+}
+
+.crumbLink:focus-visible {
+  outline: none;
+  border-radius: var(--radius-xs);
+  box-shadow: var(--focus-ring);
+}
+
+.crumbSeparator {
+  flex: none;
+  color: var(--text);
+}
+
+.breadcrumb svg {
+  color: var(--accent);
+}
+
+.contentHeader button {
+  flex: none;
+  margin-left: auto;
+}
+
+/* A write that failed, above the pane it failed in. The list underneath is
+   still perfectly good — it is the action that failed — so this is a strip
+   rather than something that replaces the folder's contents. */
+.notice {
+  flex: none;
+  padding: var(--space-2) var(--space-3) 0;
+}
+
+.grid {
+  --tile-size: 84px;
+  --thumb-size: 48px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--tile-size));
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.grid[data-size="small"] {
+  --tile-size: 60px;
+  --thumb-size: 30px;
+}
+
+.grid[data-size="large"] {
+  --tile-size: 128px;
+  --thumb-size: 84px;
+}
+
+/* The row and its action strip share a stacking context: the menu trigger is
+   a sibling of the row button rather than a child, because a button cannot
+   contain a button and a click inside the row would otherwise also open the
+   item. RowActions positions itself against this. */
+.rowHost {
+  position: relative;
+}
+
+.rowMenu {
+  position: absolute;
+  top: 50%;
+  right: var(--space-2);
+  transform: translateY(-50%);
+}
+
+/* On a tile the strip sits in the corner rather than the middle-right. */
+.grid .rowMenu {
+  top: var(--space-1);
+  right: var(--space-1);
+  transform: none;
+}
+
+/* The row being dragged, and the folder it would land in. Both are written
+   directly onto the elements during the gesture (see useExplorerDrag) rather
+   than driven from React state, so a drag repaints without re-rendering the
+   whole pane. */
+.dragging {
+  opacity: 0.5;
+}
+
+.dropTarget > .folderRow {
+  background: var(--accent-bg);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* An "Entities" root in a large campaign is every entity at once, and there
+   is no virtualization anywhere in this app to lean on. content-visibility
+   lets the browser skip laying out and painting what is scrolled past, and
+   the intrinsic size keeps the scrollbar honest while it does — which is the
+   part a naive `display: none` trick gets wrong. */
+.grid > li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--tile-size);
+}
+
+.listRows > li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 32px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1-5);
+  width: var(--tile-size);
+  padding: var(--space-2) var(--space-1) var(--space-1-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-h);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    transform var(--dur-1) var(--ease);
+}
+
+.tile:hover {
+  background: var(--accent-bg);
+  transform: translateY(-1px);
+}
+
+.tile:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.thumb {
+  display: grid;
+  place-items: center;
+  width: var(--thumb-size);
+  height: var(--thumb-size);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+
+.thumbImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tileLabel {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: calc(var(--tile-size) - 2px);
+  line-height: 1.25;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* Only notes carry one — see ExplorerItem.badge. A tile has no right-hand
+   column, so the visibility sits under the label rather than beside it. */
+.tileBadge {
+  overflow: hidden;
+  max-width: 100%;
+  font-family: var(--mono);
+  font-size: var(--fs-2xs);
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The move dialog's folder picker. Bounded and scrollable: a campaign's note
+   tree is as tall as it likes and a dialog is not. */
+.movePicker {
+  max-height: 320px;
+  margin: var(--space-2) 0;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.listRows {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: var(--space-2);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.listRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 5px 8px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-h);
+  font: inherit;
+  font-size: var(--fs-md);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease);
+}
+
+.listRow:hover {
+  background: var(--accent-bg);
+}
+
+.listRow:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.listThumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+}
+
+.listText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.listName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Only search results carry one. Two lines, because a one-line excerpt of a
+   note body is usually cut before it reaches the word that matched. */
+.listSnippet {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+  color: var(--text);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.listMatch {
+  padding: 0 2px;
+  border-radius: var(--radius-xs);
+  background: var(--accent-bg);
+  /* <mark> carries a UA font and colour of its own; the highlight here is
+     the background, not a change of typeface mid-sentence. */
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+}
+
+.listMeta {
+  margin-left: auto;
+  flex: none;
+  font-family: var(--mono);
+  font-size: var(--fs-2xs);
+  color: var(--text);
+}
+
+/* Kept in sync with MOBILE_BREAKPOINT_PX in lib/breakpoints.ts — see
+   breakpoints.test.ts for the drift guard (KAN-184). The 180px tree is a
+   desktop two-pane width: at 375px wide it leaves too little room for the
+   content column's own header row (icon+label buttons don't fit at all;
+   see contentHeader below), so it shrinks here and the label collapses to
+   icon-only, matching Taskbar's existing label-hides-on-mobile convention. */
+@media (max-width: 768px) {
+  .tree {
+    width: 120px;
+  }
+
+  .newItemLabel {
+    display: none;
+  }
+}
+
+/* Touch. Two changes, both about the tree being a two-pane desktop idea:
+
+   1. It slides over the content rather than sharing the row with it. Even at
+      the 120px above it claimed 35% of a 375px body and left the grid 222px
+      — two columns of 74px labels. Closed by default (ExplorerShell), opened
+      from the toolbar, and it closes again on pick, so the grid gets the
+      whole width for the thing you actually came to look at.
+   2. Every control in it was mouse-sized: 28px view buttons, 18x22
+      disclosure chevrons, 31px rows. The chevron is the tree's primary
+      control and was the smallest thing in it.
+
+   Keyed on the pointer rather than width, like the timeline: a desktop
+   window dragged narrow keeps the real two-pane layout, which is still the
+   better one when there is a mouse to drive it. That also covers the
+   landscape phone the `max-width: 768px` rule above misses at 844px. */
+@media (pointer: coarse) {
+  .body {
+    position: relative;
+  }
+
+  .tree {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    z-index: 2;
+    width: 240px;
+    max-width: 78%;
+    box-shadow: var(--shadow-md);
+    transform: translateX(-101%);
+    visibility: hidden;
+    transition:
+      transform var(--dur-2) var(--ease),
+      visibility var(--dur-2) var(--ease);
+  }
+
+  .body[data-tree-open="true"] .tree {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  .treeScrim {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border: none;
+    padding: 0;
+    background: color-mix(in srgb, var(--bg) 45%, transparent);
+    cursor: pointer;
+  }
+
+  /* The row is one target now rather than two, so the whole of it gets the
+     44px rather than the chevron needing its own. */
+  .disclosure {
+    width: 44px;
+    height: 44px;
+  }
+
+  .folderRow {
+    min-height: 44px;
+  }
+
+  /* The tree's rows were sized for touch here and the content pane's never
+     were, though list view is the *default* on a coarse pointer — so the rows
+     somebody actually taps on a phone were the 32px ones. */
+  .listRow {
+    min-height: 44px;
+  }
+}
+
+/* No pointer to animate for, and a drawer that slides is worse than one that
+   is simply there. */
+@media (pointer: coarse) and (prefers-reduced-motion: reduce) {
+  .tree {
+    transition: none;
+  }
+}

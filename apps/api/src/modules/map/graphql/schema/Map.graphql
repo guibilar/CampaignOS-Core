@@ -1,0 +1,30 @@
+"""
+Who may see a map, pin or territory. A pin or territory is only as visible as
+the map it sits on: players and observers see it only when both are PUBLIC.
+"""
+enum MapVisibility {
+  "Every campaign member."
+  PUBLIC
+  "Owner, Storyteller and Co-Storyteller only."
+  STORYTELLER
+}
+
+"""
+One of a campaign's maps. The image* fields are all null together (renders
+the default geographic tile layer) or all set (renders a custom uploaded
+image instead, CRS.Simple pixel space) — see GameMap in packages/domain.
+"""
+type Map {
+  id: ID!
+  campaignId: ID!
+  name: String!
+  imageUrl: String
+  imageFileName: String
+  imageMimeType: String
+  imageSizeBytes: Int
+  imageWidth: Int
+  imageHeight: Int
+  visibility: MapVisibility!
+  createdAt: String!
+  updatedAt: String!
+}

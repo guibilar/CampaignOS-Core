@@ -1,0 +1,100 @@
+/* Sized off the same shell metrics as TrayButton so the pill lines up in either
+   bar, but a span rather than a button: the pill itself is a status, not a
+   control (only the stopped state carries one, its Reload), and the width
+   follows the label. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1-5);
+  height: var(--tray-button-size, 32px);
+  padding: 0 var(--tray-button-pad-x, 8px);
+  border-radius: var(--radius-sm);
+  font: 700 var(--fs-sm) / 1 var(--mono);
+  white-space: nowrap;
+  /* The one tray item allowed to shrink: the degraded label is ~310px of
+     monospace, and on a phone's status bar (overflow: hidden) an unshrinkable
+     pill pushed the preset menu, theme toggle and clock out of view until a
+     reload. It gives way, ellipsized, before any control does — the full text
+     stays in the DOM for the live region. */
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.pill svg {
+  flex: none;
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pill[data-state="reconnecting"] {
+  color: var(--gauge-warn);
+}
+
+.pill[data-state="offline"] {
+  color: var(--gauge-bad);
+}
+
+.pill[data-state="resumed"] {
+  color: var(--gauge-ok);
+}
+
+.pill[data-state="reconnecting"] svg {
+  animation: connectionSpin var(--dur-spin) linear infinite;
+}
+
+@keyframes connectionSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill[data-state="reconnecting"] svg {
+    animation: none;
+  }
+}
+
+.pill[data-state="degraded"] {
+  color: var(--gauge-warn);
+}
+
+.pill[data-state="stopped"] {
+  color: var(--gauge-bad);
+  /* Shrinks like every other state, but only as far as its label: the icon
+     and Reload must stay whole, since Reload is the way out of this state and
+     a phone's status bar used to clip the pill to an 18px sliver of "Rel".
+     Spelled out rather than min-content because the label's own min-content
+     (its longest word) would hold the pill wider than the bar can afford.
+     Reload is 6ch of this monospace font plus its padding and border. */
+  min-width: calc(
+    2 * var(--tray-button-pad-x, 8px) + 13px + 2 * var(--space-1-5) + 6ch + 2 *
+      var(--space-1-5) + 2px
+  );
+}
+
+/* The one control the pill ever carries: the stopped state's Reload. */
+.action {
+  flex: none;
+  padding: var(--space-0-5) var(--space-1-5);
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.action:hover {
+  background: color-mix(in srgb, currentcolor 12%, transparent);
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

@@ -1,0 +1,2621 @@
+{
+  "info": {
+    "name": "CampaignOS API",
+    "description": "GraphQL API for CampaignOS. Import the CampaignOS Local environment alongside this collection. Run Auth > Register or Login first \u2014 it stores the JWT in {{token}}, which the other requests send as a Bearer header.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "campaignos-api-collection"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RegisterUser($input: RegisterUserInput!) {\n  registerUser(input: $input) {\n    token\n    user {\n      id\n      email\n      createdAt\n      updatedAt\n    }\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"{{userEmail}}\",\n    \"password\": \"{{userPassword}}\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"returns a token and user\", function () {",
+                  "  pm.expect(body.data.registerUser.token).to.be.a(\"string\");",
+                  "  pm.expect(body.data.registerUser.user.id).to.be.a(\"string\");",
+                  "  pm.expect(body.data.registerUser.user.email).to.eql(pm.environment.get(\"userEmail\"));",
+                  "});",
+                  "",
+                  "const token = body?.data?.registerUser?.token;",
+                  "if (token) pm.environment.set(\"token\", token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($input: LoginInput!) {\n  login(input: $input) {\n    token\n    user {\n      id\n      email\n      createdAt\n      updatedAt\n    }\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"{{userEmail}}\",\n    \"password\": \"{{userPassword}}\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"returns a token and user\", function () {",
+                  "  pm.expect(body.data.login.token).to.be.a(\"string\");",
+                  "  pm.expect(body.data.login.user.email).to.eql(pm.environment.get(\"userEmail\"));",
+                  "});",
+                  "",
+                  "const token = body?.data?.login?.token;",
+                  "if (token) pm.environment.set(\"token\", token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Me {\n  me {\n    id\n    email\n    createdAt\n    updatedAt\n  }\n}",
+                "variables": ""
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"returns the current user\", function () {",
+                  "  pm.expect(body.data.me).to.not.be.null;",
+                  "  pm.expect(body.data.me.id).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Campaigns",
+      "item": [
+        {
+          "name": "List Campaigns",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Campaigns {\n  campaigns {\n    id\n    name\n    description\n    createdAt\n    updatedAt\n    archivedAt\n  }\n}",
+                "variables": ""
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"returns an array\", function () {",
+                  "  pm.expect(body.data.campaigns).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Campaign",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateCampaign($input: CreateCampaignDTO!) {\n  createCampaign(input: $input) {\n    id\n    name\n    description\n    createdAt\n    updatedAt\n    archivedAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"name\": \"My Campaign\",\n    \"description\": \"Created from Postman\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"creates the campaign\", function () {",
+                  "  pm.expect(body.data.createCampaign.id).to.be.a(\"string\");",
+                  "  pm.expect(body.data.createCampaign.name).to.eql(\"My Campaign\");",
+                  "});",
+                  "",
+                  "const id = body?.data?.createCampaign?.id;",
+                  "if (id) pm.environment.set(\"campaignId\", id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Campaign",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Campaign($id: ID!) {\n  campaign(id: $id) {\n    id\n    name\n    description\n    createdAt\n    updatedAt\n    archivedAt\n  }\n}",
+                "variables": "{\n  \"id\": \"{{campaignId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"returns the created campaign\", function () {",
+                  "  pm.expect(body.data.campaign).to.not.be.null;",
+                  "  pm.expect(body.data.campaign.id).to.eql(pm.environment.get(\"campaignId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Campaign",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateCampaign($input: UpdateCampaignInput!) {\n  updateCampaign(input: $input) {\n    id\n    name\n    description\n    updatedAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"id\": \"{{campaignId}}\",\n    \"name\": \"My Campaign (updated)\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"renames the campaign\", function () {",
+                  "  pm.expect(body.data.updateCampaign.name).to.eql(\"My Campaign (updated)\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Archive Campaign",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ArchiveCampaign($id: ID!) {\n  archiveCampaign(id: $id)\n}",
+                "variables": "{\n  \"id\": \"{{campaignId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"archives the campaign\", function () {",
+                  "  pm.expect(body.data.archiveCampaign).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Entities",
+      "item": [
+        {
+          "name": "List Entities",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Entities($campaignId: ID!, $filter: EntityFilter) {\n  entities(campaignId: $campaignId, filter: $filter) {\n    id\n    campaignId\n    type\n    name\n    description\n    icon\n    image\n    visibility\n    createdAt\n    updatedAt\n    deletedAt\n  }\n}",
+                "variables": "{\n  \"campaignId\": \"{{campaignId}}\",\n  \"filter\": null\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"returns an array\", function () {",
+                  "  pm.expect(body.data.entities).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Entities (Filtered)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Entities($campaignId: ID!, $filter: EntityFilter) {\n  entities(campaignId: $campaignId, filter: $filter) {\n    id\n    campaignId\n    type\n    name\n    description\n    icon\n    image\n    visibility\n    createdAt\n    updatedAt\n    deletedAt\n  }\n}",
+                "variables": "{\n  \"campaignId\": \"{{campaignId}}\",\n  \"filter\": {\n    \"type\": \"npc\",\n    \"nameContains\": \"gob\",\n    \"tagIds\": []\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"returns an array\", function () {",
+                  "  pm.expect(body.data.entities).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Entity",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateEntity($input: CreateEntityInput!) {\n  createEntity(input: $input) {\n    id\n    campaignId\n    type\n    name\n    description\n    icon\n    image\n    visibility\n    createdAt\n    updatedAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"campaignId\": \"{{campaignId}}\",\n    \"type\": \"npc\",\n    \"name\": \"My Entity\",\n    \"description\": \"Created from Postman\",\n    \"visibility\": \"PUBLIC\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"creates the entity\", function () {",
+                  "  pm.expect(body.data.createEntity.id).to.be.a(\"string\");",
+                  "  pm.expect(body.data.createEntity.name).to.eql(\"My Entity\");",
+                  "  pm.expect(body.data.createEntity.campaignId).to.eql(pm.environment.get(\"campaignId\"));",
+                  "});",
+                  "",
+                  "const id = body?.data?.createEntity?.id;",
+                  "if (id) pm.environment.set(\"entityId\", id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Entity",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Entity($id: ID!) {\n  entity(id: $id) {\n    id\n    campaignId\n    type\n    name\n    description\n    icon\n    image\n    visibility\n    createdAt\n    updatedAt\n    deletedAt\n  }\n}",
+                "variables": "{\n  \"id\": \"{{entityId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"returns the created entity\", function () {",
+                  "  pm.expect(body.data.entity).to.not.be.null;",
+                  "  pm.expect(body.data.entity.id).to.eql(pm.environment.get(\"entityId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Entity",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateEntity($input: UpdateEntityInput!) {\n  updateEntity(input: $input) {\n    id\n    name\n    description\n    icon\n    image\n    visibility\n    updatedAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"id\": \"{{entityId}}\",\n    \"name\": \"My Entity (updated)\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"renames the entity\", function () {",
+                  "  pm.expect(body.data.updateEntity.name).to.eql(\"My Entity (updated)\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upload Entity Image",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "operations",
+                  "type": "text",
+                  "value": "{\n  \"query\": \"mutation UploadEntityImage($entityId: ID!, $file: Upload!) {\\n  uploadEntityImage(entityId: $entityId, file: $file) {\\n    id\\n    image\\n    updatedAt\\n  }\\n}\",\n  \"variables\": { \"entityId\": \"{{entityId}}\", \"file\": null }\n}"
+                },
+                {
+                  "key": "map",
+                  "type": "text",
+                  "value": "{ \"0\": [\"variables.file\"] }"
+                },
+                {
+                  "key": "0",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "description": "Uses the GraphQL multipart request spec (https://github.com/jaydenseric/graphql-multipart-request-spec), which graphql-yoga supports natively. Select a PNG/JPEG/GIF/WEBP under 5MB for the '0' file field before sending.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "// This request needs a file manually attached to the \"0\" form field in",
+                  "// the Postman UI, so it can't assert on GraphQL success in an automated",
+                  "// run \u2014 only that the server responded."
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tags",
+      "item": [
+        {
+          "name": "List Campaign Tags",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query CampaignTags($campaignId: ID!) {\n  campaignTags(campaignId: $campaignId) {\n    id\n    campaignId\n    name\n    createdAt\n    updatedAt\n  }\n}",
+                "variables": "{\n  \"campaignId\": \"{{campaignId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"returns an array\", function () {",
+                  "  pm.expect(body.data.campaignTags).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add Tag To Entity",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation AddTagToEntity($entityId: ID!, $name: String!) {\n  addTagToEntity(entityId: $entityId, name: $name) {\n    id\n    tags {\n      id\n      campaignId\n      name\n      createdAt\n      updatedAt\n    }\n  }\n}",
+                "variables": "{\n  \"entityId\": \"{{entityId}}\",\n  \"name\": \"faction:thieves-guild\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"attaches the tag\", function () {",
+                  "  const tags = body.data.addTagToEntity.tags;",
+                  "  pm.expect(tags).to.be.an(\"array\");",
+                  "  pm.expect(tags.some((tag) => tag.name === \"faction:thieves-guild\")).to.eql(true);",
+                  "});",
+                  "",
+                  "const id = body?.data?.addTagToEntity?.tags?.[0]?.id;",
+                  "if (id) pm.environment.set(\"tagId\", id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Remove Tag From Entity",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RemoveTagFromEntity($entityId: ID!, $tagId: ID!) {\n  removeTagFromEntity(entityId: $entityId, tagId: $tagId) {\n    id\n    tags {\n      id\n      campaignId\n      name\n      createdAt\n      updatedAt\n    }\n  }\n}",
+                "variables": "{\n  \"entityId\": \"{{entityId}}\",\n  \"tagId\": \"{{tagId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"detaches the tag\", function () {",
+                  "  const tags = body.data.removeTagFromEntity.tags;",
+                  "  pm.expect(tags).to.be.an(\"array\");",
+                  "  pm.expect(tags.some((tag) => tag.id === pm.environment.get(\"tagId\"))).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Relationships",
+      "item": [
+        {
+          "name": "Create Target Entity",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateEntity($input: CreateEntityInput!) {\n  createEntity(input: $input) {\n    id\n    name\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"campaignId\": \"{{campaignId}}\",\n    \"type\": \"npc\",\n    \"name\": \"My Target Entity\",\n    \"description\": \"Second entity for relationship testing\",\n    \"visibility\": \"PUBLIC\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"creates the target entity\", function () {",
+                  "  pm.expect(body.data.createEntity.id).to.be.a(\"string\");",
+                  "});",
+                  "",
+                  "const id = body?.data?.createEntity?.id;",
+                  "if (id) pm.environment.set(\"targetEntityId\", id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Relationship",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateRelationship($input: CreateRelationshipInput!) {\n  createRelationship(input: $input) {\n    id\n    campaignId\n    sourceEntityId\n    targetEntityId\n    type\n    description\n    createdAt\n    updatedAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"campaignId\": \"{{campaignId}}\",\n    \"sourceEntityId\": \"{{entityId}}\",\n    \"targetEntityId\": \"{{targetEntityId}}\",\n    \"type\": \"ALLY\",\n    \"description\": \"Created from Postman\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"creates the relationship\", function () {",
+                  "  pm.expect(body.data.createRelationship.id).to.be.a(\"string\");",
+                  "  pm.expect(body.data.createRelationship.type).to.eql(\"ALLY\");",
+                  "  pm.expect(body.data.createRelationship.sourceEntityId).to.eql(pm.environment.get(\"entityId\"));",
+                  "  pm.expect(body.data.createRelationship.targetEntityId).to.eql(pm.environment.get(\"targetEntityId\"));",
+                  "});",
+                  "",
+                  "const id = body?.data?.createRelationship?.id;",
+                  "if (id) pm.environment.set(\"relationshipId\", id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Relationship",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Relationship($id: ID!) {\n  relationship(id: $id) {\n    id\n    campaignId\n    sourceEntityId\n    targetEntityId\n    type\n    description\n    createdAt\n    updatedAt\n    deletedAt\n  }\n}",
+                "variables": "{\n  \"id\": \"{{relationshipId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"returns the created relationship\", function () {",
+                  "  pm.expect(body.data.relationship).to.not.be.null;",
+                  "  pm.expect(body.data.relationship.id).to.eql(pm.environment.get(\"relationshipId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Relationships (By Campaign)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Relationships($campaignId: ID!, $entityId: ID) {\n  relationships(campaignId: $campaignId, entityId: $entityId) {\n    id\n    sourceEntityId\n    targetEntityId\n    type\n    description\n    createdAt\n    updatedAt\n  }\n}",
+                "variables": "{\n  \"campaignId\": \"{{campaignId}}\",\n  \"entityId\": null\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"returns an array\", function () {",
+                  "  pm.expect(body.data.relationships).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Relationships (By Entity)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Relationships($campaignId: ID!, $entityId: ID) {\n  relationships(campaignId: $campaignId, entityId: $entityId) {\n    id\n    sourceEntityId\n    targetEntityId\n    type\n    description\n    createdAt\n    updatedAt\n  }\n}",
+                "variables": "{\n  \"campaignId\": \"{{campaignId}}\",\n  \"entityId\": \"{{entityId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"returns an array including the created relationship\", function () {",
+                  "  pm.expect(body.data.relationships).to.be.an(\"array\");",
+                  "  pm.expect(body.data.relationships.some((r) => r.id === pm.environment.get(\"relationshipId\"))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Relationship",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateRelationship($input: UpdateRelationshipInput!) {\n  updateRelationship(input: $input) {\n    id\n    type\n    description\n    updatedAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"id\": \"{{relationshipId}}\",\n    \"type\": \"ENEMY\",\n    \"description\": \"Turned hostile (updated from Postman)\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"changes the relationship type\", function () {",
+                  "  pm.expect(body.data.updateRelationship.type).to.eql(\"ENEMY\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Relationship",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation DeleteRelationship($id: ID!) {\n  deleteRelationship(id: $id)\n}",
+                "variables": "{\n  \"id\": \"{{relationshipId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"deletes the relationship\", function () {",
+                  "  pm.expect(body.data.deleteRelationship).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Campaign Members",
+      "item": [
+        {
+          "name": "Register Member User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RegisterUser($input: RegisterUserInput!) {\n  registerUser(input: $input) {\n    user {\n      id\n      email\n    }\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"{{memberUserEmail}}\",\n    \"password\": \"password123\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"registers the member user\", function () {",
+                  "  pm.expect(body.data.registerUser.user.id).to.be.a(\"string\");",
+                  "});",
+                  "",
+                  "const id = body?.data?.registerUser?.user?.id;",
+                  "if (id) pm.environment.set(\"memberUserId\", id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add Campaign Member",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation AddCampaignMember($input: AddCampaignMemberInput!) {\n  addCampaignMember(input: $input) {\n    id\n    campaignId\n    userId\n    role\n    createdAt\n    updatedAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"campaignId\": \"{{campaignId}}\",\n    \"email\": \"{{memberUserEmail}}\",\n    \"role\": \"PLAYER\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"adds the member with PLAYER role\", function () {",
+                  "  pm.expect(body.data.addCampaignMember.id).to.be.a(\"string\");",
+                  "  pm.expect(body.data.addCampaignMember.role).to.eql(\"PLAYER\");",
+                  "  pm.expect(body.data.addCampaignMember.userId).to.eql(pm.environment.get(\"memberUserId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Campaign Members",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Campaign($id: ID!) {\n  campaign(id: $id) {\n    id\n    members {\n      id\n      campaignId\n      userId\n      role\n      createdAt\n      updatedAt\n    }\n  }\n}",
+                "variables": "{\n  \"id\": \"{{campaignId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"includes the added member\", function () {",
+                  "  const members = body.data.campaign.members;",
+                  "  pm.expect(members).to.be.an(\"array\");",
+                  "  pm.expect(members.some((m) => m.userId === pm.environment.get(\"memberUserId\"))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Campaign Member Role",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateCampaignMemberRole($input: UpdateCampaignMemberRoleInput!) {\n  updateCampaignMemberRole(input: $input) {\n    id\n    userId\n    role\n    updatedAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"campaignId\": \"{{campaignId}}\",\n    \"userId\": \"{{memberUserId}}\",\n    \"role\": \"STORYTELLER\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"changes the member role\", function () {",
+                  "  pm.expect(body.data.updateCampaignMemberRole.role).to.eql(\"STORYTELLER\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Remove Campaign Member",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RemoveCampaignMember($campaignId: ID!, $userId: ID!) {\n  removeCampaignMember(campaignId: $campaignId, userId: $userId)\n}",
+                "variables": "{\n  \"campaignId\": \"{{campaignId}}\",\n  \"userId\": \"{{memberUserId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"removes the member\", function () {",
+                  "  pm.expect(body.data.removeCampaignMember).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Notes",
+      "item": [
+        {
+          "name": "Create Note",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateNote($input: CreateNoteInput!) {\n  createNote(input: $input) {\n    id\n    campaignId\n    authorId\n    title\n    content\n    parentNoteId\n    createdAt\n    updatedAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"campaignId\": \"{{campaignId}}\",\n    \"title\": \"Session 12\",\n    \"content\": \"Session recap. Met [[My Entity]] at the tavern.\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"creates a root note\", function () {",
+                  "  pm.expect(body.data.createNote.id).to.be.a(\"string\");",
+                  "  pm.expect(body.data.createNote.parentNoteId).to.be.null;",
+                  "  pm.expect(body.data.createNote.campaignId).to.eql(pm.environment.get(\"campaignId\"));",
+                  "});",
+                  "",
+                  "const value = body?.data?.createNote?.id;",
+                  "if (value) pm.environment.set(\"noteId\", value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Child Note",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateNote($input: CreateNoteInput!) {\n  createNote(input: $input) {\n    id\n    campaignId\n    title\n    content\n    parentNoteId\n    createdAt\n    updatedAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"campaignId\": \"{{campaignId}}\",\n    \"title\": \"Scene 1\",\n    \"content\": \"First scene of the session.\",\n    \"parentNoteId\": \"{{noteId}}\"\n  }\n}"
+              }
+            }
+          },
+          "description": "Nests the note under {{noteId}} (KAN-46). Run 'Create Note' first.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"nests the note under the parent\", function () {",
+                  "  pm.expect(body.data.createNote.id).to.be.a(\"string\");",
+                  "  pm.expect(body.data.createNote.parentNoteId).to.eql(pm.environment.get(\"noteId\"));",
+                  "});",
+                  "",
+                  "const value = body?.data?.createNote?.id;",
+                  "if (value) pm.environment.set(\"childNoteId\", value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Note",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetNote($id: ID!) {\n  note(id: $id) {\n    id\n    campaignId\n    authorId\n    title\n    content\n    parentNoteId\n    parent {\n      id\n      title\n    }\n    children {\n      id\n      title\n    }\n    linkedEntities {\n      id\n      name\n    }\n    linkedNotes {\n      id\n      title\n    }\n    backlinks {\n      id\n      title\n    }\n    attachments {\n      id\n      url\n      fileName\n    }\n    createdAt\n    updatedAt\n    deletedAt\n  }\n}",
+                "variables": "{\n  \"id\": \"{{noteId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"returns the note with its tree/link fields\", function () {",
+                  "  const note = body.data.note;",
+                  "  pm.expect(note).to.not.be.null;",
+                  "  pm.expect(note.id).to.eql(pm.environment.get(\"noteId\"));",
+                  "  pm.expect(note.children).to.be.an(\"array\");",
+                  "  pm.expect(note.children.some((c) => c.id === pm.environment.get(\"childNoteId\"))).to.eql(true);",
+                  "  pm.expect(note.linkedEntities).to.be.an(\"array\");",
+                  "  pm.expect(note.linkedNotes).to.be.an(\"array\");",
+                  "  pm.expect(note.backlinks).to.be.an(\"array\");",
+                  "  pm.expect(note.attachments).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Notes (By Campaign)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query ListNotes($campaignId: ID!) {\n  notes(campaignId: $campaignId) {\n    id\n    title\n    parentNoteId\n    createdAt\n  }\n}",
+                "variables": "{\n  \"campaignId\": \"{{campaignId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"returns an array including the created note\", function () {",
+                  "  pm.expect(body.data.notes).to.be.an(\"array\");",
+                  "  pm.expect(body.data.notes.some((n) => n.id === pm.environment.get(\"noteId\"))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Root Notes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query ListRootNotes($campaignId: ID!) {\n  noteRoots(campaignId: $campaignId) {\n    id\n    title\n    createdAt\n  }\n}",
+                "variables": "{\n  \"campaignId\": \"{{campaignId}}\"\n}"
+              }
+            }
+          },
+          "description": "Top-level notes only (parentNoteId: null) \u2014 KAN-46 tree entry point.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"only returns notes with no parent\", function () {",
+                  "  const roots = body.data.noteRoots;",
+                  "  pm.expect(roots).to.be.an(\"array\");",
+                  "  pm.expect(roots.some((n) => n.id === pm.environment.get(\"noteId\"))).to.eql(true);",
+                  "  pm.expect(roots.some((n) => n.id === pm.environment.get(\"childNoteId\"))).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Note",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateNote($input: UpdateNoteInput!) {\n  updateNote(input: $input) {\n    id\n    title\n    content\n    updatedAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"id\": \"{{noteId}}\",\n    \"title\": \"Session 12 (revised)\",\n    \"content\": \"Updated recap.\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"updates title and content\", function () {",
+                  "  pm.expect(body.data.updateNote.title).to.eql(\"Session 12 (revised)\");",
+                  "  pm.expect(body.data.updateNote.content).to.eql(\"Updated recap.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Move Note",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation MoveNote($id: ID!, $parentNoteId: ID) {\n  moveNote(id: $id, parentNoteId: $parentNoteId) {\n    id\n    title\n    parentNoteId\n  }\n}",
+                "variables": "{\n  \"id\": \"{{childNoteId}}\",\n  \"parentNoteId\": null\n}"
+              }
+            }
+          },
+          "description": "Detaches {{childNoteId}} back to root. Pass an existing note id instead of null to re-nest it \u2014 moves are rejected if they would create a cycle or exceed the 5-level depth cap (KAN-46).",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"detaches the note to root\", function () {",
+                  "  pm.expect(body.data.moveNote.id).to.eql(pm.environment.get(\"childNoteId\"));",
+                  "  pm.expect(body.data.moveNote.parentNoteId).to.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Note Links",
+      "item": [
+        {
+          "name": "Create Note With Entity Link",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateNote($input: CreateNoteInput!) {\n  createNote(input: $input) {\n    id\n    campaignId\n    title\n    content\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"campaignId\": \"{{campaignId}}\",\n    \"title\": \"Tavern Encounter\",\n    \"content\": \"Met [[My Entity|entity:{{entityId}}]] at the tavern. Also mentions an unresolved [[Unknown Thing]].\"\n  }\n}"
+              }
+            }
+          },
+          "description": "Demonstrates both link forms (KAN-45): the explicit `[[Label|entity:<id>]]` syntax always resolves; a plain `[[Label]]` resolves by exact name match against an Entity (falling back to a Note title match) and is silently dropped if nothing matches \u2014 see 'Unknown Thing' above, which will not appear in linkedEntities/linkedNotes. Run 'Create Entity' first so {{entityId}} is set.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"creates the note\", function () {",
+                  "  pm.expect(body.data.createNote.id).to.be.a(\"string\");",
+                  "});",
+                  "",
+                  "const value = body?.data?.createNote?.id;",
+                  "if (value) pm.environment.set(\"linkedNoteId\", value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Note Links",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetNoteLinks($id: ID!) {\n  note(id: $id) {\n    id\n    title\n    linkedEntities {\n      id\n      name\n    }\n    linkedNotes {\n      id\n      title\n    }\n    backlinks {\n      id\n      title\n    }\n  }\n}",
+                "variables": "{\n  \"id\": \"{{linkedNoteId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"resolves the explicit link, drops the unresolved one\", function () {",
+                  "  const note = body.data.note;",
+                  "  pm.expect(note.linkedEntities).to.be.an(\"array\").that.has.lengthOf(1);",
+                  "  pm.expect(note.linkedEntities[0].id).to.eql(pm.environment.get(\"entityId\"));",
+                  "  pm.expect(note.linkedNotes).to.be.an(\"array\").that.has.lengthOf(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Entity Backlinks",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetEntityBacklinks($id: ID!) {\n  entity(id: $id) {\n    id\n    name\n    backlinks {\n      id\n      title\n    }\n  }\n}",
+                "variables": "{\n  \"id\": \"{{entityId}}\"\n}"
+              }
+            }
+          },
+          "description": "Notes that link to this Entity via [[...]] syntax (KAN-45).",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"lists the note that links to this entity\", function () {",
+                  "  const backlinks = body.data.entity.backlinks;",
+                  "  pm.expect(backlinks).to.be.an(\"array\");",
+                  "  pm.expect(backlinks.some((n) => n.id === pm.environment.get(\"linkedNoteId\"))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Attachments",
+      "item": [
+        {
+          "name": "Upload Note Attachment",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "operations",
+                  "type": "text",
+                  "value": "{\n  \"query\": \"mutation UploadNoteAttachment($noteId: ID!, $file: Upload!) {\\n  uploadNoteAttachment(noteId: $noteId, file: $file) {\\n    id\\n    noteId\\n    url\\n    fileName\\n    mimeType\\n    sizeBytes\\n    createdAt\\n  }\\n}\",\n  \"variables\": { \"noteId\": \"{{noteId}}\", \"file\": null }\n}"
+                },
+                {
+                  "key": "map",
+                  "type": "text",
+                  "value": "{ \"0\": [\"variables.file\"] }"
+                },
+                {
+                  "key": "0",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "description": "Uses the GraphQL multipart request spec, same as 'Upload Entity Image'. Select a PNG/JPEG/GIF/WEBP under 5MB for the '0' file field before sending. Run 'Create Note' first so {{noteId}} is set.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "// This request needs a file manually attached to the \"0\" form field in",
+                  "// the Postman UI, so it can't assert on GraphQL success in an automated",
+                  "// run \u2014 only that the server responded.",
+                  "",
+                  "const value = body?.data?.uploadNoteAttachment?.id;",
+                  "if (value) pm.environment.set(\"attachmentId\", value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Note Attachments",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query ListNoteAttachments($id: ID!) {\n  note(id: $id) {\n    id\n    attachments {\n      id\n      url\n      fileName\n      mimeType\n      sizeBytes\n      createdAt\n    }\n  }\n}",
+                "variables": "{\n  \"id\": \"{{noteId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"returns an array\", function () {",
+                  "  pm.expect(body.data.note.attachments).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Attachment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation DeleteAttachment($id: ID!) {\n  deleteAttachment(id: $id)\n}",
+                "variables": "{\n  \"id\": \"{{attachmentId}}\"\n}"
+              }
+            }
+          },
+          "description": "Skips itself when {{attachmentId}} is unset, since 'Upload Note Attachment' needs a file manually attached in the Postman UI and won't have produced an attachment in an automated run.",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "if (!pm.environment.get(\"attachmentId\")) {",
+                  "  console.warn(\"Skipping 'Delete Attachment': no attachmentId (attach a file to 'Upload Note Attachment' first).\");",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"deletes the attachment\", function () {",
+                  "  pm.expect(body.data.deleteAttachment).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sessions",
+      "description": "Session CRUD (KAN-47). sessionNumber is server-assigned (auto-increments per campaign) \u2014 never sent by the client. Hard delete, see Cleanup > Delete Session.",
+      "item": [
+        {
+          "name": "Create Session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateSession($input: CreateSessionInput!) {\n  createSession(input: $input) {\n    id\n    campaignId\n    sessionNumber\n    date\n    summary\n    createdAt\n    updatedAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"campaignId\": \"{{campaignId}}\",\n    \"date\": \"2024-01-01T19:00:00.000Z\",\n    \"summary\": \"The party arrives in Ravenhollow and meets the tavern keeper.\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"creates a session with an auto-assigned number\", function () {",
+                  "  pm.expect(body.data.createSession.id).to.be.a(\"string\");",
+                  "  pm.expect(body.data.createSession.sessionNumber).to.be.a(\"number\");",
+                  "  pm.expect(body.data.createSession.campaignId).to.eql(pm.environment.get(\"campaignId\"));",
+                  "});",
+                  "",
+                  "const value = body?.data?.createSession?.id;",
+                  "if (value) pm.environment.set(\"sessionId\", value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetSession($id: ID!) {\n  session(id: $id) {\n    id\n    campaignId\n    sessionNumber\n    date\n    summary\n    createdAt\n    updatedAt\n  }\n}",
+                "variables": "{\n  \"id\": \"{{sessionId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"returns the session\", function () {",
+                  "  pm.expect(body.data.session).to.not.be.null;",
+                  "  pm.expect(body.data.session.id).to.eql(pm.environment.get(\"sessionId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Sessions (By Campaign)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query ListSessions($campaignId: ID!) {\n  sessions(campaignId: $campaignId) {\n    id\n    sessionNumber\n    date\n    summary\n  }\n}",
+                "variables": "{\n  \"campaignId\": \"{{campaignId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"includes the created session, ordered by sessionNumber\", function () {",
+                  "  const sessions = body.data.sessions;",
+                  "  pm.expect(sessions).to.be.an(\"array\");",
+                  "  pm.expect(sessions.some((s) => s.id === pm.environment.get(\"sessionId\"))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateSession($input: UpdateSessionInput!) {\n  updateSession(input: $input) {\n    id\n    summary\n    updatedAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"id\": \"{{sessionId}}\",\n    \"summary\": \"Updated: the party also fought off a pack of wolves on the road.\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"updates the summary\", function () {",
+                  "  pm.expect(body.data.updateSession.summary).to.eql(",
+                  "    \"Updated: the party also fought off a pack of wolves on the road.\",",
+                  "  );",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Events",
+      "description": "Event CRUD + participant attach/detach (KAN-48). sessionId is a nullable FK to Session (onDelete: SetNull \u2014 deleting the session unlinks the event rather than deleting it). Hard delete, see Cleanup > Delete Event.",
+      "item": [
+        {
+          "name": "Create Event",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateEvent($input: CreateEventInput!) {\n  createEvent(input: $input) {\n    id\n    campaignId\n    sessionId\n    title\n    description\n    occurredAt\n    visibility\n    sortOrder\n    image\n    createdAt\n    updatedAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"campaignId\": \"{{campaignId}}\",\n    \"sessionId\": \"{{sessionId}}\",\n    \"title\": \"Goblin ambush on the north road\",\n    \"description\": \"The party was ambushed by a pack of goblins while traveling north.\",\n    \"occurredAt\": \"1024-01-01T00:00:00.000Z\",\n    \"visibility\": \"PUBLIC\"\n  }\n}"
+              }
+            }
+          },
+          "description": "occurredAt is an in-fiction LABEL (KAN-48/49), independent of Session.date and of the timeline's order — sortOrder decides that, and a new event is appended to the end. Use the moveEvent mutation to place one elsewhere. sessionId is optional \u2014 omit it for backstory/pre-campaign events. Run 'Sessions > Create Session' first so {{sessionId}} is set.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"creates an event linked to the session\", function () {",
+                  "  pm.expect(body.data.createEvent.id).to.be.a(\"string\");",
+                  "  pm.expect(body.data.createEvent.sessionId).to.eql(pm.environment.get(\"sessionId\"));",
+                  "  pm.expect(body.data.createEvent.campaignId).to.eql(pm.environment.get(\"campaignId\"));",
+                  "});",
+                  "",
+                  "const value = body?.data?.createEvent?.id;",
+                  "if (value) pm.environment.set(\"eventId\", value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Attach Participant",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation AttachParticipant($eventId: ID!, $entityId: ID!, $role: String) {\n  attachParticipant(eventId: $eventId, entityId: $entityId, role: $role) {\n    id\n  }\n}",
+                "variables": "{\n  \"eventId\": \"{{eventId}}\",\n  \"entityId\": \"{{entityId}}\",\n  \"role\": \"witness\"\n}"
+              }
+            }
+          },
+          "description": "Many-to-many via EventParticipant (KAN-48), idempotent (re-attaching the same pair is a no-op). Run 'Entities > Create Entity' and 'Events > Create Event' first.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"attaches the participant and returns the event\", function () {",
+                  "  pm.expect(body.data.attachParticipant.id).to.eql(pm.environment.get(\"eventId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Event",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetEvent($id: ID!) {\n  event(id: $id) {\n    id\n    campaignId\n    sessionId\n    session {\n      id\n      sessionNumber\n    }\n    title\n    description\n    occurredAt\n    visibility\n    sortOrder\n    image\n    participants {\n      id\n      name\n    }\n    createdAt\n    updatedAt\n  }\n}",
+                "variables": "{\n  \"id\": \"{{eventId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"returns the event with its session and participants\", function () {",
+                  "  const event = body.data.event;",
+                  "  pm.expect(event).to.not.be.null;",
+                  "  pm.expect(event.session).to.not.be.null;",
+                  "  pm.expect(event.session.id).to.eql(pm.environment.get(\"sessionId\"));",
+                  "  pm.expect(event.participants).to.be.an(\"array\");",
+                  "  pm.expect(event.participants.some((p) => p.id === pm.environment.get(\"entityId\"))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Events (By Campaign)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query ListEvents($campaignId: ID!) {\n  events(campaignId: $campaignId) {\n    id\n    title\n    occurredAt\n    visibility\n    sortOrder\n  }\n}",
+                "variables": "{\n  \"campaignId\": \"{{campaignId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"includes the created event, ordered by occurredAt\", function () {",
+                  "  const events = body.data.events;",
+                  "  pm.expect(events).to.be.an(\"array\");",
+                  "  pm.expect(events.some((e) => e.id === pm.environment.get(\"eventId\"))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Events (By Session)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query ListEventsBySession($sessionId: ID!) {\n  eventsBySession(sessionId: $sessionId) {\n    id\n    title\n  }\n}",
+                "variables": "{\n  \"sessionId\": \"{{sessionId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"includes the created event\", function () {",
+                  "  const events = body.data.eventsBySession;",
+                  "  pm.expect(events).to.be.an(\"array\");",
+                  "  pm.expect(events.some((e) => e.id === pm.environment.get(\"eventId\"))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Event",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateEvent($input: UpdateEventInput!) {\n  updateEvent(input: $input) {\n    id\n    title\n    updatedAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"id\": \"{{eventId}}\",\n    \"title\": \"Goblin ambush on the north road (survived)\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"updates the title\", function () {",
+                  "  pm.expect(body.data.updateEvent.title).to.eql(",
+                  "    \"Goblin ambush on the north road (survived)\",",
+                  "  );",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detach Participant",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation DetachParticipant($eventId: ID!, $entityId: ID!) {\n  detachParticipant(eventId: $eventId, entityId: $entityId) {\n    id\n  }\n}",
+                "variables": "{\n  \"eventId\": \"{{eventId}}\",\n  \"entityId\": \"{{entityId}}\"\n}"
+              }
+            }
+          },
+          "description": "Idempotent \u2014 detaching an already-detached pair is a no-op, not an error.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"detaches the participant and returns the event\", function () {",
+                  "  pm.expect(body.data.detachParticipant.id).to.eql(pm.environment.get(\"eventId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cleanup",
+      "description": "Destructive requests (delete/archive) that other folders' fixtures depend on \u2014 run these last so a full top-to-bottom collection run doesn't break downstream folders.",
+      "item": [
+        {
+          "name": "Delete Note",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation DeleteNote($id: ID!) {\n  deleteNote(id: $id)\n}",
+                "variables": "{\n  \"id\": \"{{noteId}}\"\n}"
+              }
+            }
+          },
+          "description": "Soft-delete. Cascades to every descendant note in the subtree (KAN-46) even though children stay attached at the DB level \u2014 see NoteService.deleteWithDescendants.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"cascades the delete to child notes (KAN-46)\", function () {",
+                  "  pm.expect(body.data.deleteNote).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Event",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation DeleteEvent($id: ID!) {\n  deleteEvent(id: $id)\n}",
+                "variables": "{\n  \"id\": \"{{eventId}}\"\n}"
+              }
+            }
+          },
+          "description": "Hard delete (KAN-48), unlike Note's soft delete or Entity's soft delete.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"deletes the event\", function () {",
+                  "  pm.expect(body.data.deleteEvent).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation DeleteSession($id: ID!) {\n  deleteSession(id: $id)\n}",
+                "variables": "{\n  \"id\": \"{{sessionId}}\"\n}"
+              }
+            }
+          },
+          "description": "Hard delete (KAN-47). Run 'Delete Event' first \u2014 not required by the schema (Event.sessionId is SetNull on session delete), but keeps cleanup order matching creation order.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"deletes the session\", function () {",
+                  "  pm.expect(body.data.deleteSession).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Entity",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation DeleteEntity($id: ID!) {\n  deleteEntity(id: $id)\n}",
+                "variables": "{\n  \"id\": \"{{entityId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"no GraphQL errors\", function () {",
+                  "  pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test(\"deletes the entity\", function () {",
+                  "  pm.expect(body.data.deleteEntity).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

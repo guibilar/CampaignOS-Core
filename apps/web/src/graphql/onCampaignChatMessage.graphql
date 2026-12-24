@@ -1,0 +1,27 @@
+subscription OnCampaignChatMessage($campaignId: ID!) {
+  campaignChatMessage(campaignId: $campaignId) {
+    id
+    authorUserId
+    author {
+      userId
+      user {
+        id
+        displayName
+      }
+    }
+    body
+    visibility
+    inCharacter
+    recipients {
+      userId
+      user {
+        id
+        displayName
+      }
+    }
+    createdAt
+    editedAt
+    deletedAt
+    cursor
+  }
+}

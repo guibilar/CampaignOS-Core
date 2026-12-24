@@ -1,0 +1,21 @@
+.section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  box-sizing: border-box;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-title);
+}
+
+/* Held to a comfortable measure: the cards are wide enough at 1440px+ that
+   unconstrained help text would run to 100+ characters a line. */
+.body {
+  color: var(--text);
+  font-size: var(--fs-base);
+  margin: 6px 0 18px;
+  max-width: 58ch;
+}

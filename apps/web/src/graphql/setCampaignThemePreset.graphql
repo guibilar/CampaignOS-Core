@@ -1,0 +1,8 @@
+mutation SetCampaignThemePreset($campaignId: ID!, $presetKey: String!) {
+  setCampaignThemePreset(campaignId: $campaignId, presetKey: $presetKey) {
+    campaignId
+    presetKey
+    timerSoundKey
+    updatedAt
+  }
+}

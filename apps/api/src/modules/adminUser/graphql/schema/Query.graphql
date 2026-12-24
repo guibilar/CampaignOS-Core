@@ -1,0 +1,52 @@
+extend type Query {
+  """
+  Newest-first, cursor-paginated feed of every registered user. Requires
+  SysAdmin. `before` pages backward through history (pass the createdAt of
+  the oldest user already loaded, and its id as `beforeId` so users sharing
+  that instant are neither skipped nor repeated); `limit` defaults to 30.
+  """
+  adminUsers(before: String, beforeId: ID, limit: Int): UserPage!
+
+  """
+  Newest-first, cursor-paginated feed of privileged actions. Requires
+  SysAdmin. Append-only — there is no mutation to edit or remove an entry.
+  """
+  adminAuditLog(before: String, beforeId: ID, limit: Int): AdminAuditPage!
+
+  """
+  Campaigns this user owns, with the members each could be handed to.
+  Requires SysAdmin. Used to reassign the campaigns of a banned or deleted
+  owner, who can no longer sign in to do it themselves.
+  """
+  adminOwnedCampaigns(userId: ID!): [AdminOwnedCampaign!]!
+}
+
+type AdminAuditEntry {
+  id: ID!
+  "Null for bootstrap or other system-initiated actions."
+  actor: User
+  action: String!
+  target: User
+  targetType: String
+  targetId: String
+  ip: String
+  createdAt: String!
+}
+
+type AdminAuditPage {
+  entries: [AdminAuditEntry!]!
+  hasMore: Boolean!
+}
+
+type AdminOwnedCampaign {
+  id: ID!
+  name: String!
+  "Members who could take ownership: everyone else with a live account."
+  candidates: [AdminOwnershipCandidate!]!
+}
+
+type AdminOwnershipCandidate {
+  userId: ID!
+  displayName: String!
+  role: CampaignRole!
+}

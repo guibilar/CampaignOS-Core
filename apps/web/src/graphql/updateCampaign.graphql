@@ -1,0 +1,13 @@
+mutation UpdateCampaign($input: UpdateCampaignInput!) {
+  updateCampaign(input: $input) {
+    id
+    name
+    description
+    archivedAt
+    disabledWindows
+    combatMode
+    combatTurnSeconds
+    requireSheetApproval
+    systemId
+  }
+}

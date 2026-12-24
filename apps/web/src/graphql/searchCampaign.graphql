@@ -1,0 +1,39 @@
+query SearchCampaign(
+  $campaignId: ID!
+  $query: String!
+  $types: [SearchResultType!]
+  $limit: Int
+) {
+  searchCampaign(
+    campaignId: $campaignId
+    query: $query
+    types: $types
+    limit: $limit
+  ) {
+    query
+    totalCount
+    groups {
+      type
+      hasMore
+      hits {
+        id
+        type
+        title
+        subtitle
+        rank
+        updatedAt
+        author {
+          userId
+          user {
+            id
+            displayName
+          }
+        }
+        snippet {
+          text
+          matched
+        }
+      }
+    }
+  }
+}

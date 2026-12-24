@@ -1,0 +1,25 @@
+input CreateCampaignInviteInput {
+  campaignId: ID!
+  campaignOsNumber: String!
+  role: CampaignRole!
+}
+
+extend type Mutation {
+  """
+  Creates a new PENDING invite, or reissues (new token, bumped expiry,
+  updated role) if one is already PENDING for this campaign+account — this
+  is what "resend" means, no separate mutation. The target must already
+  have an account, identified by their CampaignOS number. Requires
+  MANAGE_MEMBERS.
+  """
+  createCampaignInvite(input: CreateCampaignInviteInput!): CampaignInvite!
+  """
+  Requires MANAGE_MEMBERS.
+  """
+  revokeCampaignInvite(campaignId: ID!, inviteId: ID!): Boolean!
+  """
+  Any authenticated user may call this — the account-match check happens
+  server-side against the invite's target account.
+  """
+  acceptCampaignInvite(token: String!): CampaignMember!
+}

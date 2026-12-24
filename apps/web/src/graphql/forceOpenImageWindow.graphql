@@ -1,0 +1,3 @@
+mutation ForceOpenImageWindow($input: ForceOpenImageWindowInput!) {
+  forceOpenImageWindow(input: $input)
+}

@@ -1,0 +1,205 @@
+/* The form fills its window so the fields can scroll under a pinned action
+   bar. Without this the whole form grew past the window and Create — the one
+   control this window exists for — was the first thing to leave the screen. */
+.form {
+  height: 100%;
+}
+
+/* The one scrolling child. Form.module.css already spaces .form's children
+   16px apart, so FormError / this / the actions land correctly without
+   restating a gap here. */
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* The three blocks inside the scroller keep their natural height. Without
+   this they are flex items free to shrink, and the last one loses: the
+   description box collapsed to a sliver instead of the form scrolling. */
+.scroll > * {
+  flex: none;
+}
+
+.actions {
+  flex: none;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+/* Category ------------------------------------------------------------- */
+
+.categoryGroup {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+/* Matches Label.module.css so a legend and a field label read as the same
+   thing — they are, from the user's side. */
+.legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: var(--fs-md);
+  font-weight: 500;
+  color: var(--text-h);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--space-1);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: var(--space-2) 2px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+.tile:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+}
+
+/* Driven off a data attribute rather than :has(input:checked) so the checked
+   state doesn't depend on selector support — the radio is still the real
+   control, this is only its paint. */
+.tile[data-checked="true"] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.tile:focus-within {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.tileLabel {
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  /* Five tiles across a 346px body leaves ~60px each; "Organization" has to
+     shrink rather than widen the column past its siblings. */
+  overflow-wrap: anywhere;
+}
+
+/* The radio itself stays in the accessibility tree and in the tab order —
+   only its default box is hidden, so arrow-key roving between the five still
+   works and the <label> still names it. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Category-dependent controls ------------------------------------------ */
+
+/* Everything that comes and goes with the category lives in one slot
+   directly under the picker that governs it, so the fields below never get
+   shoved around. The floor is one field row (13px label + 6px gap + 38px
+   control), which absorbs the common Character/Location/Item switch outright. */
+.contextPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  /* One pill's worth, so the no-extras state and the one-control state are
+     the same height and nothing below moves between them. */
+  min-height: 40px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--overlay-bg);
+}
+
+.contextHint {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text);
+  opacity: 0.8;
+}
+
+/* A pill checkbox is a chip. Left to the flex/grid default it stretches to
+   the full width of whatever holds it, which reads as a button spanning the
+   form rather than one small yes/no. */
+.pill {
+  align-self: flex-start;
+}
+
+.fullPill {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.colorInput {
+  height: 38px;
+  padding: 2px;
+  cursor: pointer;
+}
+
+/* Fields ---------------------------------------------------------------- */
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+.select {
+  width: 100%;
+}
+
+.hint {
+  display: block;
+  margin-top: 6px;
+  font-size: var(--fs-sm);
+  color: var(--text);
+  opacity: 0.8;
+}
+
+/* A <datalist> shows nothing until you type and renders differently in every
+   browser, so the plugin-registered types were effectively invisible. These
+   are the same suggestions, always visible, one click each. */
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: 6px;
+}
+
+/* Queried against the window's own body (container-name: window, declared in
+   packages/ui's Window.module.css), not the viewport — this window is
+   routinely narrow while the screen is wide. Anyone who opened it before this
+   change keeps their saved 380px geometry and stays in the single column. */
+@container window (min-width: 420px) {
+  .grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}

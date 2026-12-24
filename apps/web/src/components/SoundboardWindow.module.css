@@ -1,0 +1,205 @@
+.window {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-3);
+  height: 100%;
+  overflow-y: auto;
+  /* Inherited by the faders and the Loop checkbox, which otherwise render in
+     the browser's default blue rather than the campaign's accent — obvious
+     under any theme preset that recolours it. */
+  accent-color: var(--accent);
+  /* Queried below. The window is resizable from 200px up, so what a row can
+     fit is a property of this box, not of the viewport. */
+  container-type: inline-size;
+}
+
+/* Under roughly six characters' worth of width, a row cannot keep its name and
+   its controls on one line: the window resizes down to MIN_WINDOW_WIDTH
+   (200px), and at a reader's 200% text size that is all the room there is —
+   the delete button ended up outside the window entirely. Give the controls
+   their own line instead.
+   em rather than px on purpose: the condition that breaks these rows is
+   narrowness *relative to the text*, and in a container query em resolves
+   against the container's own font size, so this fires exactly when a reader
+   has turned their text up in an already-narrow window and never otherwise. */
+@container (max-width: 6em) {
+  .channel,
+  .track {
+    grid-template-columns: 1fr auto;
+  }
+
+  .channelLabel,
+  .trackName {
+    grid-column: 1 / -1;
+  }
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Wrapping, because the window resizes down to MIN_WINDOW_WIDTH (200px) and
+   the type scale is in rem: at a reader's 200% text size the header's button
+   ran 26px past the content box and "Clear all" / "Upload" were clipped. */
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.heading {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.channels,
+.tracks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.channel {
+  display: grid;
+  /* Shrinks below the label's min-content width — a plain 1fr floors there
+     and pushes the row past its container rather than ellipsising — but not
+     all the way to nothing, which would leave a nameless row at a reader's
+     largest text sizes. Same floor as the widget's channel rows. */
+  grid-template-columns: minmax(4ch, 1fr) auto auto auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.channelLabel,
+.trackName {
+  font-size: var(--fs-sm);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Passed to Checkbox's "row" variant, which owns the layout and the coarse
+   pointer 44px floor; only the type treatment is this window's. */
+.loop {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+/* Height is hit area, not track thickness — a range input centres its track
+   inside whatever box it is given. 16px failed WCAG 2.2 AA 2.5.8 (24×24), and
+   this window is reachable on a tablet, where the mobile shell renders it
+   full-screen. */
+.fader {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+}
+
+@media (pointer: coarse) {
+  .fader {
+    height: 44px;
+  }
+}
+
+/* The playhead row: scrubber and readout on one line, both spanning the row
+   like the fader above. */
+.transport {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.scrubber {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  margin: 0;
+}
+
+@media (pointer: coarse) {
+  .scrubber {
+    height: 44px;
+  }
+}
+
+/* Tabular figures so the reading does not jitter sideways as it counts —
+   this one updates twice a second while a track plays. */
+.position {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.track {
+  display: grid;
+  /* Four trailing controls now — rename, add, delete — and the rename input
+     takes the name column while it is open, so the count is the same either
+     way. */
+  grid-template-columns: minmax(4ch, 1fr) auto auto auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The name column while a row is being renamed. min-width:0 because a grid
+   item's automatic minimum is its content, which an input reports as its
+   default size — without it the row grows past the window instead of the
+   field shrinking. */
+.rename {
+  min-width: 0;
+}
+
+.usage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.usageReading {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--danger);
+}
+
+.youtubeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Without a basis and a floor the Add button won the space fight: at the
+   window's 200px minimum the field was ~60px wide and its placeholder read
+   "Paste". Now it holds 12rem and the button drops to its own line first. */
+.youtubeInput {
+  flex: 1 1 12rem;
+  min-width: 0;
+}

@@ -1,0 +1,13 @@
+extend type Query {
+  note(id: ID!): Note
+  """
+  The notes the caller may see, oldest first. At most `first` (default and
+  maximum 500) per call; pass the last returned note's `pageCursor` as `after`
+  for the next page (its bare id is still accepted, but is looked up through
+  your visibility and fails once that note is hidden from you). A page shorter than `first` is the end. Visibility is applied
+  before the page limit, so hidden notes never consume it.
+  """
+  notes(campaignId: ID!, first: Int, after: ID): [Note!]!
+  "Same paging as `notes`, restricted to notes without a parent."
+  noteRoots(campaignId: ID!, first: Int, after: ID): [Note!]!
+}

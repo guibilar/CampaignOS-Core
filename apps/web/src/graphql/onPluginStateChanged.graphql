@@ -1,0 +1,12 @@
+subscription OnPluginStateChanged(
+  $campaignId: ID!
+  $pluginId: ID!
+  $key: String!
+) {
+  pluginStateChanged(campaignId: $campaignId, pluginId: $pluginId, key: $key) {
+    campaignId
+    pluginId
+    key
+    state
+  }
+}

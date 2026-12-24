@@ -1,0 +1,30 @@
+enum SheetChangeRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+"""
+A player-owner's proposed character-sheet change awaiting a writer role's
+review. Holds the full proposed extensionValues blob (sheets save their
+whole field map); the review UI diffs it against the entity's current
+values.
+"""
+type SheetChangeRequest {
+  id: ID!
+  campaignId: ID!
+  entityId: ID!
+  """
+  Null when the entity has been deleted since the request was created.
+  """
+  entity: Entity
+  requesterUserId: ID!
+  requesterMember: CampaignMember
+  proposedExtensionValues: JSON!
+  status: SheetChangeRequestStatus!
+  reviewerUserId: ID
+  reviewerMember: CampaignMember
+  reviewedAt: String
+  createdAt: String!
+  updatedAt: String!
+}

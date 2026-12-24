@@ -1,0 +1,16 @@
+mutation CreateApiToken($input: CreateApiTokenInput!) {
+  createApiToken(input: $input) {
+    token
+    apiToken {
+      id
+      name
+      scope
+      campaignIds
+      expiresAt
+      isExpired
+      lastUsedAt
+      revokedAt
+      createdAt
+    }
+  }
+}

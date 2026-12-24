@@ -1,0 +1,95 @@
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease),
+    opacity var(--dur-1) var(--ease);
+}
+
+/* 28px is a mouse target. On a finger it is roughly half of the 44px both
+   platform guidelines ask for, and this is the control the mobile shell
+   leans on hardest — MobileAppScreen's Back button, every overflow-menu
+   trigger inside an app, the per-row edit/delete actions.
+
+   The box grows rather than an invisible ::after hit area being layered
+   over the existing one: these sit in dense rows (MembersWindow, the
+   entity list), where 44px overlays on a ~32px pitch would overlap, and
+   the later sibling would then win taps landing on its neighbour's visible
+   edge — a worse failure than a small target, because it looks like the
+   right button was pressed. The icon glyph itself is unchanged; only the
+   padding around it grows. */
+@media (pointer: coarse) {
+  .iconButton {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.iconButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.iconButton:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.secondary {
+  border-color: var(--border);
+}
+
+.secondary:hover:not(:disabled) {
+  color: var(--text-h);
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+}
+
+.ghost:hover:not(:disabled) {
+  color: var(--text-h);
+  background: var(--surface-2);
+}
+
+.danger {
+  border-color: var(--border);
+  color: var(--danger);
+}
+
+.danger:hover:not(:disabled) {
+  background: var(--accent-bg);
+  border-color: var(--danger);
+}
+
+/* Filled rather than outlined-on-hover like the other variants — for a
+   control that needs to stand out on sight (a catch-all overflow trigger,
+   an otherwise-easy-to-miss action), not just on interaction. */
+.accent {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.accent:hover:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--surface);
+}
+
+.accent[aria-expanded="true"],
+.accent[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--surface);
+}

@@ -1,0 +1,3 @@
+mutation ApproveOAuthAuthorization($input: ApproveOAuthAuthorizationInput!) {
+  approveOAuthAuthorization(input: $input)
+}

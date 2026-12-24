@@ -1,0 +1,22 @@
+query Events($campaignId: ID!) {
+  events(campaignId: $campaignId) {
+    id
+    campaignId
+    title
+    description
+    occurredAt
+    visibility
+    sortOrder
+    sessionId
+    session {
+      id
+      sessionNumber
+    }
+    participants {
+      id
+      name
+    }
+    createdAt
+    updatedAt
+  }
+}

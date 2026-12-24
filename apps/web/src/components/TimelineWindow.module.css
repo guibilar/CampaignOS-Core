@@ -1,0 +1,315 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+  overflow: hidden;
+}
+
+.scrollArea {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.filters {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+}
+
+.participantSelect {
+  max-width: 40%;
+}
+
+/* Sized to its own content rather than a fraction of the row: at 16px (the
+   iOS no-zoom floor) 40% of a phone row clipped this control's default
+   "All participants" label. Capped all the same, so a campaign with a
+   long entity name can't let it crowd out the search field beside it. */
+@media (pointer: coarse) {
+  .participantSelect {
+    flex: 0 1 auto;
+    max-width: 45%;
+  }
+}
+
+/* Portrait phone: at 375-412px there is no split that fits both a 16px
+   search placeholder and a 16px select label, so they stop competing and
+   take a line each.
+
+   Gated on height as well as width because the trade only holds in
+   portrait. A landscape phone is the same ~400px wide but leaves the list
+   barely one row, and there a second filter row costs more than the
+   clipping it fixes — so that case keeps the single line above. */
+@media (pointer: coarse) and (max-width: 480px) and (min-height: 481px) {
+  .filters {
+    flex-wrap: wrap;
+  }
+
+  .searchInput,
+  .participantSelect {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+}
+
+/* The gutter left of the row holds the rail, and — for a writer — the drag
+   handle too. It is sized to the wider of the two (the 18px handle) and both
+   are centred on the same axis, so the rail's node for a row and the grip
+   that reorders it occupy one spot rather than two overlapping ones. See
+   .item::before and .dragHandle below for the swap that keeps only one of
+   them painted at a time. */
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 20px;
+  position: relative;
+}
+
+.timeline::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 4px;
+  bottom: 4px;
+  width: 1px;
+  background: var(--border);
+}
+
+.recap {
+  font-size: var(--fs-sm);
+  color: var(--text-h);
+  margin: 3px 0 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: var(--space-4);
+}
+
+.item:last-child {
+  padding-bottom: 0;
+}
+
+/* The row's node on the rail. Centred on the rail's 9px axis (the 12px
+   border box starts 17px left of the row, which is 3px into the 20px
+   gutter), and vertically on the grip that replaces it — so the swap below
+   is a cross-fade in place rather than one mark moving to where another was. */
+.item::before {
+  content: "";
+  position: absolute;
+  left: -17px;
+  top: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+  transition: opacity var(--dur-1) var(--ease);
+}
+
+/* One mark in the gutter at a time. The dot and the grip previously shared
+   it — the grip was pulled 12px left into the dot's column, and since the
+   dot is a positioned ::before it painted over the grip's left half, so
+   pointing at a row produced a smear of the two rather than either one.
+   Widening the gutter enough to stand them side by side would have cost the
+   title column ~18px on a 480px window for a decoration that repeats what
+   the vertical order already says.
+
+   So they take turns: at rest the dot marks the event, and pointing at the
+   row (or focusing its handle) turns that same mark into the grip that
+   moves it. :has() rather than a plain :hover because a Player's rows carry
+   no handle at all, and there the dot must not fade out with nothing to
+   replace it. */
+.item:has(.dragHandle):hover::before,
+.item:has(.dragHandle:focus-visible)::before {
+  opacity: 0;
+}
+
+/* Touch: drop the rail and its dots.
+
+   Above, the dot and the grip share one 20px gutter by taking turns — which
+   works because hover says which of the two you want. Touch has no hover:
+   the grip is always showing and is 44px, more than twice the gutter, so
+   there is no arrangement in which both fit and nothing to switch between
+   them if they did.
+
+   Given the choice, the handle wins: the rail is decoration that repeats
+   what the vertical order already says, while the handle is the only way to
+   reorder. Dropping it also returns the gutter to the title column, which is
+   the scarcest thing on this screen.
+
+   Keyed on the pointer, not the width: a desktop window dragged narrow still
+   gets the mobile shell, but its handle stays 18px and hover-hidden, so the
+   turn-taking above still holds and the rail is worth keeping there. */
+@media (pointer: coarse) {
+  .timeline {
+    padding-left: 0;
+  }
+
+  .timeline::before,
+  .item::before {
+    content: none;
+  }
+
+  /* Opening the event is the row's main action and it was a 20px-tall text
+     link. inline-flex keeps the box shrink-to-fit, so the target grows
+     downward into the row's own padding rather than becoming a full-width
+     strip that would swallow taps aimed at the chips below it. It also lines
+     the title up with the 44px handle and menu either side of it. */
+  .title {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* The two controls are 44px tall and the title now matches, so the 16px
+     gutter between rows reads as a gap rather than the separation it used to
+     provide. Trimming it is most of a row back on a landscape phone. */
+  .item {
+    padding-bottom: var(--space-2-5);
+  }
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-weight: 600;
+  font-size: var(--fs-md);
+  color: var(--text-h);
+  /* Event titles are arbitrary user text, and .body's `min-width: 0` only
+     lets this button *shrink* — it does not make the text inside it break.
+     A single long token (a pasted URL, a run-on name) therefore pushed the
+     button wider than its column and slid underneath the row's action
+     strip, where it was
+     both unreadable and untappable: the buttons win the hit test. `anywhere`
+     rather than `break-word` so the break is taken before the overflow
+     happens rather than only as a last resort. */
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.tags {
+  display: flex;
+  gap: 5px;
+  margin-top: 5px;
+  flex-wrap: wrap;
+}
+
+/* Reordering. The handle is a dedicated target rather than the whole row for
+   one reason above all: it needs `touch-action: none` to keep the browser from
+   claiming the gesture as a scroll, and putting that on the row would make the
+   timeline unscrollable by touch — the same content component renders inside
+   the mobile shell. Like the row's action strip (RowActions), it stays
+   quiet until pointed at. */
+.dragHandle {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  /* Pulled fully into the gutter so its 18px box lands on 0-18px of it and
+     its glyph centres on the rail, exactly where the dot was. The row's
+     content therefore starts at the same place whichever mark is showing. */
+  margin-left: -20px;
+  padding: var(--space-0-5) var(--space-0-5) 0;
+  color: var(--text-h);
+  cursor: grab;
+  touch-action: none;
+  opacity: 0;
+  transition: opacity var(--dur-1) var(--ease);
+}
+
+.item:hover .dragHandle,
+.dragHandle:focus-visible {
+  opacity: 1;
+}
+
+.dragHandle[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+@media (hover: none) {
+  .dragHandle {
+    opacity: 1;
+  }
+}
+
+/* Touch. The grip is an 18x16 box holding a 14px glyph — well under half the
+   44px a fingertip needs, and unlike every other control here it cannot be
+   forgiven, because it owns `touch-action: none`: a gesture that starts a
+   few pixels outside it is claimed by the scroller instead, so the drag
+   silently does nothing rather than doing something slightly wrong.
+   The glyph stays 14px; only the box around it grows.
+
+   The negative margin goes with it. It existed to seat an 18px grip in the
+   rail's gutter, and that gutter is gone below. */
+@media (pointer: coarse) {
+  .dragHandle {
+    width: 44px;
+    height: 44px;
+    box-sizing: border-box;
+    justify-content: center;
+    margin-left: 0;
+    padding: 0;
+  }
+}
+
+/* Lifted out of the flow visually while it follows the pointer. The row keeps
+   its space in the list — only the indicator moves — so the timeline does not
+   reflow under the cursor mid-drag. */
+.dragging {
+  opacity: 0.65;
+  cursor: grabbing;
+  z-index: 1;
+}
+
+/* Where the dragged row would land. An inset shadow rather than a border so
+   the row's height never changes (which would shift every rect cached at
+   gesture start), and not ::before, which .item already uses for the dot. */
+.dropAfter {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.reorderHint {
+  font-size: var(--fs-xs);
+  color: var(--text-h);
+  margin: 0;
+}
+
+/* Landscape phone, or any very short window. The fixed chrome above and
+   below this list (status bar, app bar, filter row, "New event", nav bar)
+   claims ~225px of a 390px viewport, leaving the timeline itself around
+   130px — less than one row of a two-line recap. These give a second row
+   back without hiding anything: the recap keeps its first line and the
+   gaps tighten. It stays a cramped screen by construction; this is the
+   difference between one visible event and two. */
+@media (max-height: 480px) {
+  .wrap {
+    gap: var(--space-2);
+  }
+
+  .recap {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+
+  .item {
+    padding-bottom: var(--space-2);
+  }
+}

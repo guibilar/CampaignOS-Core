@@ -1,0 +1,3 @@
+mutation DeleteCampaignBackgroundImage($campaignId: ID!) {
+  deleteCampaignBackgroundImage(campaignId: $campaignId)
+}

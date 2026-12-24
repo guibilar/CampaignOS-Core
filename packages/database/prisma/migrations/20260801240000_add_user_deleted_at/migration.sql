@@ -1,0 +1,11 @@
+-- Soft delete. A hard delete is not an option: every back-reference on User
+-- is onDelete: Cascade, so removing the row would take that user's notes,
+-- dice rolls, entities, session attendance and memberships with it —
+-- destroying shared campaign history that belongs to the whole table, not
+-- just to the departing player.
+--
+-- No partial unique index on email is needed alongside this, because
+-- deletion also anonymizes the row (User.markDeleted rewrites the address to
+-- deleted-{id}@invalid). That frees the real address for re-registration
+-- through the plain unique constraint, and removes the PII at the same time.
+ALTER TABLE "User" ADD COLUMN "deletedAt" TIMESTAMP(3);

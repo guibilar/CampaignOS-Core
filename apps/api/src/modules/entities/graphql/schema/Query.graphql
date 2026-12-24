@@ -1,0 +1,34 @@
+input EntityFilter {
+  type: String
+  category: EntityCategory
+  isPlayerCharacter: Boolean
+  nameContains: String
+  tagIds: [ID!]
+}
+
+"""
+What a type change would do to an entity's plugin field values, so the change
+can be confirmed before it happens. Keys are EntityFieldSchema keys.
+"""
+type EntityTypeChangePreview {
+  keptKeys: [String!]!
+  droppedKeys: [String!]!
+}
+
+extend type Query {
+  entity(id: ID!): Entity
+  """
+  The entities the caller may see, oldest first. At most `first` (default and
+  maximum 500) per call; pass the last returned entity's `pageCursor` as
+  `after` for the next page (its bare id is still accepted, but is looked up
+  through your visibility and fails once that entity is hidden from you). A page shorter than `first` is the end. Visibility is applied
+  before the page limit, so hidden entities never consume it.
+  """
+  entities(
+    campaignId: ID!
+    filter: EntityFilter
+    first: Int
+    after: ID
+  ): [Entity!]!
+  entityTypeChangePreview(id: ID!, type: String!): EntityTypeChangePreview!
+}

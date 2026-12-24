@@ -1,0 +1,4 @@
+type UserPage {
+  users: [User!]!
+  hasMore: Boolean!
+}

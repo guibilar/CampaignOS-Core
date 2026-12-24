@@ -1,0 +1,39 @@
+extend type Subscription {
+  """
+  Live feed of a campaign's party chat. Emits each new `ChatMessage` as it is
+  posted, to every client currently watching that campaign.
+
+  Nullable for the same reason `campaignDiceRolled` is: delivery is scoped to
+  the campaign, but authorization is re-derived per event per subscriber, and
+  an event a subscriber may no longer receive (removed from the campaign,
+  banned, session revoked since the stream opened) resolves to null rather
+  than erroring the stream. Every message on this channel is party-visible —
+  a Storyteller-only channel and whispers are a later change, and will filter
+  through this same per-event resolve rather than a second channel.
+
+  This channel has no replay: a client that disconnects and reconnects must
+  fill the gap with `campaignChatMessagesSince`.
+  """
+  campaignChatMessage(campaignId: ID!): ChatMessage
+
+  """
+  Corrections and retractions of messages already sent.
+
+  A second channel rather than more traffic on `campaignChatMessage`, because
+  the two say different things to a client: that one appends, this one
+  replaces a row it already holds, keyed by id. A client that merged an edit as
+  an append would show the message twice.
+
+  Carries the whole updated message rather than a delta, so the reconcile is
+  idempotent — a duplicate or out-of-order delivery converges on the same feed.
+  A retraction arrives as the tombstone itself: same id, same position, empty
+  body, `deletedAt` set.
+
+  Filtered per event per subscriber through the same `canViewChatMessage` as
+  the message itself, for a reason specific to this channel: a delete event for
+  a whisper reaching someone who could never read the whisper would make the
+  event the very oracle the feed's refill loop exists to prevent. Nullable on
+  the same defensive-null contract as `campaignChatMessage`.
+  """
+  campaignChatMessageChanged(campaignId: ID!): ChatMessage
+}

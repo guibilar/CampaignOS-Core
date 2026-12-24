@@ -1,0 +1,8 @@
+subscription OnCampaignDataChanged($campaignId: ID!) {
+  campaignDataChanged(campaignId: $campaignId) {
+    resource
+    action
+    id
+    actorUserId
+  }
+}

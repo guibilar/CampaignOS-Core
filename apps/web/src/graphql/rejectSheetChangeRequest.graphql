@@ -1,0 +1,7 @@
+mutation RejectSheetChangeRequest($id: ID!, $expectedUpdatedAt: String) {
+  rejectSheetChangeRequest(id: $id, expectedUpdatedAt: $expectedUpdatedAt) {
+    id
+    status
+    reviewedAt
+  }
+}

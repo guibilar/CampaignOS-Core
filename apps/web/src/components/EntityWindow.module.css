@@ -1,0 +1,674 @@
+.wrap {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.overview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-1);
+  overflow-y: auto;
+}
+
+/* Plain block (not flex/grid) so the portrait can float left with the
+   type/name/visibility/description flowing beside it, word-doc style —
+   floats only wrap normal-flow content. overflow:hidden is a clearfix: it
+   contains the floated portrait's height within this block, since floats
+   are otherwise excluded from their container's height calculation.
+   isolation:isolate gives this element its own stacking context so
+   .descriptionRow's negative z-index (below) resolves against it, not
+   against some ancestor further up — without this, .descriptionRow had no
+   positioned/z-indexed parent to size its stacking context against, so it
+   escaped all the way out and painted behind this very box, making the
+   description edit pencil impossible to hover or click in a real browser
+   (jsdom-based tests never caught it, since jsdom doesn't do hit-testing). */
+.overviewMain {
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.characterSheetSection {
+  margin-top: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+/* Floats as one unit — the image + its hover overlay — so the portrait
+   itself doesn't need to know about the actions sitting on top of it. */
+.portraitWrap {
+  position: relative;
+  float: left;
+  width: 160px;
+  margin: 0 var(--space-3) var(--space-2) 0;
+}
+
+.portraitButton {
+  appearance: none;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+  /* Explicit, matching .portrait exactly — an <img> is inline-replaced by
+     default, which reserves a few px of baseline/descender space below it
+     that the button's own (previously unset) height would include but the
+     visible image doesn't cover, shrinking the effective clickable area
+     relative to what's drawn. Declaring both explicitly removes the
+     ambiguity instead of relying on content-derived sizing to agree. */
+  height: 160px;
+}
+
+.portraitButton:hover .portrait {
+  opacity: 0.85;
+}
+
+.portraitButton:focus-visible .portrait {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.portrait {
+  display: block;
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  object-position: top;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  transition: opacity var(--dur-1) var(--ease);
+}
+
+.portraitPlaceholder {
+  width: 100%;
+  height: 160px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border);
+  background: var(--surface-2);
+}
+
+/* Small, always-visible corner chip — deliberately NOT a hover-reveal
+   overlay. Two hover-based designs here both turned out flaky: a
+   bottom-strip overlay closed mid-approach when the cursor crossed its
+   edge, and a full-image-cover overlay (meant to fix that) silently ate
+   every click meant for "view image", since an opacity:0 layer still
+   intercepts pointer events by default — it never actually stops being
+   there. Occupying only a small corner sidesteps both: nothing to
+   time/hover right, and clicking anywhere else on the image still opens
+   the full-size view. No chip background at all (dropped per feedback) —
+   the icons themselves carry a drop-shadow instead, so they stay legible
+   over an arbitrary image without needing a solid pill behind them, and
+   sit at reduced opacity at rest for a more discreet default look. */
+.portraitActionsChip {
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+  display: flex;
+  gap: var(--space-0-5);
+  opacity: 0.65;
+  transition: opacity var(--dur-1) var(--ease);
+}
+
+.portraitActionsChip:hover,
+.portraitActionsChip:focus-within {
+  opacity: 1;
+}
+
+/* Two-class specificity is deliberate — IconButton's own base rule
+   (.iconButton{color:var(--text)}) has equal specificity to a single-class
+   override here, so which one wins would depend on unpredictable
+   stylesheet load order. Scoping through the parent guarantees this wins. */
+.portraitActionsChip .portraitActionsChipButton {
+  color: var(--on-media);
+  filter: drop-shadow(0 1px 2px var(--on-media-shadow));
+}
+
+.portraitActionsChip .portraitActionsChipButton:hover {
+  background: var(--on-media-fill);
+  color: var(--on-media);
+}
+
+/* position:relative (not flex/grid) is deliberate — see the comment at this
+   div's JSX call site. A flex wrapper here would break float-wrap.
+   z-index:-1 keeps this row (a normal block, so its box spans the full
+   width even though its text wraps beside the float) behind the floated
+   portrait — otherwise its transparent box would sit on top in paint
+   order and swallow clicks meant for the portrait/its action buttons. See
+   .overviewMain's isolation:isolate above for why this needs a stacking
+   context on that ancestor to behave as intended. */
+.descriptionRow {
+  position: relative;
+  z-index: -1;
+}
+
+/* Scoped to this row (not a bare .descriptionEditTrigger, which
+   Relationships/Notes also use for their own placeholders) so the pencil
+   only floats over the description text, not their own content. */
+.descriptionRow .descriptionEditTrigger {
+  position: absolute;
+  top: 0;
+  right: 0;
+  opacity: 0;
+  transition: opacity var(--dur-2) var(--ease);
+}
+
+.descriptionRow:hover .descriptionEditTrigger,
+.descriptionEditTrigger:focus-visible {
+  opacity: 1;
+}
+
+.descriptionEdit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  width: 100%;
+}
+
+.descriptionEditActions {
+  display: flex;
+  gap: var(--space-1-5);
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2-5);
+  padding: var(--space-3) var(--space-1);
+  overflow-y: auto;
+}
+
+.colorRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.colorSwatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+
+/* Type + visibility share one line now instead of each taking their own —
+   cuts the read-state header from 3 lines to 2 (type+visibility, name). */
+.identityRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.type {
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.name {
+  margin: 0;
+}
+
+.tagsRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.tagList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* Badge supplies the pill; this only tightens the right side, where the
+   trailing remove button already brings its own padding. */
+.tagChip {
+  padding: 1px 4px 1px 8px;
+}
+
+/* Only the chips carry a removal control, so a tagless entity's adder row
+   shouldn't reserve the space one would need. */
+.tagList:empty {
+  display: none;
+}
+
+.tagAdd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* Input and its submit button share one line — flex:1/min-width:0 override
+   Input's own width:100% so it shrinks to leave room for the button instead
+   of both wrapping onto separate full-width lines. */
+.tagNewRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.tagNewInput {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Provenance, not content: quieter than the description it sits under, and
+   wrapping rather than truncating so a long owner e-mail stays readable. */
+.sheetVisibilityNote {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--text);
+  opacity: 0.75;
+}
+
+.metaLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2-5);
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--text);
+  opacity: 0.75;
+}
+
+.nameRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.nameEditTrigger {
+  opacity: 0;
+  transition: opacity var(--dur-2) var(--ease);
+}
+
+.nameRow:hover .nameEditTrigger,
+.nameEditTrigger:focus-visible {
+  opacity: 1;
+}
+
+.nameEdit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.nameEditActions {
+  display: flex;
+  gap: var(--space-1-5);
+}
+
+.description {
+  margin: 0;
+}
+
+.relationshipsTab {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2-5);
+}
+
+.relationshipList {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-3) var(--space-1);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+  overflow-y: auto;
+  width: 100%;
+}
+
+.relationshipRow {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+
+/* "Commanded by  Silas Wren" on one line: what kind of link it is, then who
+   it points at. Baseline alignment keeps the small type text sitting on the
+   same line as the heavier name instead of centring against it; the wrap is
+   for a long name in a narrow window, which drops it under its own type
+   rather than truncating either. The right padding is the row's hover
+   actions — text is free to reach the edge of the row, just not under
+   them. */
+.relationshipHeadline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1-5);
+  margin: 0;
+  padding-right: 44px;
+}
+
+/* Parked in the row's top-right rather than inline, so they don't push the
+   counterpart's name around or compete with it for the first thing read. */
+.relationshipActions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  gap: var(--space-0-5);
+  opacity: 0;
+  transition: opacity var(--dur-2) var(--ease);
+}
+
+/* Revealed on hover or keyboard focus — always-on controls would turn a
+   reference list into a toolbar. :focus-within keeps them reachable by tab. */
+.relationshipRow:hover .relationshipActions,
+.relationshipActions:focus-within {
+  opacity: 1;
+}
+
+/* Shown only once a list is long enough to be worth narrowing (see
+   FILTER_THRESHOLD) — same search affordance ExplorerWindow uses, scaled
+   down to sit inside a tab. */
+.listFilter {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+/* Link supplies the accent colour, the button reset and the focus ring; this
+   only matches the row's own weight. */
+.relationshipName {
+  font-weight: 600;
+}
+
+.relationshipName:disabled {
+  color: var(--text);
+  cursor: default;
+}
+
+/* Touch. These two are the way into a related entity and into an event from
+   the entity's own tabs — the primary action of their rows — and both were
+   23px-tall text links. inline-flex keeps the box shrink-to-fit, so the
+   target grows into the row's padding rather than becoming a full-width
+   strip that would swallow taps meant for the description beside it. Same
+   treatment TimelineWindow's row titles get. */
+@media (pointer: coarse) {
+  .relationshipName,
+  .timelineTitleButton {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* Leads the row, so it stays whole — the counterpart's name is the part that
+   wraps. Kept small and in body colour rather than the name's accent: it sets
+   up the line, the name is what you're aiming for. */
+.relationshipType {
+  flex: none;
+  font-size: var(--fs-xs);
+  color: var(--text);
+}
+
+/* Marks a relationship that points *at* this entity and whose type has no
+   known inverse to reword it with (see relationshipDirection.ts). Set apart
+   from the type itself so it reads as an annotation on the row rather than
+   part of the authored value. */
+.relationshipIncoming {
+  font-style: italic;
+  opacity: 0.75;
+}
+
+.relationshipDescription {
+  margin: var(--space-1) 0 0;
+  font-size: var(--fs-sm);
+}
+
+.noteList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.noteRow {
+  border-bottom: 1px solid var(--border);
+}
+
+.noteRow:last-child {
+  border-bottom: none;
+}
+
+/* RowButton supplies the row; this only adjusts its spacing. */
+.noteButton {
+  padding: 7px 6px;
+}
+
+.noteTitle {
+  width: 100%;
+  font-weight: 600;
+  font-size: var(--fs-md);
+  color: var(--text-h);
+  /* A note title is free text and the tab is narrow — a long one wraps
+     rather than running out past the button's edge. `anywhere` because a
+     title can legitimately be one unbroken string (a URL, a codename). */
+  overflow-wrap: anywhere;
+}
+
+/* Two lines of body text, then an ellipsis. The single nowrap line this
+   replaced cut most previews off after a few words at the tab's width. */
+.notePreview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-sm);
+  color: var(--text);
+  opacity: 0.75;
+}
+
+.noteMeta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  font-size: var(--fs-2xs);
+  color: var(--text);
+  opacity: 0.7;
+}
+
+.noteVisibility {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 0 var(--space-1-5);
+}
+
+.notesTab {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2-5);
+}
+
+.timelineList,
+.rollList,
+.appearanceList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.timelineRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.timelineDate,
+.timelineSession {
+  font-size: var(--fs-xs);
+  color: var(--text);
+  opacity: 0.75;
+}
+
+/* Same as .relationshipName: Link owns the colour and the button reset. */
+.timelineTitleButton {
+  font-weight: 600;
+}
+
+.timelineDescription {
+  margin: var(--space-0-5) 0 0;
+  font-size: var(--fs-sm);
+}
+
+.rollsTab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* A roll reads as a header line — notation, result, who rolled it — with
+   why it was rolled beneath. The total is the part scanned for, so it gets
+   the weight. The label sits on its own line because a plugin renders it
+   (see RollLabel) as a row of badges, not a few words. */
+.rollRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  padding-bottom: var(--space-1-5);
+  border-bottom: 1px solid var(--border);
+}
+
+.rollHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1-5);
+}
+
+.rollNotation {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+}
+
+.rollTotal {
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+/* Only the plain-text fallback carries this — a plugin's dice-log renderer
+   styles its own markup. */
+.rollLabel {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.rollMeta {
+  margin-left: auto;
+  font-size: var(--fs-xs);
+  color: var(--text);
+  opacity: 0.7;
+}
+
+/* RowButton supplies the row; this only adjusts its spacing. */
+.appearanceRow {
+  padding: 7px 6px;
+  gap: var(--space-0-5);
+}
+
+.appearanceName {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.appearanceMeta {
+  font-size: var(--fs-xs);
+  color: var(--text);
+  opacity: 0.75;
+}
+
+.appearanceDescription {
+  font-size: var(--fs-sm);
+}
+
+/* Below this width the float layout stops paying for itself: the text column
+   beside a 160px portrait narrows to a few words per line, which reads worse
+   than simply stacking. Queried against the window's own body (container-name:
+   window, declared in packages/ui's Window.module.css), not the viewport — a
+   window is routinely narrow on a wide screen, which is exactly the case a
+   media query cannot see. Placed last so it wins over the base rules it
+   overrides, which carry the same specificity. */
+@container window (max-width: 420px) {
+  .portraitWrap {
+    float: none;
+    width: 100%;
+    max-width: 220px;
+    margin: 0 0 var(--space-2-5);
+  }
+
+  /* The float is gone, so nothing overlaps this row any more — the negative
+     z-index that kept it out of the portrait's way would only cause trouble
+     here, where it would sit behind the tab panel instead. */
+  .descriptionRow {
+    z-index: auto;
+  }
+}
+
+/* The Type control is the only setting here that stages a change instead of
+   applying it on change, so it needs a submit button beside its field. */
+.typeRow {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.typeRow > *:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+/* A touch screen has no hover, so the hover-revealed pencils and the
+   relationship Edit/Delete buttons above would stay invisible — yet still
+   tappable, an invisible delete in the corner of every row. Same override
+   MembersWindow and EventWindow carry. */
+@media (hover: none) {
+  .descriptionRow .descriptionEditTrigger,
+  .nameEditTrigger,
+  .relationshipActions {
+    opacity: 1;
+  }
+}
+
+/* Someone else saved the field while an inline editor was open with edits. */
+.editConflict {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--warning);
+}
+
+/* The rejected/withdrawn sheet notice's dismiss row. */
+.sheetNotice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}

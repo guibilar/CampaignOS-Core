@@ -1,0 +1,9 @@
+mutation UploadMapImage($mapId: ID!, $file: Upload!) {
+  uploadMapImage(mapId: $mapId, file: $file) {
+    id
+    imageUrl
+    imageFileName
+    imageWidth
+    imageHeight
+  }
+}

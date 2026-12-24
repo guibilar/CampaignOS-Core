@@ -1,0 +1,71 @@
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  /* The shell is a flex column; without this the bar is shrinkable, and the
+     safe-area padding below is exactly the kind of extra height a squeeze
+     would eat back off the bottom. */
+  flex: none;
+  height: var(--taskbar-height);
+  /* content-box (no global border-box reset in this app), so the safe-area
+     padding adds to the height rather than eating into it: the buttons keep
+     their full --taskbar-height row and the bar simply grows to cover the
+     home indicator. Without this, Back/Home/Recents sit directly under the
+     gesture bar on any modern iPhone or gesture-nav Android — the one strip
+     of the screen the OS claims for itself.
+
+     --safe-bottom-lift rather than --safe-bottom: see index.css. Chrome
+     over-reports the bottom inset where it doesn't paint under the system
+     bar, and this bar is where that shows up as a blank strip. */
+  padding: 0 calc(var(--space-4) + var(--safe-right)) var(--safe-bottom-lift)
+    calc(var(--space-4) + var(--safe-left));
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  backdrop-filter: saturate(160%) blur(20px);
+  -webkit-backdrop-filter: saturate(160%) blur(20px);
+  border-top: 1px solid var(--border);
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  /* Capped at the bar's own row: the landscape override drops
+     --taskbar-height to 40px, and a fixed 44px overflowed it by 4px. */
+  height: min(44px, var(--taskbar-height));
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-h);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease),
+    opacity var(--dur-1) var(--ease);
+}
+
+.button:disabled {
+  color: var(--text);
+  opacity: 0.35;
+  cursor: default;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--accent-bg);
+}
+
+.button[data-active="true"] {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+@media (hover: none) {
+  .button:hover:not(:disabled) {
+    background: none;
+  }
+}

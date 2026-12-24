@@ -1,0 +1,6 @@
+subscription OnEventWindowForceOpened($campaignId: ID!) {
+  eventWindowForceOpened(campaignId: $campaignId) {
+    id
+    title
+  }
+}

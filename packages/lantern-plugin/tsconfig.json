@@ -1,0 +1,20 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src"],
+  // The emitted half is what apps/api imports, so it must stay free of React,
+  // CSS text and bundler-resolved asset URLs. One rule enforces that: anything
+  // under a `ui/` or an `assets/` directory is browser-only, and is compiled by
+  // the noEmit projects instead (tsconfig.ui.json, tsconfig.theme-assets.json,
+  // tsconfig.timer-sound-assets.json). `src/**/ui` matches the shared kit at
+  // `src/ui` as well as each feature's own `src/<feature>/ui`.
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "src/**/ui",
+    "src/**/assets"
+  ]
+}

@@ -1,0 +1,4 @@
+# The full unit suite, which pre-commit narrows to the staged files. Turbo
+# caches per package, so packages untouched since the last run are near-instant
+# and this only pays for what actually changed.
+pnpm test:unit

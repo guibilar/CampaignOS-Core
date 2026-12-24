@@ -1,0 +1,3 @@
+mutation RevokeAdminInvite($inviteId: ID!) {
+  revokeAdminInvite(inviteId: $inviteId)
+}

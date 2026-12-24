@@ -1,0 +1,157 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+  overflow-y: auto;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  flex-wrap: wrap;
+}
+
+.occurredAt {
+  font-size: var(--fs-sm);
+  color: var(--text-h);
+}
+
+.participants {
+  display: flex;
+  gap: var(--space-1-5);
+  flex-wrap: wrap;
+}
+
+/* Chips rather than bare text links, which is what the timeline row this
+   window opens from already shows for the same names (a sm Badge each). Two
+   reasons beyond matching it: a wrapping row of underline-less links reads as
+   one run-on line — "Abigail Marsh Captain Elias Mercer" — and these are
+   touch targets on a phone, so they want a hit area rather than a text
+   baseline. Sized off Badge's md rather than sm for that reason. */
+.participant {
+  min-height: 24px;
+  padding: 0 9px;
+  font-size: var(--fs-sm);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-pill);
+  background: var(--accent-bg);
+  transition:
+    background var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+/* The chip's own surface is the affordance, so drop the underline Link adds —
+   an underline inside a pill reads as a mistake. */
+.participant:hover {
+  text-decoration: none;
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+/* Deliberately unclamped, unlike the timeline row's two-line preview — being
+   able to read the whole thing is most of why this window exists. */
+.description {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  color: var(--text);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+/* `--radius-2` and `--bg-2` were written here, and neither has ever existed in
+   packages/ui/src/tokens/tokens.css — same class of bug as the four soundboard
+   rules that referenced `--text-muted` before it was a token, except these two
+   fail silently in a way that looks deliberate: an undefined custom property in
+   `border-radius` computes to the initial value (square corners), and one in
+   `background` leaves the wrapper transparent. So a scene illustration drew
+   with hard corners over nothing, and while the image was still loading — or if
+   it had alpha — the window's own surface showed straight through.
+   `--radius-md` (8px) and `--surface-2` are the pair every other full-width
+   in-window image block already uses: EntityWindow's `.portrait` and its
+   `.portraitPlaceholder`, ThemeSettingsWindow's `.preview`, and
+   ImageWindow's `.wrap` backdrop. */
+.imageWrap {
+  position: relative;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+/* The whole illustration is the click target for "open it full size", the
+   same affordance an entity portrait has. Sized explicitly rather than left to
+   the <img> inside it: an inline-replaced element reserves a few px of
+   baseline space its own drawing doesn't cover, which would leave a dead strip
+   along the bottom of the button. */
+.imageButton {
+  appearance: none;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: zoom-in;
+  display: block;
+  width: 100%;
+}
+
+.imageButton:hover .image {
+  opacity: 0.85;
+}
+
+.imageButton:focus-visible .image {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.image {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  transition: opacity var(--dur-1) var(--ease);
+}
+
+/* Same reveal-on-hover as the timeline row actions, so a scene illustration
+   reads as a picture rather than as a picture with buttons on it. */
+.imageActions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: var(--space-1);
+  opacity: 0;
+  transition: opacity var(--dur-1) var(--ease);
+}
+
+.imageWrap:hover .imageActions,
+.imageActions:focus-within {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .imageActions {
+    opacity: 1;
+  }
+}

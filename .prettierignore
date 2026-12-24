@@ -1,0 +1,9 @@
+# The Prisma client is generated output, checked in only so consumers don't
+# need a generate step. Prettier and Prisma disagree about semicolons and quote
+# style, so formatting it makes `prisma generate` and the pre-commit hook fight
+# over ~12k lines every time either one runs — churn that buries a real schema
+# change in a diff nobody can read.
+#
+# packages/database/eslint.config.js already ignores this directory for the
+# same reason; this is the other half of that.
+packages/database/src/generated/

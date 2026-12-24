@@ -1,0 +1,9 @@
+mutation AdvanceCounter($id: ID!) {
+  advanceCounter(id: $id) {
+    id
+    filled
+    isComplete
+    visibleToPlayers
+    currentStepDescription
+  }
+}

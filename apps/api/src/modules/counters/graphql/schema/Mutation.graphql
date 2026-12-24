@@ -1,0 +1,49 @@
+input CounterStepInput {
+  index: Int!
+  description: String
+}
+
+input CreateCounterInput {
+  campaignId: ID!
+  name: String!
+  description: String
+  stepCount: Int!
+  """
+  Consequences for individual steps, addressed by 1-based index. Sparse:
+  steps left out simply have no consequence.
+  """
+  steps: [CounterStepInput!]
+  """
+  Whether the table can watch this clock fill. Defaults false — a counter is
+  Storyteller prep until it is deliberately revealed. Revealing one shows its
+  name and fill level only; every consequence stays Storyteller-side.
+  """
+  visibleToPlayers: Boolean
+}
+
+input UpdateCounterInput {
+  id: ID!
+  name: String
+  description: String
+  """
+  Resizing keeps each surviving step's consequence and clamps progress down
+  when the counter shrinks below it.
+  """
+  stepCount: Int
+  steps: [CounterStepInput!]
+  """
+  Reveal this clock to the table, or take it back. Hiding one mid-run simply
+  stops it being returned to players on their next read — see the note on
+  `Counter.visibleToPlayers`.
+  """
+  visibleToPlayers: Boolean
+}
+
+extend type Mutation {
+  createCounter(input: CreateCounterInput!): Counter!
+  updateCounter(input: UpdateCounterInput!): Counter!
+  deleteCounter(id: ID!): Boolean!
+  setCounterProgress(id: ID!, filled: Int!): Counter!
+  advanceCounter(id: ID!): Counter!
+  regressCounter(id: ID!): Counter!
+}

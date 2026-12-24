@@ -1,0 +1,121 @@
+/* Field. Khaki and brass by day, a dusty evening by night; one asymmetric
+   corner on buttons. */
+
+[data-preset="lantern-field"] {
+  --text: #5c5138;
+  --text-h: #241f16;
+  --bg: #dcd3bc;
+  --surface: #e8e1cc;
+  --surface-2: #d8cfb2;
+  --border: rgba(36, 31, 22, 0.32);
+  --border-strong: rgba(36, 31, 22, 0.5);
+  --code-bg: #d8cfb2;
+
+  --accent: #755022;
+  --accent-strong: #5c3f1a;
+  --accent-contrast: #e8e1cc;
+  --accent-bg: rgba(117, 80, 34, 0.1);
+  --accent-border: rgba(117, 80, 34, 0.5);
+  --accent-grad: linear-gradient(140deg, #7e5826 0%, #5c3f1a 100%);
+  --focus-ring: 0 0 0 3px rgba(117, 80, 34, 0.32);
+
+  --sans:
+    "Arial Narrow", "Haettenschweiler", "Franklin Gothic Medium", sans-serif;
+  --heading:
+    "Arial Narrow", "Haettenschweiler", "Franklin Gothic Medium", sans-serif;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --corner-treatment: 0 20px 0 20px;
+
+  --title-bar-height: 42px;
+  --title-bar-pattern: repeating-linear-gradient(
+    90deg,
+    rgba(122, 46, 30, 0.12) 0 2px,
+    transparent 2px 16px
+  );
+  --title-bar-border-style: solid;
+  --button-border-style: solid;
+  --text-muted: #61563e;
+  --danger: #9e2a1e;
+  --danger-bg: rgba(158, 42, 30, 0.1);
+  --danger-border: rgba(158, 42, 30, 0.42);
+  --success: #2a622b;
+  --success-bg: rgba(42, 98, 43, 0.1);
+  --success-border: rgba(42, 98, 43, 0.42);
+  --warning: #7a4e00;
+  --warning-bg: rgba(122, 78, 0, 0.1);
+  --warning-border: rgba(122, 78, 0, 0.42);
+  --shadow-focused:
+    0 24px 50px -12px rgba(117, 80, 34, 0.28),
+    0 8px 20px -8px rgba(20, 18, 26, 0.18);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%2361563e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme])[data-preset="lantern-field"] {
+    --text: #aa9e7c;
+    --text-h: #e4d9be;
+    --bg: #1a1712;
+    --surface: #24201a;
+    --surface-2: #2c2620;
+    --border: rgba(228, 217, 190, 0.2);
+    --border-strong: rgba(228, 217, 190, 0.32);
+    --code-bg: #2c2620;
+
+    --accent: #c28e43;
+    --accent-strong: #d4a35e;
+    --accent-contrast: #1a1712;
+    --accent-bg: rgba(194, 142, 67, 0.12);
+    --accent-border: rgba(194, 142, 67, 0.5);
+    --accent-grad: linear-gradient(140deg, #d4a35e 0%, #c28e43 100%);
+    --focus-ring: 0 0 0 3px rgba(194, 142, 67, 0.32);
+    --text-muted: #998f72;
+    --danger: #eb7276;
+    --danger-bg: rgba(235, 114, 118, 0.12);
+    --danger-border: rgba(235, 114, 118, 0.42);
+    --success: #55c97e;
+    --success-bg: rgba(85, 201, 126, 0.12);
+    --success-border: rgba(85, 201, 126, 0.42);
+    --warning: #e0a34a;
+    --warning-bg: rgba(224, 163, 74, 0.12);
+    --warning-border: rgba(224, 163, 74, 0.42);
+    --shadow-focused:
+      0 26px 56px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(194, 142, 67, 0.3);
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23998f72' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  }
+}
+
+[data-theme="dark"][data-preset="lantern-field"] {
+  --text: #aa9e7c;
+  --text-h: #e4d9be;
+  --bg: #1a1712;
+  --surface: #24201a;
+  --surface-2: #2c2620;
+  --border: rgba(228, 217, 190, 0.2);
+  --border-strong: rgba(228, 217, 190, 0.32);
+  --code-bg: #2c2620;
+
+  --accent: #c28e43;
+  --accent-strong: #d4a35e;
+  --accent-contrast: #1a1712;
+  --accent-bg: rgba(194, 142, 67, 0.12);
+  --accent-border: rgba(194, 142, 67, 0.5);
+  --accent-grad: linear-gradient(140deg, #d4a35e 0%, #c28e43 100%);
+  --focus-ring: 0 0 0 3px rgba(194, 142, 67, 0.32);
+  --text-muted: #998f72;
+  --danger: #eb7276;
+  --danger-bg: rgba(235, 114, 118, 0.12);
+  --danger-border: rgba(235, 114, 118, 0.42);
+  --success: #55c97e;
+  --success-bg: rgba(85, 201, 126, 0.12);
+  --success-border: rgba(85, 201, 126, 0.42);
+  --warning: #e0a34a;
+  --warning-bg: rgba(224, 163, 74, 0.12);
+  --warning-border: rgba(224, 163, 74, 0.42);
+  --shadow-focused:
+    0 26px 56px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(194, 142, 67, 0.3);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23998f72' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+}

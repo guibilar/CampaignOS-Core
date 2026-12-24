@@ -1,0 +1,200 @@
+/* Theme bridge for @uiw/react-md-editor.
+ *
+ * The editor and its markdown preview are styled entirely through GitHub
+ * Primer custom properties (--color-canvas-default and friends), which the
+ * vendor defines on .wmde-markdown-var in GitHub's own palette. Left alone
+ * the editor renders as a GitHub-coloured card sitting inside a CampaignOS
+ * window, and it ignores the campaign's theme completely.
+ *
+ * Rather than restyle each element, this remaps the Primer variables onto our
+ * tokens at the editor root. Everything downstream — toolbar, buttons, text,
+ * borders, syntax highlighting — then follows whatever [data-theme] and
+ * [data-preset] resolve to on <html>, including plugin themes like
+ * lantern-dusk, with no per-theme work here.
+ *
+ * Not a CSS module: these are vendor class names, and a module would hash
+ * them. Imported once from NoteFormWindow, which is itself lazy-loaded, so
+ * this rides along in the same chunk as the editor.
+ */
+
+/* Both classes sit on the editor's root element. Two of them are needed to
+ * outrank the vendor's own `.wmde-markdown-var[data-color-mode*='dark']`
+ * palette blocks (0,2,0); the [data-color-mode] variant takes it to (0,2,1)
+ * so this wins on specificity rather than on stylesheet order. Overriding
+ * those blocks is the point — light/dark is already decided by our tokens,
+ * so the editor should follow the app theme and not Primer's colour mode.
+ */
+.w-md-editor.wmde-markdown-var,
+.w-md-editor.wmde-markdown-var[data-color-mode] {
+  /* Surfaces and text */
+  --color-canvas-default: var(--surface);
+  --color-canvas-subtle: var(--surface-2);
+  --color-fg-default: var(--text-h);
+  --color-fg-muted: var(--text);
+  --color-fg-subtle: var(--text);
+  --color-border-default: var(--border);
+  --color-border-muted: var(--border);
+  --color-neutral-muted: var(--accent-bg);
+
+  /* Interactive */
+  --color-accent-fg: var(--accent);
+  --color-accent-emphasis: var(--accent-strong);
+  --color-danger-fg: var(--danger);
+
+  /* The vendor derives these two from the Primer vars above, but only at its
+     own :root — restate them so they pick up the remapping. */
+  --md-editor-background-color: var(--surface);
+  --md-editor-box-shadow-color: var(--border);
+
+  /* The body of a note is prose, not code. The vendor default here is
+     Helvetica, also proportional, so the transparent-textarea-over-
+     highlighted-<pre> overlay is already built to cope with a proportional
+     face — both layers read this same variable, which is what keeps the
+     caret aligned with the glyphs behind it. */
+  --md-editor-font-family: var(--sans);
+
+  border-radius: var(--radius-sm);
+}
+
+/* Syntax highlighting for the markdown source. The vendor falls back to
+   GitHub's light-mode hexes when these are undefined, which is unreadable on
+   a dark surface. */
+.w-md-editor.wmde-markdown-var,
+.w-md-editor.wmde-markdown-var[data-color-mode] {
+  --color-prettylights-syntax-comment: var(--text);
+  --color-prettylights-syntax-constant: var(--accent);
+  --color-prettylights-syntax-entity: var(--accent-strong);
+  --color-prettylights-syntax-string: var(--accent);
+  --color-prettylights-syntax-keyword: var(--accent-strong);
+  --color-prettylights-syntax-markup-bold: var(--text-h);
+  --color-prettylights-syntax-markup-heading: var(--text-h);
+  --color-prettylights-syntax-markup-deleted-text: var(--danger);
+}
+
+/* `height="100%"` reaches the root as an inline style, and the vendor then
+   puts `height: 100%` on the content pane too. Since the content pane is a
+   flex item sitting below the toolbar in a column, that resolves to the full
+   editor height and overflows the box by exactly the toolbar's height. */
+.w-md-editor-content {
+  height: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+/* The toolbar's own focus treatment is a background swap, which disappears
+   entirely under a keyboard-only theme. */
+.w-md-editor-toolbar li > button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* ---------------------------------------------------------------------------
+   Touch. Everything below is about one screen: writing a note on a phone.
+   --------------------------------------------------------------------------- */
+
+/* The write area disappeared entirely at 375x667.
+
+   The toolbar holds 14 buttons. Below roughly 400px they no longer fit one
+   row, `flex-wrap: wrap` above takes over, and the toolbar grows from 30px to
+   71px. The editor root meanwhile is a flex child of the form and had been
+   squeezed to 64px — shorter than its own toolbar. The content pane is
+   `flex: 1; min-height: 0` (see above), so it did exactly what it was told
+   and collapsed to **zero**: no visible line of the note being typed.
+
+   `min-height: 0` is right for the desktop case it was written for — it lets
+   the pane shrink inside a resizable window. It just needs a floor on a shell
+   that cannot be resized. The root gets one too: without it the pane's floor
+   would overflow the root (which is `overflow: visible`) rather than grow it,
+   and the note's own fields below would be sat on. */
+@media (pointer: coarse) {
+  .w-md-editor {
+    min-height: 17rem;
+  }
+
+  .w-md-editor-content {
+    min-height: 11rem;
+  }
+}
+
+/* One scrolling row rather than a wrapping block, and 44px targets.
+
+   Growing 14 buttons in place is not an option — 14 x 44px is 616px against a
+   343px row, so they would wrap to four rows and eat the write area all over
+   again, worse than before. Scrolling keeps every command reachable at full
+   size and costs one row of height, which is what a phone can afford.
+
+   `justify-content` reverts to flex-start because the vendor's
+   `space-between` splits the toolbar's two groups to opposite ends, which
+   inside a scroller strands the right-hand group past the fold with a gap
+   in front of it. */
+@media (pointer: coarse) {
+  .w-md-editor-toolbar {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    /* The arrows a mouse gets are not available here, so the scrollbar would
+       be the only affordance — except it is also the thing that would eat
+       into a 44px row. Momentum scrolling and the partially-visible button
+       at the fold do that job instead. */
+    scrollbar-width: none;
+  }
+
+  .w-md-editor-toolbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .w-md-editor-toolbar ul {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
+  .w-md-editor-toolbar li > button {
+    /* 20x20 in the vendor sheet, which is the smallest target in the app and
+       sits in a row of thirteen identical neighbours.
+
+       min-width, not width: three of the fourteen are text buttons
+       ("Heading 2", "Heading 3", "Title") rather than glyphs, and a fixed
+       44px made their labels overflow the box and print on top of each
+       other. flex: none stops the scroller from clawing the width back to
+       fit, which would undo the whole point. */
+    min-width: 44px;
+    height: 44px;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6px;
+  }
+
+  .w-md-editor-toolbar li {
+    display: flex;
+    flex: none;
+  }
+}
+
+/* iOS Safari zooms the viewport on focusing any field under 16px and never
+   zooms back out; in this `position: fixed` shell that is unrecoverable
+   without a reload, and a reload here costs the whole session's window state
+   (the same reasoning Input.module.css carries, and which
+   packages/ui's fieldFontSize.test.ts enforces for every first-party field).
+   This textarea is the one field that guard cannot see — it is vendor markup
+   outside the package that test scans — and it was 14px.
+
+   Both layers have to move together and by the same amounts. The editor is a
+   transparent textarea overlaid on a highlighted <pre>; if their font-size or
+   line-height diverge by even a fraction the caret drifts away from the
+   glyphs behind it, further with every line. The vendor sets both with
+   `!important`, so matching it here is what it takes to win rather than a
+   preference. */
+@media (pointer: coarse) {
+  .w-md-editor-text {
+    font-size: 16px !important;
+    line-height: 1.5 !important;
+  }
+
+  .w-md-editor-text-pre > code {
+    font-size: 16px !important;
+    line-height: 1.5 !important;
+  }
+}

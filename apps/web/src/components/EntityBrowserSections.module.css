@@ -1,0 +1,82 @@
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The entity's type, pushed to the far end of its row. */
+.rowMeta {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: var(--fs-2xs);
+  color: var(--text);
+}
+
+.typeGroup {
+  margin-bottom: var(--space-0-5);
+}
+
+.typeLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  width: 100%;
+  padding: 5px var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+}
+
+.typeLabel:hover {
+  background: var(--surface-2);
+  color: var(--text-h);
+}
+
+.typeLabel:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.chevron {
+  flex: none;
+  transition: transform var(--dur-1) var(--ease);
+}
+
+.chevronOpen {
+  transform: rotate(90deg);
+}
+
+/* Hover backgrounds are a mouse affordance; on touch they don't preview
+   anything and iOS Safari can leave them visually stuck after a tap. */
+@media (hover: none) {
+  .typeLabel:hover {
+    background: none;
+  }
+}
+
+/* The per-type collapse toggles. 5px of padding around 11px text is a ~21px
+   target, and on mobile these are the only way to open a type group.
+
+   The padding bump alone landed at 39px — most of the way, and 5px short of
+   the floor. min-height finishes it without growing the text again: the row
+   is already `display: flex; align-items: center`, so the extra height
+   distributes around the label rather than pushing it off-centre. */
+@media (pointer: coarse) {
+  .typeLabel {
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: var(--space-2-5) var(--space-2);
+    font-size: var(--fs-sm);
+  }
+}

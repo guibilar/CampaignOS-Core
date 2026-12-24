@@ -1,0 +1,3 @@
+mutation DeleteAudioTrack($id: ID!) {
+  deleteAudioTrack(id: $id)
+}

@@ -1,0 +1,11 @@
+query CampaignAudioTracks($campaignId: ID!) {
+  campaignAudioTracks(campaignId: $campaignId) {
+    id
+    name
+    url
+    fileName
+    mimeType
+    sizeBytes
+    durationSeconds
+  }
+}

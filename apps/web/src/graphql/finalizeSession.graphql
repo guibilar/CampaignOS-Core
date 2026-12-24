@@ -1,0 +1,6 @@
+mutation FinalizeSession($id: ID!) {
+  finalizeSession(id: $id) {
+    id
+    status
+  }
+}

@@ -1,0 +1,97 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+/* Two sizes rather than a free height: the drifted copies this replaces were
+   22px and 24px with 10px and 10.5px text, a difference nobody chose. */
+.sm {
+  height: 20px;
+  padding: 0 var(--space-2);
+  font-size: var(--fs-2xs);
+}
+
+.md {
+  height: 24px;
+  padding: 0 9px;
+  font-size: var(--fs-xs);
+}
+
+.caps {
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+/* The as="button" chip. `font-family: inherit` (not the `font` shorthand)
+   so the size classes above keep control of font-size regardless of rule
+   order. Hover/focus treatment ported from the NoteViewWindow `.chip` this
+   replaces. */
+.interactive {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.interactive:hover {
+  color: var(--text-h);
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+}
+
+.interactive:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* A toggle chip that is currently on. Filled rather than tinted, and the
+   same fill whatever the variant: the two hand-rolled copies this replaces
+   had settled on different answers (one filled with the accent, one tinted
+   the accent's wash), and on a row of chips the filled one is the only
+   treatment that reads as "on" at a glance rather than as "hovered".
+   Overrides the hover rule, so a pressed chip under the pointer stays on. */
+.interactive[aria-pressed="true"],
+.interactive[aria-pressed="true"]:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.interactive:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.neutral {
+  border-color: var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.accent {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.success {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.warning {
+  border-color: var(--warning-border);
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.danger {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger);
+}

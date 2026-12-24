@@ -1,0 +1,26 @@
+/*
+ * Its own layout, not a borrowed field class: inside a flex column (the Dice
+ * Rolls window's .wrap) a `flex: 1 1 100%` from a composer field made the
+ * picker fill the column's height and collapsed the feed below it to 0px.
+ * `flex: none` keeps it to its own height in any parent; the width fills a
+ * narrow container and stops at a comfortable size in a wide one, wide
+ * enough for "Choose a session…".
+ */
+.picker {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  max-width: 260px;
+}
+
+.field {
+  width: 100%;
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}

@@ -1,0 +1,14 @@
+mutation UploadCampaignBackgroundImage($campaignId: ID!, $file: Upload!) {
+  uploadCampaignBackgroundImage(campaignId: $campaignId, file: $file) {
+    campaignId
+    presetKey
+    timerSoundKey
+    backgroundImage {
+      url
+      fileName
+      width
+      height
+    }
+    updatedAt
+  }
+}

@@ -1,0 +1,9 @@
+mutation SubmitSheetChangeRequest($input: SubmitSheetChangeRequestInput!) {
+  submitSheetChangeRequest(input: $input) {
+    id
+    status
+    proposedExtensionValues
+    createdAt
+    updatedAt
+  }
+}

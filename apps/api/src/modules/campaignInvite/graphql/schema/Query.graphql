@@ -1,0 +1,22 @@
+extend type Query {
+  """
+  All invites for a campaign regardless of status (DM sees full history;
+  the frontend filters to PENDING for the prominent list). Requires
+  MANAGE_MEMBERS.
+  """
+  campaignInvites(campaignId: ID!): [CampaignInvite!]!
+  """
+  Public, no auth guard — must render for a logged-out visitor previewing
+  an invite before signing in. Returns null for any invalid token
+  (not-found/expired/revoked/accepted all render the same way).
+  """
+  campaignInviteByToken(token: String!): CampaignInvitePreview
+  """
+  Looks up the account a CampaignOS number belongs to, so a campaign
+  manager can confirm who they're about to invite before submitting
+  createCampaignInvite. Returns null if no account has that number. Email
+  stays hidden here the same way it does everywhere else on User — this
+  caller isn't the account's owner or a SysAdmin. Requires MANAGE_MEMBERS.
+  """
+  userByCampaignOsNumber(campaignId: ID!, campaignOsNumber: String!): User
+}

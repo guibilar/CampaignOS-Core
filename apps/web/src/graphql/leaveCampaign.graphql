@@ -1,0 +1,3 @@
+mutation LeaveCampaign($campaignId: ID!) {
+  leaveCampaign(campaignId: $campaignId)
+}

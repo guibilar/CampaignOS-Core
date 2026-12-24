@@ -1,0 +1,54 @@
+.group {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  border: none;
+  border-right: 1px solid var(--border-strong);
+  background: var(--code-bg);
+  color: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+.option:last-child {
+  border-right: none;
+}
+
+.option:hover {
+  background: var(--border-strong);
+}
+
+/* Inset because the group's border-radius + overflow:hidden clips anything
+   drawn outside the button's box — an outer ring would show only its
+   straight edges. */
+.option:focus-visible {
+  outline: none;
+  box-shadow: inset var(--focus-ring);
+}
+
+.option[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.md .option {
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--fs-md);
+}
+
+.sm .option {
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--fs-sm);
+}

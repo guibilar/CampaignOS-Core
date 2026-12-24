@@ -1,0 +1,67 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  // Changing any of these can affect every package's build/lint/test
+  // behavior (shared TS/lint config, the lockfile, root scripts, the CI
+  // workflow itself), so a change here must mark every package as changed —
+  // both for cache-hash correctness and, just as importantly, for the
+  // affected-package `--filter=...[range]` scoping in ci.yml: only
+  // turbo.json is treated as an implicit global dependency out of the box.
+  // Root package.json and arbitrary root-level files are NOT automatically
+  // global for filter-selection purposes (verified empirically — a root
+  // package.json-only change with no entry here selects nothing at all,
+  // not "everything").
+  "globalDependencies": [
+    "package.json",
+    "pnpm-lock.yaml",
+    "tsconfig.base.json",
+    "eslint.config.js",
+    ".github/workflows/**"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"],
+      "env": ["VITE_API_URL"],
+      // Every buildable package's tsconfig excludes `*.test.ts(x)` from the
+      // emit (see the Testing section in AGENTS.md), so test files cannot
+      // change build output. Without these exclusions turbo still hashes them,
+      // and editing one test in `packages/domain` rebuilds domain and
+      // invalidates the cached `test:unit` of every package downstream of it.
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/*.md"
+      ]
+    },
+    "dev": {
+      "dependsOn": ["^build"],
+      "persistent": true,
+      "cache": false
+    },
+    "dev:debug": {
+      "dependsOn": ["^build"],
+      "persistent": true,
+      "cache": false
+    },
+    "lint": {},
+    // No test reads a markdown file, so documentation edits shouldn't throw
+    // away a package's cached test result — which is what makes the pre-push
+    // and CI runs cheap after `.husky/pre-commit` has already tested a package.
+    "test": {
+      "dependsOn": ["^build"],
+      "env": ["DATABASE_URL", "JWT_SECRET", "RESEND_API_KEY"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md"]
+    },
+    "test:unit": {
+      "dependsOn": ["^build"],
+      "env": ["DATABASE_URL", "JWT_SECRET", "RESEND_API_KEY"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md"]
+    },
+    "test:integration": {
+      "dependsOn": ["^build"],
+      "env": ["DATABASE_URL", "JWT_SECRET", "RESEND_API_KEY"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md"]
+    }
+  }
+}

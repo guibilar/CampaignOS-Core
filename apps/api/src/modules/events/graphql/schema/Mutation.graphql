@@ -1,0 +1,34 @@
+input CreateEventInput {
+  campaignId: ID!
+  sessionId: ID
+  title: String!
+  description: String
+  occurredAt: String!
+  visibility: EventVisibility
+}
+
+input UpdateEventInput {
+  id: ID!
+  sessionId: ID
+  title: String
+  description: String
+  occurredAt: String
+  visibility: EventVisibility
+}
+
+extend type Mutation {
+  createEvent(input: CreateEventInput!): Event!
+  updateEvent(input: UpdateEventInput!): Event!
+  deleteEvent(id: ID!): Boolean!
+  """
+  Places an event directly after `afterEventId` on its campaign's timeline.
+  Omit `afterEventId` (or pass null) to move it to the very front. Anchored by
+  id rather than index so a caller working from a capped or stale list still
+  names an unambiguous position.
+  """
+  moveEvent(eventId: ID!, afterEventId: ID): Event!
+  uploadEventImage(eventId: ID!, file: Upload!): Event!
+  removeEventImage(eventId: ID!): Event!
+  attachParticipant(eventId: ID!, entityId: ID!, role: String): Event!
+  detachParticipant(eventId: ID!, entityId: ID!): Event!
+}

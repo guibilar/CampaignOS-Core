@@ -1,0 +1,10 @@
+.field {
+  display: flex;
+  flex-direction: column;
+}
+
+.error {
+  margin: var(--space-1-5) 0 0;
+  font-size: var(--fs-md);
+  color: var(--danger);
+}

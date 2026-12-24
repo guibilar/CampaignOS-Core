@@ -1,0 +1,22 @@
+query Campaign($id: ID!) {
+  campaign(id: $id) {
+    id
+    name
+    disabledWindows
+    combatMode
+    combatTurnSeconds
+    requireSheetApproval
+    systemId
+    kind
+    archivedAt
+    members {
+      userId
+      role
+      user {
+        id
+        displayName
+        avatarUrl
+      }
+    }
+  }
+}

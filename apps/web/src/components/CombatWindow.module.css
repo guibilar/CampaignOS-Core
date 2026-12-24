@@ -1,0 +1,299 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  height: 100%;
+  /* Without this, height: 100% + padding pushes .wrap's border-box a full
+     2 * --space-3 past Window's .body content box (content-box is the
+     browser default — nothing here opts into border-box otherwise), just
+     enough overflow for .body's own scrollbar to engage alongside
+     .scrollArea's below: two scrollbars on the same edge. */
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* The one actual scroll region — .wrap itself only caps the available
+   height (overflow: hidden) and Window's own .body is already scrollable
+   too (packages/ui/Window.module.css), so a second overflow-y: auto
+   directly on .wrap doubled up as two independently-scrolling containers
+   (visible as two scrollbars, neither reliably reaching the roster's
+   bottom). Same split NotesWindow/SessionsWindow already use. */
+.scrollArea {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.hint {
+  margin: 0;
+  opacity: 0.75;
+  font-size: var(--fs-base);
+}
+
+.startPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.picker {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* Checkbox's "row" variant supplies the row; this only sizes the text. */
+/* No coarse-pointer rule here on purpose: this class only sets the label's
+   text size, and the row's actual hit area comes from Checkbox's own `.row`
+   in packages/ui — which is where the touch target belongs and is being
+   raised. A duplicate override here would be the next person's conflict. */
+.pickerRow {
+  font-size: var(--fs-base);
+}
+
+.pickerType {
+  opacity: 0.6;
+  font-size: var(--fs-sm);
+}
+
+/* Count stepper + vitals-visibility select, shown once a picker row is
+   checked — indented under it rather than inline, so the checkbox row
+   itself stays a single scannable line. */
+.pickerOptions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 0 var(--space-1) 1.6rem;
+}
+
+.pickerOptionLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--fs-sm);
+  opacity: 0.85;
+}
+
+.pickerCountInput {
+  width: 3.5rem;
+}
+
+.encounter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.header {
+  display: flex;
+  /* Wraps on a narrow phone rather than pushing End Combat past the window's
+     edge, where the Storyteller could not reach it. */
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.roster {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.rosterRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  transition:
+    border-color var(--dur-2) var(--ease),
+    box-shadow var(--dur-2) var(--ease);
+}
+
+.currentTurn {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+  box-shadow: var(--shadow-focused);
+}
+
+.rosterHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.rosterIdentity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.turnOrderBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+}
+
+.rosterName {
+  font-weight: 600;
+  font-size: var(--fs-base);
+}
+
+.currentTurnPill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.reorderButtons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.renameForm {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.plainRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--fs-md);
+}
+
+.plainRowType {
+  opacity: 0.6;
+  font-size: var(--fs-sm);
+}
+
+/* Drag-to-reorder the turn order. Additive: the ArrowUp/ArrowDown buttons in
+   the row header stay, because the handle's own arrow keys need focus, which
+   a touch pointer cannot give it. */
+.dragHandle {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--text-h);
+  cursor: grab;
+  touch-action: none;
+}
+
+/* Not hover-revealed the way TimelineWindow's is: this header already carries
+   two always-visible arrow buttons, and a grip that appeared only on hover
+   beside them would read as the grip being unavailable rather than hidden. */
+.dragHandle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-sm);
+}
+
+.dragging {
+  opacity: 0.65;
+  cursor: grabbing;
+  z-index: 1;
+}
+
+/* Where the dragged row would land. An inset shadow rather than a border so
+   the row's height never changes — every rect the gesture cached at
+   pointerdown would otherwise be wrong. Declared after .currentTurn on
+   purpose: that rule paints its own box-shadow, and the indicator has to win
+   while a drag is in flight. The transition is dropped with it, so the
+   indicator snaps between rows instead of fading through .rosterRow's 200ms
+   as the pointer moves. */
+.dropAfter {
+  box-shadow: inset 0 -3px 0 var(--accent);
+  transition: none;
+}
+
+/* ---------------------------------------------------------------------------
+   Touch. This window had no pointer-aware rule at all — nor did any stylesheet
+   in the Lanternfall plugin it hosts.
+   --------------------------------------------------------------------------- */
+
+@media (pointer: coarse) {
+  /* The header's controls are two 44px IconButtons plus the drag grip below,
+     against ~300px of row. `.rosterHeader` already wraps, so the point here is
+     only to stop an arbitrary combatant name pushing them off the line before
+     the wrap point is reached. */
+  .rosterIdentity {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+
+  /* Entity names are arbitrary user text, and `min-width: 0` above only lets
+     the box shrink — it does not make a long unbroken token break. Same fix
+     TimelineWindow's `.title` needed for the same reason. */
+  .rosterName {
+    overflow-wrap: anywhere;
+  }
+
+  .reorderButtons {
+    margin-left: auto;
+  }
+
+  /* The lesson from the timeline's grip, which was 18x16: a handle that owns
+     `touch-action: none` is the one control that cannot be forgiven for being
+     small, because a gesture starting a few pixels outside it is claimed by
+     the scroller instead — so the drag does nothing at all rather than
+     something slightly wrong. The 14px glyph is unchanged; only the box
+     around it grows. */
+  .dragHandle {
+    width: 44px;
+    height: 44px;
+    box-sizing: border-box;
+    justify-content: center;
+  }
+}
+
+/* Landscape phone, or any very short window: the roster is a column of tall
+   cards inside fixed chrome, so the padding between them is the cheapest
+   thing to give back. */
+@media (max-height: 480px) {
+  .wrap {
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+
+  .roster {
+    gap: var(--space-2);
+  }
+}

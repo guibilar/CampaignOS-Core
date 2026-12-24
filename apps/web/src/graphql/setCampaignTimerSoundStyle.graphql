@@ -1,0 +1,11 @@
+mutation SetCampaignTimerSoundStyle($campaignId: ID!, $timerSoundKey: String!) {
+  setCampaignTimerSoundStyle(
+    campaignId: $campaignId
+    timerSoundKey: $timerSoundKey
+  ) {
+    campaignId
+    presetKey
+    timerSoundKey
+    updatedAt
+  }
+}

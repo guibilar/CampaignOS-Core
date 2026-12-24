@@ -1,0 +1,32 @@
+enum EventVisibility {
+  PUBLIC
+  STORYTELLER
+}
+
+type Event {
+  id: ID!
+  campaignId: ID!
+  sessionId: ID
+  session: Session
+  title: String!
+  description: String
+  """
+  A free-text in-fiction label ("Day 14, after the festival"). Displayed,
+  never sorted on — see sortOrder.
+  """
+  occurredAt: String!
+  visibility: EventVisibility!
+  """
+  Position on the campaign's timeline, lower first. Server-assigned on create
+  (appended to the end) and changed only through moveEvent.
+  """
+  sortOrder: Int!
+  """
+  A root-relative `/uploads/<eventId>/…` path served by this API, or null.
+  Never an arbitrary URL.
+  """
+  image: String
+  participants: [Entity!]!
+  createdAt: String!
+  updatedAt: String!
+}

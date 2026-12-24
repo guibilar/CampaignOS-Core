@@ -1,0 +1,9 @@
+# The reverse of Marker.entityId / Territory.entityId (KAN-116/121/122).
+# `markers(campaignId:, mapId:)` and `territories(campaignId:, mapId:)` both
+# require a map, so "where does this entity appear on the maps?" had no
+# answer without walking every map in the campaign. Same cross-module
+# extension shape noteLinks uses for Entity.backlinks.
+extend type Entity {
+  markers: [Marker!]!
+  territories: [Territory!]!
+}

@@ -1,0 +1,15 @@
+extend type Query {
+  """
+  Every counter in the campaign for a writer; only the revealed ones for a
+  Player or Observer. Filtered rather than refused, which is the change
+  `visibleToPlayers` made — reads used to be writer-gated outright.
+  """
+  counters(campaignId: ID!): [Counter!]!
+  """
+  One counter by id, for any member who may see it. A counter that exists but
+  is not revealed to this viewer answers exactly as one that does not exist:
+  telling the two apart would confirm the clock is there, which is the one
+  thing a hidden clock is meant not to say.
+  """
+  counter(id: ID!): Counter
+}

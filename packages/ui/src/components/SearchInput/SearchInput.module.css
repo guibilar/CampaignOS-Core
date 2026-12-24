@@ -1,0 +1,100 @@
+.wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.icon {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text);
+  /* The magnifier is decoration over the field — clicking it should put the
+     caret in the input, not swallow the click. */
+  pointer-events: none;
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: var(--text-h);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  box-sizing: border-box;
+  transition:
+    border-color var(--dur-1) var(--ease),
+    box-shadow var(--dur-1) var(--ease);
+}
+
+.input::placeholder {
+  color: var(--text);
+}
+
+.input:hover:not(:disabled):not(:focus) {
+  border-color: var(--accent-border);
+}
+
+.input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+/* Each step sets the icon inset and the input's matching left padding
+   together — they only read as one control if they agree. */
+.sm .icon {
+  left: var(--space-2);
+}
+
+.sm .input {
+  font-size: var(--fs-sm);
+  padding: 5px var(--space-2) 5px 26px;
+  border-radius: var(--radius-sm);
+}
+
+.md .icon {
+  left: 10px;
+}
+
+.md .input {
+  height: 36px;
+  font-size: var(--fs-md);
+  padding: 0 var(--space-3) 0 34px;
+  border-radius: var(--radius-lg);
+}
+
+/* Touch target sizing for the mobile home screen. */
+.lg .icon {
+  left: var(--space-3);
+}
+
+.lg .input {
+  height: 44px;
+  font-size: var(--fs-base);
+  padding: 0 14px 0 40px;
+  border-radius: var(--radius-pill);
+}
+
+/* Meets the 16px floor that stops iOS Safari zooming the viewport on focus
+   — see Input.module.css for why that zoom is unrecoverable in this app.
+   Each step keeps its own height and icon inset; only the text grows, and
+   `sm`/`md` gain the vertical room the larger text needs. `lg` already has
+   a 44px box, so it only needs the font bump. */
+@media (pointer: coarse) {
+  .sm .input {
+    font-size: 16px;
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+
+  .md .input {
+    height: 40px;
+    font-size: 16px;
+  }
+
+  .lg .input {
+    font-size: 16px;
+  }
+}

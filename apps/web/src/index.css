@@ -1,0 +1,153 @@
+:root {
+  /* Shell metric, not a design token: the campaign desktop's taskbar height,
+     which both the bar and the board above it size themselves against. Also
+     doubles as the mobile shell's bottom nav bar height. */
+  --taskbar-height: 48px;
+  /* The mobile shell's status bar height — slimmer than the taskbar since
+     it only ever holds icon-sized controls, no task buttons. Overridden per
+     shell in MobileDesktop.module.css for touch and for short viewports;
+     this is the desktop-metric default. */
+  --statusbar-height: 34px;
+  /* Edge length of the status bar's square tray controls. Moves with
+     --statusbar-height so a taller bar on touch actually produces bigger
+     targets rather than the same 32px buttons floating in more space. */
+  --statusbar-button-size: 32px;
+
+  /* The display cutouts and system gesture areas the OS reserves, aliased
+     once here so no rule has to repeat the env() fallback. They are all 0
+     unless index.html's viewport meta carries `viewport-fit=cover`, which
+     is what lets the shell paint edge to edge underneath them in the first
+     place — every bar that pins itself to an edge (MobileStatusBar,
+     MobileNavBar, MobileDiceDrawer) then pads itself back off the hardware
+     with these.
+
+     The fallback matters: `env(safe-area-inset-top)` with no second
+     argument resolves to nothing at all in a browser that doesn't know the
+     variable, which makes the whole `calc()` around it invalid rather than
+     zero. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  /* What a bar pinned to the bottom edge should actually lift itself by, and
+     the one inset that can't be trusted raw. The insets above are only
+     honest while the shell really does paint under the hardware they
+     describe — true for iOS's home indicator (34px) and for Android's
+     gesture pill (~24px), both of which float over the page. But Chrome on
+     Android also reports the full height of a *3-button* navigation bar
+     (~48px) on devices where it keeps the viewport above that bar instead of
+     drawing beneath it. Padding by that leaves the nav bar twice its height
+     with a dead strip under the buttons, hard against a system bar that was
+     never overlapping in the first place.
+
+     This clamp alone can only bound that phantom report, not recognize it
+     for one — capping it at 34px still leaves a real (if smaller) dead
+     strip on the affected devices. It's only the pre-JS fallback: the mobile
+     shell's useSafeBottomLiftFix hook re-measures the actual env() value on
+     mount and overwrites this custom property with
+     lib/safeBottomLift.ts's resolveSafeBottomLift(), which zeroes the
+     reading out instead of clamping it once it's taller than any inset that
+     is ever genuinely hardware. This min() is what non-mobile shells (and
+     mobile before that effect runs) still get. */
+  --safe-bottom-lift: min(var(--safe-bottom), 34px);
+
+  /* The app is a full-height shell, never a scrolling document, so the
+     browser's pull-to-refresh has nothing useful to do here — and on mobile
+     a downward drag near the top of the screen is a real interaction (see
+     MobileDesktop's dice drawer), not a request to reload and lose state. */
+  overscroll-behavior-y: contain;
+
+  font: 1rem / 1.55 var(--sans);
+  letter-spacing: 0.01em;
+  color: var(--text);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  @media (max-width: 1024px) {
+    font-size: var(--fs-lg);
+  }
+}
+
+#root {
+  max-width: 100%;
+  margin: 0 auto;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: clamp(24px, 4vw, 48px) clamp(16px, 4vw, 40px) 56px;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--heading);
+  font-weight: 500;
+  color: var(--text-h);
+  font-optical-sizing: auto;
+}
+
+h1 {
+  font-size: clamp(2.4rem, 1.6rem + 2.6vw, 3.4rem);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.5em;
+}
+h2 {
+  font-size: var(--fs-2xl);
+  font-weight: 500;
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  margin: 0 0 0.35em;
+}
+h3 {
+  font-size: var(--fs-title);
+  font-weight: 500;
+  line-height: 1.25;
+  margin: 0 0 0.3em;
+}
+p {
+  margin: 0;
+}
+
+::selection {
+  background: var(--accent-bg);
+  color: var(--text-h);
+}
+
+/* Inline code chips. Deliberately excludes <code> inside a <pre>: that's a
+   code block, and its container's stylesheet owns the layout. `inline-flex`
+   in particular is destructive there — the markdown editor highlights the
+   note body as `<pre><code>` with one <span> per line, and flex turns each
+   of those lines into a side-by-side column. */
+code:not(pre code),
+.counter {
+  font-family: var(--mono);
+  font-size: 0.82em;
+  display: inline-flex;
+  border-radius: 5px;
+  color: var(--text-h);
+}
+
+code:not(pre code) {
+  line-height: 1.35;
+  padding: 3px 6px;
+  background: var(--code-bg);
+}

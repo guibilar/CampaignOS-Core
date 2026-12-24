@@ -1,0 +1,22 @@
+# layout/recentEntityIds are JSON-encoded strings, not a custom JSON scalar
+# — this schema has no custom scalars anywhere (dates are plain ISO strings
+# too), so this follows that existing convention rather than introducing the
+# first one just for this field.
+type WorkspaceState {
+  id: ID!
+  campaignId: ID!
+  layout: String!
+  recentEntityIds: String!
+  # JSON-encoded personal theme override, or null to mean "use the
+  # campaign's default theme" — see CampaignTheme.
+  theme: String
+  # JSON-encoded named layout snapshots, { [name]: LayoutMap }, or null when
+  # none have been saved.
+  presets: String
+  # JSON-encoded per-user UI preferences, namespaced by surface —
+  # { explorer: { viewMode, sort, nodeId, collapsed } } — or null when nothing
+  # has been chosen yet.
+  preferences: String
+  createdAt: String!
+  updatedAt: String!
+}

@@ -1,0 +1,173 @@
+.list {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  text-align: left;
+}
+
+/* Fixed width and height on every card — a short description and a long one
+   read as the same shape, so the grid doesn't ripple as content loads in. */
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 280px;
+  height: 340px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition:
+    transform var(--dur-2) var(--ease),
+    box-shadow var(--dur-2) var(--ease),
+    border-color var(--dur-2) var(--ease);
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--card-accent, var(--accent-border));
+}
+
+/* Accent hairline that fills in on hover — a small worked-metal detail
+   tying the card to the forge accent, or the entity's own theme accent
+   when it has one set. */
+.card::before {
+  content: "";
+  position: absolute;
+  left: 20px;
+  top: 0;
+  width: 32px;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: var(--card-accent, var(--accent-grad));
+  opacity: 0;
+  transition: opacity var(--dur-2) var(--ease);
+  z-index: 2;
+}
+
+.card:hover::before {
+  opacity: 1;
+}
+
+/* The entity's own background image (CampaignTheme.backgroundImage), scaled
+   and faded so card text stays legible over any art underneath. */
+.cardBackground {
+  position: absolute;
+  inset: 0;
+  background-image: var(--card-bg-image);
+  background-size: cover;
+  background-position: center;
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+.cardContent {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 20px;
+}
+
+/* Fills the space above the actions row and centers the title/badges/
+   description/meta stack within it — without this, a card with no
+   description (nothing to fill the fixed height with) leaves a dead gap
+   between its meta line and the bottom-pinned actions. */
+.cardBody {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Title on its own line, badges on the line below — a narrow fixed-width
+   card has no room to split one row between a title and a role+system
+   badge pair without squeezing one of them illegibly. */
+.cardTitleRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.cardTitle {
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.badgeRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* Badge supplies the pill; this only recolours it to the card's own accent,
+   which each card sets inline (see --card-accent above) so a chip matches
+   its cover art rather than the global accent. Also caps and truncates an
+   individual badge's own text if it's wider than the whole card. */
+.roleChip {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-color: var(--card-accent, var(--accent-border));
+  background: color-mix(
+    in srgb,
+    var(--card-accent, var(--accent)) 14%,
+    transparent
+  );
+  color: var(--card-accent, var(--accent));
+}
+
+/* Clamped to a fixed number of lines (not a character count) so layout
+   stays stable regardless of how close to the form's max length the text
+   actually is — the form's maxLength is what bounds the real content. */
+.description {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: var(--space-2) 0 0;
+}
+
+.meta {
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: var(--fs-md);
+  letter-spacing: -0.01em;
+  margin: var(--space-2) 0 var(--space-4);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+}
+
+/* Sticky hover: a tap on a touch device leaves :hover latched on the card
+   until something else is tapped, so the lift and the accent hairline stay
+   applied to whichever entity was opened last. The same guard the mobile
+   shell's components use. */
+@media (hover: none) {
+  .card:hover {
+    transform: none;
+    box-shadow: var(--shadow-sm);
+    border-color: var(--border);
+  }
+
+  .card:hover::before {
+    opacity: 0;
+  }
+}

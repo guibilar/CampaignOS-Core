@@ -1,0 +1,46 @@
+enum CampaignInviteStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+}
+
+type CampaignInvite {
+  id: ID!
+  campaignId: ID!
+  invitedUserId: ID!
+  invitedUser: User!
+  role: CampaignRole!
+  status: CampaignInviteStatus!
+  """
+  Derived from expiresAt, not stored — a PENDING row past its expiresAt is
+  expired without needing a background job to flip its status.
+  """
+  isExpired: Boolean!
+  invitedByUserId: ID!
+  invitedBy: User!
+  expiresAt: String!
+  acceptedAt: String
+  createdAt: String!
+  updatedAt: String!
+}
+
+"""
+What an anonymous or mismatched-account visitor sees at /invites/:token —
+deliberately thin (no invite id, no inviter). Never exposes the invitee's
+email: this is served without authentication, and a CampaignInvite now
+always targets an existing account, so its displayName/avatarUrl are enough
+to let that person recognize themselves.
+"""
+type CampaignInvitePreview {
+  campaignName: String!
+  """
+  Lets the frontend tell whether the signed-in visitor is the invite's
+  target without a fragile displayName comparison — displayName is
+  deliberately non-unique (see User.graphql), so two accounts could
+  otherwise look like the same person.
+  """
+  invitedUserId: ID!
+  invitedUserDisplayName: String!
+  invitedUserAvatarUrl: String
+  role: CampaignRole!
+}

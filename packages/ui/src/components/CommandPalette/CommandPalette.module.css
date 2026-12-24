@@ -1,0 +1,160 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-palette);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 12vh;
+  background: var(--scrim);
+  backdrop-filter: blur(3px);
+  animation: palette-backdrop-in var(--dur-2) var(--ease);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, calc(100vw - var(--space-6)));
+  /* dvh over vh: the palette's whole job is to be usable while typing, and
+     `vh` is frozen at the tallest viewport — with a phone's on-screen
+     keyboard up, a vh-sized panel extends behind it and the results the
+     query is filtering to are the part that's hidden. */
+  max-height: min(420px, calc(100dvh - 12dvh - var(--space-6)));
+  background: var(--surface);
+  color: var(--text-h);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  animation: palette-in var(--dur-3) var(--ease);
+}
+
+.inputRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  border-bottom: 1px solid var(--border);
+  padding: 0 var(--space-5);
+}
+
+.searchIcon {
+  flex-shrink: 0;
+  color: var(--text);
+}
+
+.input {
+  font: inherit;
+  font-size: 16px;
+  border: none;
+  background: transparent;
+  color: var(--text-h);
+  padding: var(--space-4) 0;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.input::placeholder {
+  color: var(--text);
+}
+
+.input:focus {
+  outline: none;
+}
+
+.list {
+  overflow-y: auto;
+  padding: var(--space-2);
+}
+
+.section + .section {
+  margin-top: var(--space-2);
+}
+
+.sectionLabel {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text);
+  padding: var(--space-2) var(--space-3);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--text-h);
+  transition: background-color var(--dur-1) var(--ease);
+}
+
+.item.active {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.itemText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.itemLabel {
+  font-size: var(--fs-base);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.itemSublabel {
+  font-size: var(--fs-sm);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  padding: var(--space-5);
+  text-align: center;
+  color: var(--text);
+  font-size: var(--fs-base);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-5);
+  border-top: 1px solid var(--border);
+  color: var(--text);
+  font-size: var(--fs-xs);
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+@keyframes palette-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+
+@keyframes palette-backdrop-in {
+  from {
+    opacity: 0;
+  }
+}

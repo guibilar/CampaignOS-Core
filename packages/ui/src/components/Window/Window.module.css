@@ -1,0 +1,204 @@
+.window {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--text-h);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  border-image: var(--decorative-border-image, none);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  z-index: var(--z-window-base);
+  transition:
+    box-shadow var(--dur-2) var(--ease),
+    border-color var(--dur-2) var(--ease);
+}
+
+/* The window holding keyboard focus visibly lifts — pairs with the
+   manager's z-index bump so the active window reads as active. */
+.window:focus-within {
+  border-color: var(--accent-border);
+  box-shadow: var(--shadow-focused);
+}
+
+.titleBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--title-bar-height, 40px);
+  padding: 9px 10px 9px 14px;
+  /* A theme's --title-bar-pattern layers on top of (not instead of) the
+     usual gradient — defaults to "none" so an unset preset looks identical
+     to today; only a theme that sets the var gets a visible texture. */
+  background-image:
+    var(--title-bar-pattern, none),
+    linear-gradient(
+      var(--surface-2),
+      color-mix(in srgb, var(--surface-2) 82%, var(--bg))
+    );
+  background-repeat: no-repeat;
+  border-bottom: 1px solid var(--border);
+  border-bottom-style: var(--title-bar-border-style, solid);
+  cursor: grab;
+  user-select: none;
+  flex: none;
+}
+
+.titleBar:active {
+  cursor: grabbing;
+}
+
+.title {
+  flex: 1;
+  font-weight: 600;
+  font-size: var(--fs-md);
+  letter-spacing: 0.01em;
+  color: var(--text-h);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.close,
+.control,
+.refresh {
+  appearance: none;
+  border: none;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  line-height: 1;
+  padding: 0;
+  flex: none;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+.close:hover,
+.control:hover,
+.refresh:hover:not([aria-disabled="true"]) {
+  background: var(--accent-bg);
+  color: var(--text-h);
+}
+
+.close:hover {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.close:focus-visible,
+.control:focus-visible,
+.refresh:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.refresh[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.refresh:active:not([aria-disabled="true"]) {
+  transform: rotate(90deg);
+  transition: transform var(--dur-2) var(--ease);
+}
+
+/* container-type/name makes this the query container every window's content
+   can size itself against: a window is routinely narrow while the viewport
+   is wide, so a media query (the only responsive tool the app had) answers
+   the wrong question. Inline-axis containment only — the block axis, and
+   with it this element's own vertical scrolling, is untouched. The name is
+   deliberately global: CSS Modules scopes class names, not container names,
+   so any *.module.css can write `@container window (...)`. */
+.body {
+  padding: var(--space-4);
+  overflow: auto;
+  flex: 1;
+  container-type: inline-size;
+  container-name: window;
+}
+
+.resizeHandle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+  touch-action: none;
+  color: var(--border-strong);
+  transition: color var(--dur-1) var(--ease);
+}
+
+.resizeHandle:hover {
+  color: var(--accent);
+}
+
+.resizeHandle::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  border-bottom-right-radius: 2px;
+}
+
+/* Painted last in DOM order, so it stacks above the title bar, body, and
+   resize handle without needing an explicit z-index — it intercepts
+   pointer events for all of them as one blocking layer. */
+.loadingOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: wait;
+  backdrop-filter: blur(2px);
+}
+
+.loadingOverlay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--surface);
+  opacity: 0.6;
+}
+
+.spinner {
+  width: 24px;
+  height: 24px;
+  border: 2.5px solid var(--border-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: window-spin var(--dur-spin) linear infinite;
+}
+
+@keyframes window-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

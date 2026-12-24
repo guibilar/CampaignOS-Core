@@ -1,0 +1,64 @@
+extend type Query {
+  # Newest-first, cursor-paginated history of a campaign's party chat.
+  # `before` pages backward (pass the previous page's `nextCursor`; a message's
+  # own `cursor` is also accepted); `limit` defaults to 50.
+  campaignChatMessages(
+    campaignId: ID!
+    before: String
+    limit: Int
+  ): ChatMessagePage!
+
+  # Oldest-first catch-up for a subscription that dropped and reconnected:
+  # everything said strictly after `after`, which is the `cursor` of the
+  # newest message the client already holds.
+  #
+  # A separate field rather than a direction flag on the query above, because
+  # the two answer different questions and their `hasMore` means different
+  # things. Here `hasMore: true` means the gap was bigger than one page — the
+  # client should reload the feed from the top rather than stitch a partial
+  # catch-up onto what it has.
+  campaignChatMessagesSince(
+    campaignId: ID!
+    after: String!
+    limit: Int
+  ): ChatMessagePage!
+
+  """
+  Oldest-first catch-up for the *other* thing a client misses while
+  disconnected: messages that were edited or retracted after it left.
+
+  `campaignChatMessagesSince` above cannot answer this. It walks creation
+  time, so it only ever returns messages that did not exist before — a
+  correction to an hour-old message, or its retraction, is invisible to it.
+  Without this query a message deleted while a client slept would keep its
+  original text on that client's screen for the rest of the session.
+
+  `since` is a `ChatMessagePage.syncedAt` handed out by an earlier read, not a
+  timestamp the client invented: a client clock running fast would otherwise
+  skip exactly the window whose retractions it most needs. `hasMore: true`
+  means the same as above — reload rather than stitch.
+  """
+  campaignChatRevisionsSince(
+    campaignId: ID!
+    since: String!
+    limit: Int
+  ): ChatMessagePage!
+
+  """
+  How many messages this member has not read and may read. Capped — see
+  `UnreadChatCount.capped`. The visibility filter runs before counting, so
+  this can never be used to learn how much is being said that you are not
+  allowed to see.
+  """
+  unreadChatCount(campaignId: ID!): UnreadChatCount!
+}
+
+type UnreadChatCount {
+  count: Int!
+  # True when the real number is above the cap — render as "99+".
+  capped: Boolean!
+  # The `cursor` of the newest message this count examined that you may read,
+  # or null if it examined none. A live message after this position was not
+  # counted and should be added on top; one at or before it already was.
+  countedThrough: String
+}

@@ -1,0 +1,13 @@
+mutation CreateCampaignInvite($input: CreateCampaignInviteInput!) {
+  createCampaignInvite(input: $input) {
+    id
+    invitedUser {
+      id
+      displayName
+      avatarUrl
+    }
+    role
+    status
+    createdAt
+  }
+}

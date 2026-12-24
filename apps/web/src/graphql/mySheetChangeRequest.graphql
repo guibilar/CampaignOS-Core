@@ -1,0 +1,11 @@
+# The viewer's own pending proposal for one entity — how the sheet shows
+# "changes awaiting approval". Null when nothing is pending.
+query MySheetChangeRequest($entityId: ID!) {
+  mySheetChangeRequest(entityId: $entityId) {
+    id
+    status
+    proposedExtensionValues
+    createdAt
+    updatedAt
+  }
+}

@@ -1,0 +1,30 @@
+# Returns the tombstone rather than a boolean, for the same reason the edit
+# above returns the message: the caller's own feed reconciles by id off this
+# response, without waiting for the subscription to come back around.
+mutation DeleteChatMessage($messageId: ID!) {
+  deleteChatMessage(messageId: $messageId) {
+    id
+    authorUserId
+    author {
+      userId
+      user {
+        id
+        displayName
+      }
+    }
+    body
+    visibility
+    inCharacter
+    recipients {
+      userId
+      user {
+        id
+        displayName
+      }
+    }
+    createdAt
+    editedAt
+    deletedAt
+    cursor
+  }
+}

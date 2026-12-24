@@ -1,0 +1,33 @@
+type CampaignBackgroundImage {
+  url: String!
+  fileName: String!
+  mimeType: String!
+  sizeBytes: Int!
+  width: Int!
+  height: Int!
+}
+
+type CampaignTheme {
+  campaignId: ID!
+  presetKey: String!
+  # Which timer-sound style this campaign's timers use. A plain String, not
+  # an enum, for the same reason as presetKey: plugin-contributed keys can't
+  # appear in a fixed schema.
+  timerSoundKey: String!
+  backgroundImage: CampaignBackgroundImage
+  updatedAt: String!
+}
+
+extend type Query {
+  campaignTheme(campaignId: ID!): CampaignTheme
+}
+
+extend type Mutation {
+  setCampaignThemePreset(campaignId: ID!, presetKey: String!): CampaignTheme!
+  setCampaignTimerSoundStyle(
+    campaignId: ID!
+    timerSoundKey: String!
+  ): CampaignTheme!
+  uploadCampaignBackgroundImage(campaignId: ID!, file: Upload!): CampaignTheme!
+  deleteCampaignBackgroundImage(campaignId: ID!): Boolean!
+}

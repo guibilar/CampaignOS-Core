@@ -1,0 +1,32 @@
+/* Absolutely positioned so it sits on the icon's corner wherever it is used;
+   the surfaces each mark their own glyph `position: relative`. */
+.badge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: var(--danger);
+  color: var(--accent-contrast);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* In the flow, not on a corner — see WindowBadge's `placement` prop for why
+   the taskbar needs this. `position: static` also drops the offsets above, so
+   no part of the pip depends on an ancestor letting overflow show.
+
+   Inline rather than merely tucked inside the corner because a taskbar button
+   is a row of text: a pip pinned over its top-right corner would sit on the
+   last few characters of the window's name. Here it takes its own place after
+   the label, which is what the row's existing flex gap is already for. */
+.inline {
+  position: static;
+  flex: none;
+}

@@ -1,0 +1,57 @@
+enum RelationshipVisibility {
+  """
+  Everyone who can see both endpoint entities.
+  """
+  PUBLIC
+  """
+  The Storyteller side only, however public the endpoints are.
+  """
+  STORYTELLER
+  """
+  The Storyteller side plus the players named in recipientIds.
+  """
+  TARGETED
+}
+
+enum RelationshipEndpoint {
+  SOURCE
+  TARGET
+}
+
+type Relationship {
+  id: ID!
+  campaignId: ID!
+  """
+  Null for a non-Storyteller viewer when this side is concealedEndpoint.
+  """
+  sourceEntityId: ID
+  """
+  Null for a non-Storyteller viewer when this side is concealedEndpoint.
+  """
+  targetEntityId: ID
+  """
+  Null for a non-Storyteller viewer when this side is concealedEndpoint, or when the entity has been soft-deleted.
+  """
+  sourceEntity: Entity
+  """
+  Null for a non-Storyteller viewer when this side is concealedEndpoint, or when the entity has been soft-deleted.
+  """
+  targetEntity: Entity
+  type: String!
+  description: String
+  visibility: RelationshipVisibility!
+  """
+  Which side's identity is hidden from non-Storyteller viewers, if any.
+  """
+  concealedEndpoint: RelationshipEndpoint
+  recipientIds: [ID!]!
+  createdAt: String!
+  updatedAt: String!
+  """
+  This relationship's position in the `relationships` list, for that query's
+  `after`. Preferred over the bare id: it is read with no lookup, so a page
+  keeps working after the edge it ended on is hidden or deleted.
+  """
+  pageCursor: String!
+  deletedAt: String
+}

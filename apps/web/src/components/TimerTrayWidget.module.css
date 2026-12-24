@@ -1,0 +1,104 @@
+/* Anchored the same way SoundboardWidget's panel is, but offset left of it
+   so the two can be open at once without overlapping. Desktop-only: below
+   the mobile breakpoint the widget renders as a MobileTopSheet instead, so
+   the old narrow-viewport fallback that used to live here is gone. */
+.panel {
+  position: fixed;
+  right: calc(var(--space-4) + 336px);
+  /* --safe-bottom-lift so the panel clears the real bottom of the taskbar
+     on devices with a home indicator, same as the media player. */
+  bottom: calc(
+    var(--taskbar-height) + var(--space-2) + var(--safe-bottom-lift)
+  );
+  width: 260px;
+  max-height: 280px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  z-index: var(--z-window-focused);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  font: 600 var(--fs-xs) / 1 var(--mono);
+  letter-spacing: 0.02em;
+  color: var(--text-h);
+  text-transform: uppercase;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+  overflow-y: auto;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.itemHead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1-5);
+}
+
+.itemLabel {
+  font-size: var(--fs-sm);
+  color: var(--text);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Tabular figures, same reason as TimersWindow: without them the digits
+   shuffle sideways every tick. */
+.reading {
+  font: 700 var(--fs-lg) / 1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  flex: none;
+}
+
+/* Slimmer than Meter's default; everything else about the bar is Meter's. */
+.track {
+  height: 4px;
+}
+
+.reading.healthy {
+  background: none;
+  color: var(--text);
+}
+
+.reading.wounded {
+  background: none;
+  color: var(--gauge-warn);
+}
+
+.reading.critical,
+.reading.expired {
+  background: none;
+  color: var(--gauge-bad);
+}

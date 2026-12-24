@@ -1,0 +1,90 @@
+"""
+The shape of one plugin-defined field on an entity sheet. Mirrors
+plugin-sdk's EntityFieldSchema, with the optional constraints normalized to
+explicit nulls so a client never has to infer "unconstrained" from a missing
+key.
+"""
+type SystemFieldSchema {
+  key: String!
+  label: String!
+  """
+  One of: string, text, number, boolean, enum. `text` is multi-line prose;
+  `string` is a single line.
+  """
+  type: String!
+  required: Boolean!
+  """
+  For `enum`, the permitted values (always non-null). For `string` or
+  `text`, optional suggestions: any value is still accepted. Always null
+  for `number` and `boolean`.
+  """
+  options: [String!]
+  """
+  Bounds for a `number` field.
+  """
+  min: Float
+  max: Float
+  """
+  Character cap for a `string` or `text` field.
+  """
+  maxLength: Int
+  """
+  True when the value is chosen when the entity is created and cannot be
+  changed afterwards — the answer decides which half of the sheet applies
+  (e.g. Lanternfall's NPC-vs-monster split). A value never set may still
+  be set once.
+  """
+  createOnly: Boolean!
+}
+
+"""
+One kind of entity the system defines, e.g. Lanternfall's "Wayfarer".
+`entityType` is what goes in Entity.type; `fields` describes the keys
+Entity.extensionValues accepts for it.
+"""
+type SystemEntityType {
+  entityType: String!
+  category: EntityCategory!
+  fields: [SystemFieldSchema!]!
+}
+
+"""
+A relationship type the system contributes to the vocabulary.
+
+Documentation, not validation: `Relationship.type` is a free string in core,
+so nothing here constrains what may be authored. Declaring a type is what puts
+it in the suggestion list and — via `inverseOf` — lets an entity's page word an
+incoming edge from the other end ("Led by Silas" rather than a bare "LEADS").
+"""
+type SystemRelationshipType {
+  type: String!
+  label: String!
+  description: String
+  """
+  The type that means the same edge read from the other end, when the system
+  pairs them. Informational; core does not create or enforce the reciprocal.
+  """
+  inverseOf: String
+}
+
+"""
+What a campaign's RPG system adds on top of the generic core.
+
+Exists so a client that is not the web bundle can discover the sheet schema
+behind the opaque `extensionValues` JSON scalar. It is documentation, not
+enforcement — the server validates extensionValues against the same source on
+every write regardless.
+"""
+type SystemSchema {
+  systemId: String!
+  name: String!
+  version: String!
+  description: String
+  entityTypes: [SystemEntityType!]!
+  """
+  Empty for a system that declares no vocabulary of its own — relationships
+  still work, they just have no suggested types beyond whatever the campaign
+  has already authored.
+  """
+  relationshipTypes: [SystemRelationshipType!]!
+}

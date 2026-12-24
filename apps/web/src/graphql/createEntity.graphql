@@ -1,0 +1,19 @@
+mutation CreateEntity($input: CreateEntityInput!) {
+  createEntity(input: $input) {
+    id
+    name
+    type
+    category
+    description
+    image
+    color
+    visibility
+    hiddenFromGraph
+    isPlayerCharacter
+    ownerUserId
+    tags {
+      id
+      name
+    }
+  }
+}

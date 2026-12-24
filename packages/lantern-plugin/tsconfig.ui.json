@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": [],
+    "rootDir": "src",
+    "noEmit": true
+  },
+  // Every `ui/` directory: the shared sheet kit at src/ui (which holds the ./ui
+  // subpath's entry point) plus each feature's own src/<feature>/ui.
+  "include": ["src/**/ui"],
+  "exclude": ["src/**/ui/**/*.test.ts", "src/**/ui/**/*.test.tsx"]
+}

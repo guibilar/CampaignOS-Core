@@ -1,0 +1,18 @@
+// Runtime-only tsconfig for maintenance scripts that `migrate:deploy` chains
+// (see backfill:tag-names in package.json). Never used to type-check or emit.
+//
+// `@campaignos/domain`'s package exports point at dist/, which exists only
+// after a workspace build — but `migrate:deploy` runs BEFORE any build on a
+// clean checkout (CI migrates first, and so does the README's fresh setup).
+// Mapping the specifier to the domain's TypeScript source lets tsx run the
+// backfill against an unbuilt tree, and against the Docker image too (which
+// carries the source alongside dist). The domain package has zero runtime
+// dependencies, so its source is loadable on its own.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@campaignos/domain": ["../domain/src/index.ts"]
+    }
+  }
+}

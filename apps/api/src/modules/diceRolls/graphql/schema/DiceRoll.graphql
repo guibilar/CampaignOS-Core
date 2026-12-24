@@ -1,0 +1,57 @@
+enum DiceRollVisibility {
+  PUBLIC
+  STORYTELLER
+  PRIVATE
+}
+
+# One `NdM` term of a roll expression, e.g. the `3d10` or `2d6` in
+# `3d10+1-2+7-2d6`. sign is -1 for a term after a `-`, otherwise 1.
+type DiceRollGroup {
+  sides: Int!
+  count: Int!
+  sign: Int!
+  # One entry per rolled die in this group, in rolled order.
+  results: [Int!]!
+}
+
+type DiceRoll {
+  id: ID!
+  campaignId: ID!
+  # Null for a roll not tied to any session (KAN-138).
+  sessionId: ID
+  # Resolved session, when sessionId is set — lets the aggregated feed
+  # (KAN-142) label which session (if any) a historical roll belonged to.
+  session: Session
+  rollerUserId: ID!
+  roller: CampaignMember
+  entityId: ID
+  entity: Entity
+  label: String
+  # The plugin roll kind that produced this roll ("<pluginId>:<kind>"), and
+  # that kind's own opaque JSON payload. Both null for an ad hoc roll, and
+  # for every roll made before roll kinds existed.
+  kind: String
+  metadataJson: String
+  # One entry per dice term in the rolled expression, in order.
+  groups: [DiceRollGroup!]!
+  # Sum of every flat term in the expression, sign already applied.
+  modifier: Int!
+  # sum(group.sign * sum(group.results)) + modifier, derived rather than
+  # independently settable.
+  total: Int!
+  # Only PUBLIC is meaningful today — nothing filters on this value yet.
+  # Reserved so a future hidden/Storyteller-only roll needs no schema change.
+  visibility: DiceRollVisibility!
+  createdAt: String!
+}
+
+type DiceRollPage {
+  rolls: [DiceRoll!]!
+  hasMore: Boolean!
+  # Opaque cursor for the next (older) page — pass it back as `before`. Null
+  # when there is nothing older. Usually the last roll returned; after a page
+  # cut short by a long run of rolls you cannot see, a sealed token that skips
+  # that run without saying where it ends. Page from this rather than from a
+  # roll, and never parse or compare it.
+  nextBefore: String
+}

@@ -1,0 +1,52 @@
+input CreateEntityInput {
+  campaignId: ID!
+  type: String!
+  category: EntityCategory!
+  name: String!
+  description: String
+  icon: String
+  image: String
+  color: String
+  extensionValues: JSON
+  visibility: EntityVisibility = PUBLIC
+  isPlayerCharacter: Boolean = false
+  ownerUserId: ID
+  sheetPublic: Boolean
+}
+
+input UpdateEntityInput {
+  id: ID!
+  name: String
+  """
+  Changes which plugin extension backs the entity's sheet. Field values the
+  new type's schema does not define are dropped; use entityTypeChangePreview
+  to find out which ones those are before committing.
+  """
+  type: String
+  category: EntityCategory
+  description: String
+  icon: String
+  image: String
+  color: String
+  extensionValues: JSON
+  """
+  Only these sheet keys, merged over the sheet as stored when the write lands
+  rather than replacing it — so a concurrent edit to other keys survives.
+  Writers, and the owning player of a Player Character (unless the campaign
+  requires sheet approval); can't be combined with extensionValues or a type
+  change.
+  """
+  extensionValuesPatch: JSON
+  visibility: EntityVisibility
+  isPlayerCharacter: Boolean
+  hiddenFromGraph: Boolean
+  ownerUserId: ID
+  sheetPublic: Boolean
+}
+scalar Upload
+extend type Mutation {
+  createEntity(input: CreateEntityInput!): Entity!
+  updateEntity(input: UpdateEntityInput!): Entity!
+  deleteEntity(id: ID!): Boolean!
+  uploadEntityImage(entityId: ID!, file: Upload!): Entity!
+}

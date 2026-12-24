@@ -1,0 +1,10 @@
+# What became of one of the viewer's own proposals once it stopped being
+# pending — approved, rejected, or closed without review.
+query MySheetChangeRequestById($id: ID!) {
+  mySheetChangeRequestById(id: $id) {
+    id
+    status
+    reviewerUserId
+    reviewedAt
+  }
+}

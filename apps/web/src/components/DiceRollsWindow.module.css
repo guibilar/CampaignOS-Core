@@ -1,0 +1,193 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+  height: 100%;
+  overflow: hidden;
+  /* Container queries rather than viewport ones: this content renders both
+     as a full-screen mobile app AND as a freely resizable desktop window,
+     so what matters is how wide *it* is, not the screen — and it dodges
+     another literal breakpoint for breakpoints.test.ts (KAN-184) to guard. */
+  container-type: inline-size;
+}
+
+.hint {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  font-size: var(--fs-xs);
+  color: var(--text);
+  opacity: 0.7;
+  margin: 0;
+}
+
+/* The dismiss control on the character notice. `flex: none` so the prose
+   takes the squeeze rather than the button, and nudged up so a 28px control
+   sits against 11px text without setting the line's height. */
+.hintDismiss {
+  flex: none;
+  margin-top: -3px;
+}
+
+.composer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2-5);
+  border-bottom: 1px solid var(--border);
+}
+
+.characterField {
+  flex: none;
+  width: 140px;
+}
+
+.commandField {
+  flex: 1;
+  min-width: 0;
+  font: 600 var(--fs-sm) / 1.3 var(--mono);
+}
+
+.scrollArea {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.roll {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.roll:last-child {
+  border-bottom: none;
+}
+
+.loadOlder {
+  display: flex;
+  justify-content: center;
+}
+
+/* Fixed-width trailing columns so notation/total/timestamp line up across
+   rows — a per-row flex/auto-grid can't share column widths with its
+   siblings, since each <li> is its own independent container. */
+.rollHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px 40px 60px;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.who {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1-5);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.roller {
+  font: 600 var(--fs-xs) / 1.3 var(--mono);
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.character {
+  font: 500 var(--fs-xs) / 1.3 var(--mono);
+  font-style: italic;
+  color: var(--text);
+  opacity: 0.75;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+/* Marks which session (if any) a roll in the aggregated feed belonged to —
+   only meaningful once history spans more than one session/live gap. */
+.sessionTag {
+  font: 600 var(--fs-2xs) / 1 var(--mono);
+  color: var(--text);
+  opacity: 0.5;
+  white-space: nowrap;
+  flex: none;
+}
+
+.notation {
+  font: 700 var(--fs-sm) / 1.3 var(--mono);
+  color: var(--text);
+  text-align: right;
+}
+
+.total {
+  font: 700 var(--fs-base) / 1 var(--mono);
+  color: var(--accent);
+  text-align: right;
+}
+
+.label {
+  font-size: var(--fs-sm);
+  color: var(--text-h);
+  margin: 3px 0 0;
+}
+
+.timestamp {
+  font-size: var(--fs-2xs);
+  color: var(--text);
+  opacity: 0.6;
+  text-align: right;
+}
+
+/* Narrow container (a phone, or a squeezed desktop window): the 184px of
+   fixed trailing columns in .rollHeader left ~175px for the roller name on
+   a 360px phone. Reflow each entry onto two rows — who | total, then
+   notation | time — and let the composer wrap so the character picker gets
+   a full row and the command field keeps typing room. */
+@container (max-width: 520px) {
+  .rollHeader {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "who total"
+      "notation timestamp";
+    row-gap: 2px;
+  }
+
+  .who {
+    grid-area: who;
+  }
+
+  .total {
+    grid-area: total;
+  }
+
+  .notation {
+    grid-area: notation;
+    text-align: left;
+  }
+
+  .timestamp {
+    grid-area: timestamp;
+  }
+
+  .composer {
+    flex-wrap: wrap;
+  }
+
+  .characterField {
+    flex: 1 1 100%;
+    width: auto;
+  }
+}

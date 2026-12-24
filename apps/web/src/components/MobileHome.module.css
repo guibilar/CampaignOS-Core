@@ -1,0 +1,228 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  /* Opaque on purpose: .shell (CampaignDesktopPage.module.css) paints the
+     campaign's desktop background image behind this on mobile too, but a
+     wallpaper picked for a mouse-and-windows desktop reads as visual noise
+     behind the app-drawer grid on a phone — this screen gets the plain
+     theme background instead, image or not. */
+  background: var(--bg);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex: none;
+  padding: var(--space-4) var(--space-4) var(--space-2);
+}
+
+/* Takes the room the actions leave and no more. Without min-width: 0 a flex
+   item's floor is its content's width — the full nowrap .who line — so a long
+   display name never ellipsized and instead shoved Account/Dashboard/Log out
+   past .wrap's overflow: hidden, off the screen. */
+.titleBlock {
+  flex: 1;
+  min-width: 0;
+}
+
+.campaign {
+  margin: 0;
+  /* A single long word in a campaign name would set the same floor. */
+  overflow-wrap: anywhere;
+  font-family: var(--heading);
+  font-size: var(--fs-xl);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--text-h);
+  text-wrap: balance;
+}
+
+.who {
+  display: block;
+  margin-top: var(--space-0-5);
+  font-size: var(--fs-sm);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease);
+}
+
+.iconButton svg {
+  color: var(--accent);
+}
+
+.iconButton:hover {
+  background: var(--accent-bg);
+  color: var(--text-h);
+}
+
+.iconButton:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.searchWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  margin: 0 var(--space-4) var(--space-3);
+}
+
+.scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 var(--space-3) var(--space-5);
+}
+
+/* auto-fill rather than a fixed `repeat(4, 1fr)`. Four columns is right on
+   a portrait phone and this still resolves to four there (a 360px viewport
+   leaves 328px of track, which fits exactly four 76px minimums plus their
+   gaps), but the same grid now also has to lay out a landscape phone and a
+   portrait tablet, both of which reach this screen since the mobile shell
+   became pointer-aware. Locked to four, an 844px-wide landscape viewport
+   drew four 200px-wide tiles around 52px icons. */
+.appGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: var(--space-3) var(--space-2);
+  padding: var(--space-2) var(--space-1) var(--space-4);
+}
+
+.appTile {
+  /* Anchors the unread pip, which sits after the label in the DOM. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-h);
+  font: inherit;
+  font-size: var(--fs-xs);
+  text-align: center;
+  cursor: pointer;
+}
+
+.appIcon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-lg);
+  background: var(--accent-bg);
+  color: var(--accent);
+  transition:
+    transform var(--dur-1) var(--ease),
+    background-color var(--dur-1) var(--ease);
+}
+
+.appTile:hover .appIcon {
+  transform: translateY(-2px);
+}
+
+.appTile:focus-visible .appIcon {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.appLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+/* A window that's already open reads as such here, same convention as
+   StartMenu's windowTile — the grid doubles as a view of what's running. */
+.appTile[data-open="true"] .appIcon {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+@media (hover: none) {
+  .iconButton:hover,
+  .appTile:hover .appIcon {
+    transform: none;
+  }
+}
+
+/* The signed-in row now leads with an avatar. */
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The home screen's own controls, which are hand-rolled here rather than
+   @campaignos/ui's IconButton and so don't inherit its coarse-pointer
+   sizing. 32px is a mouse target; these are the campaign's account/log-out
+   actions, tucked in a corner where a mis-tap is most likely. */
+@media (pointer: coarse) {
+  .iconButton {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Landscape on a phone. The header, search field, app grid and entity list
+   are stacked in a scroll container, and at ~390px of viewport height the
+   header alone was eating a third of it before a single app tile showed.
+   Everything vertical tightens; nothing is removed, since this is the same
+   screen with the same content, just read through a letterbox. */
+@media (max-height: 480px) {
+  .header {
+    padding: var(--space-2) var(--space-4) var(--space-1);
+  }
+
+  .campaign {
+    font-size: var(--fs-title);
+  }
+
+  .searchWrap {
+    margin-bottom: var(--space-2);
+  }
+
+  .appGrid {
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-1) var(--space-2);
+  }
+
+  .appIcon {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+/* A failed logout leaves the user signed in; say so under the control. */
+.logoutError {
+  flex: none;
+  margin: 0 var(--space-4) var(--space-3);
+}

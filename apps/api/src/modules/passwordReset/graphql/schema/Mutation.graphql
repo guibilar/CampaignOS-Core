@@ -1,0 +1,14 @@
+extend type Mutation {
+  """
+  Always returns true, whether or not the email matches an account — avoids
+  leaking which emails have accounts. If an account exists, an email with a
+  password-reset link is sent.
+  """
+  requestPasswordReset(email: String!): Boolean!
+  """
+  Uses the token from the reset email to set a new password. Public, no
+  auth guard — the token itself is the credential. Also invalidates any
+  live session for the account (see context.ts).
+  """
+  resetPassword(token: String!, newPassword: String!): Boolean!
+}

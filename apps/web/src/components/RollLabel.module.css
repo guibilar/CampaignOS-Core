@@ -1,0 +1,55 @@
+/* The host's own dice-log badge, shown for any roll whose kind is registered
+   but whose plugin contributed no DICE_LOG_ENTRY component. Deliberately
+   plainer than a plugin's own row — it reads a roll correctly without
+   pretending to know the system's visual language. */
+.badge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-1) 0 0;
+  font-size: var(--fs-base);
+}
+
+.summary {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.detail {
+  opacity: 0.7;
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+}
+
+.tier {
+  padding: 0.1em 0.5em;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+/* The four cross-system tiers (plugin-sdk's DiceRollOutcomeTier). A plugin
+   with a finer scale collapses into these, so these four are the only
+   outcome colours the host itself ever needs. */
+.tier[data-tier="critical"] {
+  color: var(--accent-contrast);
+  background: var(--accent);
+}
+
+.tier[data-tier="success"] {
+  color: var(--status-contrast);
+  background: var(--success-solid);
+}
+
+.tier[data-tier="failure"] {
+  color: var(--text-h);
+  background: var(--border-strong);
+}
+
+.tier[data-tier="fumble"] {
+  color: var(--status-contrast);
+  background: var(--danger-solid);
+}

@@ -1,0 +1,6 @@
+mutation BanUser($userId: ID!) {
+  banUser(userId: $userId) {
+    id
+    isBanned
+  }
+}

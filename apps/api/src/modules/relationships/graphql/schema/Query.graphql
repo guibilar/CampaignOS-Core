@@ -1,0 +1,19 @@
+extend type Query {
+  relationship(id: ID!): Relationship
+  """
+  The relationships the caller may see, oldest first, optionally only those
+  with `entityId` at either end. At most `first` (default and maximum 500) per
+  call; pass the last returned relationship's `pageCursor` as `after` for the next
+  page (its bare id is still accepted, but is looked up through your
+  visibility and fails once that edge is hidden from you).
+  A page shorter than `first` is the end. Visibility (the relationship's own
+  level and both endpoints) is applied before the page limit, so hidden
+  relationships never consume it.
+  """
+  relationships(
+    campaignId: ID!
+    entityId: ID
+    first: Int
+    after: ID
+  ): [Relationship!]!
+}

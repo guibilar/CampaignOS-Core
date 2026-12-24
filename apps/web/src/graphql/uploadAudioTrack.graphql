@@ -1,0 +1,17 @@
+mutation UploadAudioTrack(
+  $campaignId: ID!
+  $file: Upload!
+  $durationSeconds: Float!
+  $name: String
+) {
+  uploadAudioTrack(
+    campaignId: $campaignId
+    file: $file
+    durationSeconds: $durationSeconds
+    name: $name
+  ) {
+    id
+    name
+    durationSeconds
+  }
+}

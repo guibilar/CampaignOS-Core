@@ -1,0 +1,15 @@
+mutation CreateCampaign($input: CreateCampaignDTO!) {
+  createCampaign(input: $input) {
+    id
+    name
+    description
+    archivedAt
+    disabledWindows
+    combatMode
+    systemId
+    members {
+      userId
+      role
+    }
+  }
+}

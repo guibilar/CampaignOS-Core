@@ -1,0 +1,31 @@
+input RollDiceGroupInput {
+  sides: Int!
+  count: Int!
+  # 1 (default) to add this group's dice to the total, -1 to subtract them.
+  sign: Int
+}
+
+input RollDiceInput {
+  campaignId: ID!
+  # Omitted (or null) for a roll not tied to any session — still persisted
+  # and always allowed permission-wise, just flagged in the UI.
+  sessionId: ID
+  entityId: ID
+  # A human note on the roll, nothing more — a roll whose kind matters says
+  # so through `kind`/`metadataJson` below.
+  label: String
+  # Which registered plugin roll kind this is, qualified as
+  # "<pluginId>:<kind>" (e.g. "lanternfall:skillCheck"). Rejected if no
+  # registered plugin declares it. Omitted for an ad hoc roll.
+  kind: String
+  # That kind's own context payload, an opaque JSON object encoded as a
+  # string — this API never inspects it, only the owning plugin reads it back
+  # (same convention as PluginState.state). Meaningless without `kind`.
+  metadataJson: String
+  groups: [RollDiceGroupInput!]!
+  modifier: Int
+}
+
+extend type Mutation {
+  rollDice(input: RollDiceInput!): DiceRoll!
+}

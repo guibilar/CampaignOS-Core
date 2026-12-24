@@ -1,0 +1,44 @@
+/* Scrolls on its own rather than growing the form: a 24-step counter would
+   otherwise push Save/Cancel past the bottom of the window. */
+.steps {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2-5) var(--space-3) var(--space-3);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.legend {
+  font: 600 var(--fs-xs) / 1 var(--mono);
+  color: var(--text-h);
+  padding: 0 var(--space-1);
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.stepIndex {
+  font: 700 var(--fs-xs) / 1 var(--mono);
+  color: var(--text-h);
+  min-width: 16px;
+  text-align: right;
+  flex: none;
+}
+
+/* The half of the sentence that stops this being read as "publish the whole
+   counter". It sits inside the checkbox's own label so clicking it still
+   toggles, and so the caveat cannot drift away from the control it qualifies. */
+.revealHint {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--fs-xs);
+  color: var(--text);
+  opacity: 0.7;
+}

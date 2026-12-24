@@ -1,0 +1,7 @@
+subscription OnImageWindowForceOpened($campaignId: ID!) {
+  imageWindowForceOpened(campaignId: $campaignId) {
+    id
+    url
+    caption
+  }
+}

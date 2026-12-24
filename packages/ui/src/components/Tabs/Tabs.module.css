@@ -1,0 +1,148 @@
+/* Anchors the scroll arrows against the strip's edges. They overlay it
+   rather than sitting beside it so the tablist keeps owning its own
+   border-bottom, which the active tab's -1px overlap is measured against. */
+.tablistRow {
+  position: relative;
+}
+
+/* Scrolls rather than squashes: a window can hold more tabs than its own
+   width fits (an entity window is 460px wide and carries seven, ~130px more
+   than fits), and flex's default shrinking would grind every label into an
+   unreadable sliver before any one of them wrapped.
+   scrollbar-width: none, not thin — the arrows above are the affordance now,
+   and an always-visible track under the tabs was the uglier half of the two.
+   Everything remains reachable by drag, wheel, arrow key and the buttons. */
+.tablist {
+  display: flex;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tablist::-webkit-scrollbar {
+  display: none;
+}
+
+/* Reserves the arrows' width inside the scroll area, so at either end the
+   outermost tab comes to rest beside an arrow rather than underneath it.
+   Mid-scroll a tab still passes below one — that is what the fade is for. */
+.tablist[data-overflowing="true"] {
+  padding-inline: 28px;
+}
+
+/* Sits over the scrolling tabs with a fade behind it, so a tab passing
+   underneath reads as continuing off the edge rather than being cut. */
+.scrollButton {
+  position: absolute;
+  top: 0;
+  /* Stops short of the tablist's own border so the underline runs unbroken
+     from one side to the other behind the arrows. */
+  bottom: 1px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  width: 28px;
+  padding: 0;
+  border: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.scrollButton:hover:not(:disabled) {
+  color: var(--text-h);
+}
+
+/* Kept mounted rather than unmounted at the ends so the strip doesn't shift
+   sideways each time a scroll reaches an edge. */
+.scrollButton:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.scrollLeft {
+  left: 0;
+  justify-content: flex-start;
+  /* Solid under the arrow itself, fading only past it — a partial fade let
+     the tail of a scrolled-away label stay legible enough to read as a typo
+     ("ttings") rather than as text continuing off the edge. */
+  background: linear-gradient(
+    to right,
+    var(--surface) 70%,
+    color-mix(in srgb, var(--surface) 0%, transparent)
+  );
+}
+
+.scrollRight {
+  right: 0;
+  justify-content: flex-end;
+  background: linear-gradient(
+    to left,
+    var(--surface) 70%,
+    color-mix(in srgb, var(--surface) 0%, transparent)
+  );
+}
+
+.tab {
+  flex-shrink: 0;
+  font: inherit;
+  font-weight: 600;
+  font-size: var(--fs-md);
+  line-height: 1;
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: -1px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+.tab:hover:not(.active) {
+  color: var(--text-h);
+  background: var(--accent-bg);
+}
+
+.tab:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.active {
+  color: var(--accent);
+  background: var(--surface);
+  border-color: var(--border);
+  border-bottom-color: var(--surface);
+}
+
+/* Touch. An entity window carries seven tabs and only three fit a phone, so
+   on this shell the strip is not a convenience — it is the only way to reach
+   Notes, Timeline, Rolls and Maps, and every part of it was mouse-sized: 30px
+   tabs and 28px arrows.
+
+   The arrows grow with the padding that reserves their room, or the outermost
+   tab comes to rest underneath one instead of beside it. They stay
+   aria-hidden and untabbable, as above — this is reach, not semantics. */
+@media (pointer: coarse) {
+  .tab {
+    min-height: 44px;
+  }
+
+  .scrollButton {
+    width: 44px;
+  }
+
+  .tablist[data-overflowing="true"] {
+    padding-inline: 44px;
+  }
+}
+
+.panel {
+  padding: var(--space-4) 0;
+  color: var(--text);
+}

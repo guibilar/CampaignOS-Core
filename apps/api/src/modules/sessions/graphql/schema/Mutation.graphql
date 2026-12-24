@@ -1,0 +1,23 @@
+input CreateSessionInput {
+  campaignId: ID!
+  date: String!
+  summary: String
+}
+
+input UpdateSessionInput {
+  id: ID!
+  date: String
+  summary: String
+}
+
+extend type Mutation {
+  createSession(input: CreateSessionInput!): Session!
+  updateSession(input: UpdateSessionInput!): Session!
+  deleteSession(id: ID!): Boolean!
+  attachSessionAttendee(sessionId: ID!, userId: ID!): Session!
+  detachSessionAttendee(sessionId: ID!, userId: ID!): Session!
+  startSession(id: ID!): Session!
+  pauseSession(id: ID!): Session!
+  finalizeSession(id: ID!): Session!
+  setSessionVisibility(id: ID!, visibility: SessionVisibility!): Session!
+}

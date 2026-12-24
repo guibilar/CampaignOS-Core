@@ -1,0 +1,18 @@
+// Typecheck-only pass over the files outside src/.
+//
+// tsconfig.json can't simply widen its `include` to cover these: its
+// rootDir is "src", and pulling scripts/ or prisma/ in would push the
+// emitted output down a level and break the package's exports. So they get
+// their own noEmit project instead.
+//
+// Without this they are checked by nothing — `tsx` strips types without
+// verifying them — which is exactly how bootstrapSysAdmin.ts and seed.ts
+// both silently went stale when new NOT NULL columns landed on User. The
+// failure only surfaced when someone ran them against a real database.
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["scripts", "prisma/*.ts"]
+}

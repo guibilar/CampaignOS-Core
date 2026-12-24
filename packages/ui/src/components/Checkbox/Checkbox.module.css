@@ -1,0 +1,62 @@
+.pill {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  padding: 5px 12px;
+  font-size: var(--fs-sm);
+  color: var(--text-h);
+  background: var(--surface);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-1) var(--ease),
+    background-color var(--dur-1) var(--ease);
+}
+
+.pill:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+}
+
+.pill:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+/* Unadorned: just the box, its label, and a comfortable hit area. For dense
+   filter lists where a border per line would drown the content. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 3px 0;
+  font-size: var(--fs-sm);
+  line-height: 1.3;
+  color: var(--text-h);
+  cursor: pointer;
+}
+
+/* Touch. The box itself is 13px, but the label wraps it and is what gets
+   tapped — so the real target is the row, at ~22px (.row) and ~28px (.pill).
+   Both grow to the floor; the box and the text are untouched, only the
+   breathing room around them. */
+@media (pointer: coarse) {
+  .pill,
+  .row {
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+}
+
+.row:focus-within {
+  outline: none;
+  /* No border to recolour, so the ring goes on the row itself. */
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-sm);
+}
+
+.invalid {
+  border-color: var(--danger);
+  color: var(--danger);
+}

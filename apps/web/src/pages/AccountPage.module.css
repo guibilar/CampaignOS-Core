@@ -1,0 +1,164 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.lede {
+  color: var(--text);
+  font-size: var(--fs-lg);
+  margin-top: var(--space-1);
+}
+
+/* The four cards used to be a single 480px-wide column, which on a desktop
+   viewport left ~700px of empty page beside them and pushed "Delete
+   account" two screens down. From 900px up they pair off into a 2x2: the
+   cards are independent of one another, so the only ordering that matters
+   is that the destructive one stays last — and in a two-column flow it
+   still is, bottom-right and read last in either axis. */
+.grid {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: 28px;
+  grid-template-columns: minmax(0, 480px);
+}
+
+@media (min-width: 900px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* Cards size to their own content rather than stretching to match the
+       tallest one in the row — a two-field form shouldn't grow a block of
+       dead space to keep up with the three-field one next to it. */
+    align-items: start;
+    gap: var(--space-5);
+  }
+}
+
+.identity {
+  color: var(--text);
+  font-size: var(--fs-base);
+  margin: 0 0 18px;
+}
+
+.identityEmail {
+  color: var(--text-h);
+  font-weight: 550;
+}
+
+/* Boxed rather than run into the "Signed in as" line above it: this is the
+   one value on the page people come here to read off and dictate, so it
+   gets a target of its own with the Copy button on the same row. */
+.numberRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  background: var(--surface-2, var(--surface));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+}
+
+.numberLabel {
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+
+.numberValue {
+  color: var(--text-h);
+  font-size: var(--fs-xl);
+  font-weight: 550;
+  /* Nine digits that get read aloud and typed into someone else's invite
+     box, so they're set in even-width figures and spaced apart to make a
+     misread 6/8 less likely. */
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+
+.numberHint {
+  margin: var(--space-2) 0 18px;
+  font-size: var(--fs-sm);
+  color: var(--text);
+  max-width: 58ch;
+}
+
+/* `Form` is a flex column, so a bare submit button stretches to the card's
+   full width — fine on a phone, but a 430px-wide "Save profile" reads as a
+   banner rather than a button on a desktop card. Wrapping the actions keeps
+   the button at its intrinsic size and gives the inline status message
+   somewhere to sit beside it. */
+.formActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.formActions .success {
+  margin-top: 0;
+}
+
+/* Spacing only — the message itself is ui's FormError. Element-qualified so
+   it outweighs FormError's own `margin: 0` regardless of which module's CSS
+   the bundler emits first. */
+p.error {
+  margin-top: var(--space-3);
+}
+
+.success {
+  color: var(--success);
+  font-size: var(--fs-base);
+  margin-top: var(--space-3);
+}
+
+/* Overrides ui SettingsSection's card border/heading — element-qualified
+   (section.../.danger h2) so it wins over the component's single-class
+   rules regardless of CSS emission order. */
+section.danger {
+  border-color: var(--danger-border, var(--border-strong));
+}
+
+.danger h2 {
+  color: var(--danger);
+}
+
+.dangerActions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.avatarRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: 18px;
+}
+
+.avatarActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.avatarHint {
+  color: var(--text);
+  font-size: var(--fs-sm);
+  margin-top: var(--space-1-5);
+}
+
+/* The native file input is unstylable, so the label is the button and the
+   input itself is hidden inside it. */
+
+/* The one-line rule under a new-password field. */
+.fieldHint {
+  margin: var(--space-1) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text);
+}

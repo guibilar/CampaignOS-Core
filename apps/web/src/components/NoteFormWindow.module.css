@@ -1,0 +1,81 @@
+.editor {
+  width: 100%;
+}
+
+.select {
+  width: 100%;
+}
+
+.recipientChecks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.hint {
+  display: block;
+  margin-top: var(--space-1-5);
+  font-size: var(--fs-sm);
+  color: var(--text);
+  opacity: 0.7;
+}
+
+/* Link pickers sit directly above the editor: inserting is a writing
+   action, not a metadata field elsewhere in the form. */
+.linkBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-1-5);
+}
+
+.linkSelect {
+  max-width: 180px;
+}
+
+/* The form fills its window so the editor can take whatever height is left
+   over once the other fields have had theirs. */
+.form {
+  height: 100%;
+}
+
+.contentField {
+  flex: 1;
+  min-height: 180px;
+}
+
+.contentField .editor {
+  flex: 1;
+  min-height: 0;
+}
+
+/* The floors the editor itself declares (markdownEditorTheme.css) only hold
+   if the field wrapping it stops insisting they can shrink away. 180px was
+   sized against a desktop toolbar one row tall; on touch the toolbar is a
+   44px row on its own, so the field needs the editor's own minimum plus the
+   label above it. The form scrolls, which is the right trade: a note editor
+   that needs a scroll to reach the visibility select beats one with nowhere
+   to type. */
+@media (pointer: coarse) {
+  .contentField {
+    min-height: 17rem;
+  }
+
+  .contentField .editor {
+    min-height: 17rem;
+  }
+}
+
+/* The [[ ]] toolbar glyph for the wiki-link insert command — text standing
+   in for an icon, so it needs icon-like sizing. */
+.wikiLinkGlyph {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.staleActions {
+  display: flex;
+  justify-content: flex-start;
+}

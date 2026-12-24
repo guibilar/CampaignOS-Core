@@ -1,0 +1,6 @@
+mutation SetSessionVisibility($id: ID!, $visibility: SessionVisibility!) {
+  setSessionVisibility(id: $id, visibility: $visibility) {
+    id
+    visibility
+  }
+}

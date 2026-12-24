@@ -1,0 +1,3 @@
+mutation AdminTransferCampaignOwnership($campaignId: ID!, $userId: ID!) {
+  adminTransferCampaignOwnership(campaignId: $campaignId, userId: $userId)
+}

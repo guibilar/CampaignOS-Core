@@ -1,0 +1,329 @@
+/* `isolation` makes this a stacking context, which confines Leaflet's own
+   z-index 1000 controls — and the overlay chrome below that has to clear them
+   — to the inside of the map. Without it those numbers compete with the app's
+   layering scale in packages/ui/src/tokens/tokens.css: the overlays used to
+   sit at 1001, one above --z-overlay (1000), so an OverflowMenu or Combobox
+   panel opened over the map rendered behind them. Local values here now mean
+   "above the map", not "above everything on the page". */
+.wrap {
+  height: 100%;
+  width: 100%;
+  position: relative;
+  isolation: isolate;
+}
+
+.map {
+  height: 100%;
+  width: 100%;
+}
+
+/* Two classes beats Leaflet's own single-class `.leaflet-grab` cursor rule
+   without needing !important. */
+.map.drawing {
+  cursor: crosshair;
+}
+
+/* Top-right so it never collides with Leaflet's zoom control (top-left).
+   Leaflet's own controls sit at z-index 1000; this has to clear them, and
+   .wrap's stacking context keeps that a purely local comparison. */
+.toolbar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1001;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.popup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 10rem;
+}
+
+.entityTag {
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+/* A button, not an anchor — it opens a desktop window rather than navigating,
+   so it must not look like it has a URL behind it, while still reading as
+   something clickable. */
+.entityLink {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.85em;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.entityLink:hover,
+.entityLink:focus-visible {
+  text-decoration-thickness: 2px;
+}
+
+.labelToggles {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.labelToggle {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text-h);
+  cursor: pointer;
+  /* Off reads as muted rather than as a different control. */
+  opacity: 0.45;
+}
+
+.labelToggle[aria-pressed="true"] {
+  opacity: 1;
+}
+
+/* Disabled is a different state from off: the marker-names toggle keeps
+   whatever it was set to, it just can't be reached while markers are hidden. */
+.labelToggle:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+/* Leaflet tooltips default to a bordered white box; map labels want to read as
+   text written on the map itself. */
+.territoryLabel,
+.markerLabel {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  font-weight: 600;
+  color: var(--text-h);
+  /* A halo rather than a real background, so the label still reads over an
+     arbitrary spot on the tiles/image underneath — var(--bg) keeps the halo
+     the same light/dark as everything else instead of being hardcoded to
+     white, which any dark theme would have fought against. */
+  text-shadow:
+    0 0 3px var(--bg),
+    0 0 3px var(--bg);
+}
+
+/* Territory labels stay on one line: their font size and rotation are measured
+   in JS against LABEL_FONT (see fitTerritoryLabel in mapLabels.ts), and a wrap
+   would invalidate the fit that measurement produced. */
+.territoryLabel {
+  white-space: nowrap;
+}
+
+/* Marker labels are free text with no such measurement behind them, so a long
+   name wraps instead of running off across the map. */
+.markerLabel {
+  width: max-content;
+  max-width: 12ch;
+  font-size: var(--fs-sm);
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-align: center;
+  line-height: 1.2;
+}
+
+/* The size, spacing and rotation are all set inline per territory (see
+   territoryLabelStyle) — they depend on the polygon's pixel extents at the
+   current zoom, which CSS can't know. `display: inline-block` is what makes
+   the inline rotation apply at all. */
+/* The font here must stay in step with LABEL_FONT in MapCanvas.tsx, which is
+   what the fit is measured against. The text arrives already uppercased so
+   that measurement sees the glyphs that get drawn. */
+.territoryLabel span {
+  display: inline-block;
+  font-family: system-ui, sans-serif;
+  font-weight: 600;
+  /* font-size, letter-spacing, rotation and opacity are all set inline per
+     territory — they depend on the polygon's pixel extents at the current
+     zoom, which CSS can't know. `inline-block` is what makes the rotation
+     apply at all. */
+}
+
+.territoryLabel::before,
+.markerLabel::before {
+  /* Kills the tooltip's little pointer arrow. */
+  display: none;
+}
+
+.popupActions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* Bottom-center over the map, clear of the toolbar (top-right) and Leaflet's
+   zoom control (top-left) — same z-index reasoning as .toolbar. */
+.drawHint {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1001;
+  margin: 0;
+  padding: var(--space-1-5) var(--space-3);
+  max-width: calc(100% - 16px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+  font-size: var(--fs-md);
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Save/Cancel bar while reshaping a saved territory (KAN-161) — same slot and
+   chrome as .drawHint, but interactive (buttons, not just status text), so
+   pointer events aren't disabled here. */
+.reshapeBar {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1001;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+  font-size: var(--fs-md);
+}
+
+/* Draggable vertex handles for EditableRing (draw mode + reshape mode).
+   These are DivIcon-based Markers, not CircleMarker paths — Leaflet's
+   vector/path layers have no native drag support, only L.Marker does, so
+   they need div/span-based styling rather than SVG path styles. */
+.vertexStart,
+.vertexPoint {
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+/* Vertex 0 closes the ring on click while drawing; every other vertex (and
+   vertex 0 too, while reshaping) removes itself instead. Different hover
+   tints hint at the different outcome. */
+.vertexStart:hover {
+  background: var(--accent-strong);
+}
+
+.vertexPoint:hover {
+  background: var(--danger);
+}
+
+/* Edge-midpoint handles — clicking one inserts a new vertex there. Smaller
+   and fainter than a real vertex so the two read as different affordances at
+   a glance. */
+.vertexMidpoint {
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.55;
+  border: 1px solid var(--bg);
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.vertexMidpoint:hover {
+  opacity: 1;
+}
+
+/* Leaflet's popup chrome (marker/territory click popups) is otherwise
+   unthemed — stock white background/border/shadow regardless of app theme.
+   :global is required to reach these; Leaflet renders them as plain,
+   unscoped DOM classes, not through this module. The permanent name-label
+   tooltips (.territoryLabel/.markerLabel above) are unaffected — they
+   already go transparent instead of using this chrome at all. */
+:global(.leaflet-popup-content-wrapper) {
+  background: var(--surface);
+  color: var(--text-h);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+:global(.leaflet-popup-tip) {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  /* The shadow lives on the wrapper only — the tip is a rotated square, and
+     a box-shadow on it would show on the wrong edges. */
+  box-shadow: none;
+}
+
+:global(.leaflet-popup-close-button) {
+  color: var(--text);
+}
+
+:global(.leaflet-popup-close-button:hover) {
+  color: var(--text-h);
+}
+
+/* KAN-227: visibly indicates whichever marker/territory a "show me on the
+   map" jump centred on, so a reader's eye lands on the actual feature
+   rather than merely somewhere near it. */
+@keyframes focusPulseGlow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 2px var(--accent))
+      drop-shadow(0 0 2px var(--accent));
+  }
+  50% {
+    filter: drop-shadow(0 0 10px var(--accent))
+      drop-shadow(0 0 14px var(--accent));
+  }
+}
+
+.focusedPin {
+  animation: focusPulseGlow 1.4s ease-in-out infinite;
+}
+
+/* A Storyteller-only pin, as only writers ever see it. */
+.hiddenPin {
+  opacity: 0.6;
+}
+
+@keyframes focusPulseStroke {
+  0%,
+  100% {
+    stroke-width: 3;
+    stroke-opacity: 1;
+  }
+  50% {
+    stroke-width: 7;
+    stroke-opacity: 0.55;
+  }
+}
+
+/* Leaflet's SVG renderer sets stroke/stroke-width as SVG presentation
+   attributes, which lose to any matching CSS class rule without needing
+   !important — presentation attributes sit below the cascade proper. */
+.focusedTerritory {
+  stroke: var(--accent);
+  animation: focusPulseStroke 1.4s ease-in-out infinite;
+}

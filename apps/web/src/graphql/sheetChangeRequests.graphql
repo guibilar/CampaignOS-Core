@@ -1,0 +1,26 @@
+# The review queue for the SheetApprovals window — writer roles only.
+query SheetChangeRequests($campaignId: ID!, $status: SheetChangeRequestStatus) {
+  sheetChangeRequests(campaignId: $campaignId, status: $status) {
+    id
+    entityId
+    entity {
+      id
+      name
+      type
+      extensionValues
+      updatedAt
+    }
+    requesterUserId
+    requesterMember {
+      userId
+      user {
+        id
+        displayName
+      }
+    }
+    proposedExtensionValues
+    status
+    createdAt
+    updatedAt
+  }
+}

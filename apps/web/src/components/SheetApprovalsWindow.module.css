@@ -1,0 +1,70 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+  margin: 0;
+  padding: var(--space-2-5) var(--space-1-5);
+  list-style: none;
+  overflow-y: auto;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  padding: var(--space-2-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.cardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2-5);
+}
+
+.entityName {
+  font-weight: 600;
+}
+
+.meta {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--text);
+  opacity: 0.75;
+}
+
+.staleHint {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--warning);
+}
+
+.changes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+}
+
+.changeRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.changeLabel {
+  opacity: 0.85;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}

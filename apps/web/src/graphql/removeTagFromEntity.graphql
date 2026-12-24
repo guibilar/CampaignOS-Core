@@ -1,0 +1,9 @@
+mutation RemoveTagFromEntity($entityId: ID!, $tagId: ID!) {
+  removeTagFromEntity(entityId: $entityId, tagId: $tagId) {
+    id
+    tags {
+      id
+      name
+    }
+  }
+}

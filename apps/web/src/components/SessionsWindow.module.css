@@ -1,0 +1,114 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+  overflow: hidden;
+}
+
+.scrollArea {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2-5);
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.badge {
+  font: 700 var(--fs-xs) / 1 var(--mono);
+  color: var(--bg);
+  background: var(--accent);
+  border-radius: 5px;
+  padding: var(--space-1) var(--space-1-5);
+  flex: none;
+  height: fit-content;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+.meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.metaLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  flex-wrap: wrap;
+}
+
+.date {
+  font: 600 var(--fs-xs) / 1.3 var(--mono);
+  color: var(--text);
+}
+
+.statusBadge {
+  font: 700 calc(var(--fs-2xs) * 0.857) / 1 var(--mono);
+  letter-spacing: 0.02em;
+  padding: 3px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  color: var(--text);
+  opacity: 0.7;
+}
+
+.statusLive {
+  color: var(--accent);
+  border-color: var(--accent);
+  opacity: 1;
+}
+
+.statusFinalized {
+  opacity: 0.45;
+}
+
+.visibilityIndicator {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text);
+  opacity: 0.55;
+}
+
+.attendeeList {
+  font-size: var(--fs-xs);
+  color: var(--text);
+  opacity: 0.75;
+}
+
+/* A long recap used to set the row height for the whole list; clamp it so
+   every session stays scannable and the full text lives in the edit form. */
+.recap {
+  font-size: var(--fs-sm);
+  color: var(--text-h);
+  margin: 3px 0 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}

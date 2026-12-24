@@ -1,0 +1,30 @@
+# `after` is the pageCursor of the last entity of the previous page (the server pages 500
+# at a time, visibility applied first). Callers go through useAllEntities, which
+# pages until a short page - never read this document directly.
+query Entities($campaignId: ID!, $filter: EntityFilter, $after: ID) {
+  entities(campaignId: $campaignId, filter: $filter, after: $after) {
+    id
+    name
+    description
+    type
+    category
+    isPlayerCharacter
+    ownerUserId
+    hiddenFromGraph
+    image
+    color
+    visibility
+    # Explorer's sort menu orders by these; nothing else reads them off this
+    # query. Two scalars per row.
+    createdAt
+    updatedAt
+    tags {
+      id
+      name
+    }
+    # The `after` for the next page. Not the id: the API resolves a bare-id
+    # cursor through the viewer's visibility, so it fails once that entity is
+    # hidden mid-walk.
+    pageCursor
+  }
+}

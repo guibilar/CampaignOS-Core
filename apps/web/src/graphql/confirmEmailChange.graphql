@@ -1,0 +1,3 @@
+mutation ConfirmEmailChange($token: String!) {
+  confirmEmailChange(token: $token)
+}

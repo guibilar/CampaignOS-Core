@@ -1,0 +1,1572 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  // Relative to this file's own directory (prisma/schema/, one level
+  // deeper than the old single prisma/schema.prisma), so this still lands
+  // at packages/database/src/generated/prisma — unchanged from before the
+  // schema-folder restructure.
+  output   = "../../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum CampaignRole {
+  OWNER
+  STORYTELLER
+  CO_STORYTELLER
+  PLAYER
+  OBSERVER
+}
+
+enum Visibility {
+  PUBLIC
+  STORYTELLER
+  PRIVATE
+}
+
+enum EntityCategory {
+  CHARACTER
+  LOCATION
+  ORGANIZATION
+  ITEM
+  OTHER
+}
+
+enum NoteVisibility {
+  SHARED
+  PRIVATE
+  TARGETED
+}
+
+enum ChatMessageVisibility {
+  PARTY
+  STORYTELLER
+  WHISPER
+}
+
+enum RelationshipVisibility {
+  PUBLIC
+  STORYTELLER
+  TARGETED
+}
+
+enum RelationshipEndpoint {
+  SOURCE
+  TARGET
+}
+
+enum SessionStatus {
+  NEW
+  IN_PROGRESS
+  PAUSED
+  FINALIZED
+}
+
+enum SessionVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+// Two levels rather than Visibility's three: Event has no owner column, so a
+// PRIVATE tier would be indistinguishable from STORYTELLER in every read path
+// — see packages/domain's EventVisibility/EventAccess.
+enum EventVisibility {
+  PUBLIC
+  STORYTELLER
+}
+
+// Shared by Map, Marker and Territory. A pin or territory is only as visible as
+// the map it sits on — the combination lives in the domain's MapAccess.
+enum MapVisibility {
+  PUBLIC
+  STORYTELLER
+}
+
+enum CampaignInviteStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+}
+
+enum UserRole {
+  USER
+  SYSADMIN
+}
+
+enum AdminInviteStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+}
+
+enum ApiTokenScope {
+  READ_ONLY
+  READ_WRITE
+}
+
+enum SheetChangeRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Campaign {
+  id          String  @id @default(uuid())
+  // Deliberately not unique — different users (and the same user) may
+  // reuse a campaign name. Uniqueness used to be enforced globally, which
+  // blocked unrelated users from picking the same name for their table.
+  name        String
+  description String?
+
+  // Ids from windowCatalog's TOGGLEABLE_WINDOW_IDS that the owner has turned
+  // off for this campaign (e.g. a one-shot with no need for a relationship
+  // graph). Empty by default so existing campaigns are unaffected.
+  disabledWindows String[] @default([])
+
+  // How the Combat window resolves actions for this campaign — "AUTOMATED"
+  // (the app rolls attacks/damage/reactions) or "MANUAL" (Storyteller resolves
+  // outcomes themselves; see @campaignos/domain's Campaign.CombatMode).
+  combatMode String @default("AUTOMATED")
+
+  // Default length of a combat turn in seconds for this table's round clock,
+  // 0 meaning "this table doesn't time turns". Only a default: it pre-fills a
+  // new ROUND CampaignTimer and never retargets an existing one. Same tier as
+  // combatMode — a standing preference for how THIS table runs combat.
+  combatTurnSeconds Int @default(0)
+
+  // When true, a player-owner's character-sheet changes don't apply
+  // directly — they become SheetChangeRequest rows a writer role
+  // approves or rejects. Same tier as combatMode: a standing preference
+  // for how THIS table runs advancement.
+  requireSheetApproval Boolean @default(false)
+
+  // Manifest id of the RPG-system plugin this campaign runs (e.g.
+  // "lanternfall"), or null for a core-only campaign. Plain column
+  // validated structurally in domain and against the plugin registry in
+  // CampaignService — same pattern as disabledWindows.
+  systemId String?
+
+  // "CAMPAIGN" (a real table with players) or "SCENARIO" (a private prep
+  // workspace the owner builds pre-session content in, later cloned into
+  // fresh campaigns). Scenario workspaces reuse the whole campaign shell but
+  // player-facing features (invites, sessions, PCs, targeted visibility) are
+  // rejected server-side — see @campaignos/domain's Campaign.CampaignKind.
+  kind String @default("CAMPAIGN")
+
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  archivedAt DateTime?
+
+  entities            Entity[]
+  members             CampaignMember[]
+  tags                Tag[]
+  relationships       Relationship[]
+  notes               Note[]
+  sessions            Session[]
+  events              Event[]
+  workspaceStates     WorkspaceState[]
+  markers             Marker[]
+  territories         Territory[]
+  maps                Map[]
+  theme               CampaignTheme?
+  diceRolls           DiceRoll[]
+  chatMessages        ChatMessage[]
+  invites             CampaignInvite[]
+  pluginStates        PluginState[]
+  counters            Counter[]
+  timers              CampaignTimer[]
+  sheetChangeRequests SheetChangeRequest[]
+  chatReads           ChatRead[]
+  audioTracks         AudioTrack[]
+  soundscapeChannels  SoundscapeChannel[]
+}
+
+model Entity {
+  id          String  @id @default(uuid())
+  campaignId  String
+  ownerUserId String?
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  // The Player Character's owning campaign member. Nullable, and cleared
+  // (not cascaded) when the User is removed — a departed player's PC stays
+  // in the campaign, just unowned. Resolved via (campaignId, ownerUserId)
+  // at the application layer, not this User relation directly, since a
+  // CampaignMember has no synthetic id of its own (see CampaignMember
+  // model's @@unique([campaignId, userId])).
+  owner    User?    @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
+
+  type              String
+  category          EntityCategory
+  isPlayerCharacter Boolean        @default(false)
+  // Excluded from the relationship graph. CHARACTER entities can never be
+  // true here (enforced in packages/domain's Entity) — everything else
+  // defaults to hidden so a campaign's graph starts decluttered.
+  hiddenFromGraph   Boolean        @default(true)
+  name              String
+  description       String?
+  icon              String?
+  image             String?
+  // Overrides the type-derived colour markers/territories otherwise fall
+  // back to on the map — see Entity.Color in packages/domain.
+  color             String?
+
+  // Plugin-contributed field values, keyed by EntityFieldSchema.key (see
+  // @campaignos/plugin-sdk's EntityExtension, KAN-193). Shape is
+  // plugin-defined, not fixed at schema-authoring time — validated
+  // generically (plain object of scalar/null) in packages/domain's Entity,
+  // and against a specific plugin's schema in EntityService.
+  extensionValues Json @default("{}")
+
+  // Whether extensionValues are readable by PLAYER/OBSERVER roles. Only
+  // meaningful for non-CHARACTER categories: a CHARACTER's sheet is always
+  // restricted to writer roles plus the owning player, regardless of this
+  // flag — see @campaignos/domain's canViewEntitySheet.
+  sheetPublic Boolean @default(false)
+
+  visibility Visibility @default(PUBLIC)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  tags EntityTag[]
+
+  relationshipsAsSource Relationship[] @relation("RelationshipSource")
+  relationshipsAsTarget Relationship[] @relation("RelationshipTarget")
+
+  backlinks NoteLink[] @relation("NoteLinkTargetEntity")
+
+  eventParticipations EventParticipant[]
+  markers             Marker[]
+  territories         Territory[]
+  diceRolls           DiceRoll[]
+  sheetChangeRequests SheetChangeRequest[]
+
+  // Full-text search (KAN-280). In the database this is a
+  // GENERATED ALWAYS AS (...) STORED column that Postgres maintains and
+  // nothing writes; `Unsupported` keeps it out of the generated client, and
+  // the search module reads it through raw SQL.
+  //
+  // `@default(dbgenerated(...))` is the closest Prisma can come to saying
+  // "generated column", and it is here only so `prisma migrate diff` reports
+  // no drift against a real database. It is not the definition — migration
+  // 20260815000000_add_search_vectors is, and that is also where the choice
+  // of columns, weights and text-search config is explained. A schema-first
+  // regeneration would emit DEFAULT rather than GENERATED and be wrong; this
+  // project deploys migrations, it does not regenerate them.
+  searchVector Unsupported("tsvector")? @default(dbgenerated("(setweight(to_tsvector('simple'::regconfig, COALESCE(name, ''::text)), 'A'::\"char\") || setweight(to_tsvector('simple'::regconfig, COALESCE(description, ''::text)), 'B'::\"char\"))"))
+
+  // Actual uniqueness is a partial index excluding soft-deleted rows
+  // (see migration 20260715120000_partial_unique_soft_delete) — Prisma's
+  // declarative @@unique can't express a WHERE deletedAt IS NULL clause.
+  @@index([campaignId, name])
+  @@index([campaignId])
+  @@index([ownerUserId])
+}
+
+model Session {
+  id            String @id @default(uuid())
+  campaignId    String
+  sessionNumber Int
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  date       DateTime
+  summary    String?           @db.Text
+  status     SessionStatus     @default(NEW)
+  visibility SessionVisibility @default(PUBLIC)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  events    Event[]
+  attendees SessionAttendee[]
+  diceRolls DiceRoll[]
+
+  // Full-text search (KAN-280). In the database this is a
+  // GENERATED ALWAYS AS (...) STORED column that Postgres maintains and
+  // nothing writes; `Unsupported` keeps it out of the generated client, and
+  // the search module reads it through raw SQL.
+  //
+  // `@default(dbgenerated(...))` is the closest Prisma can come to saying
+  // "generated column", and it is here only so `prisma migrate diff` reports
+  // no drift against a real database. It is not the definition — migration
+  // 20260815000000_add_search_vectors is, and that is also where the choice
+  // of columns, weights and text-search config is explained. A schema-first
+  // regeneration would emit DEFAULT rather than GENERATED and be wrong; this
+  // project deploys migrations, it does not regenerate them.
+  searchVector Unsupported("tsvector")? @default(dbgenerated("setweight(to_tsvector('simple'::regconfig, COALESCE(summary, ''::text)), 'A'::\"char\")"))
+
+  @@unique([campaignId, sessionNumber])
+  @@index([campaignId])
+  @@index([searchVector(ops: raw("tsvector_ops"))], type: Gin)
+}
+
+model SessionAttendee {
+  id        String @id @default(uuid())
+  sessionId String
+  userId    String
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([sessionId, userId])
+  @@index([sessionId])
+  @@index([userId])
+}
+
+// A single roll of one or more signed NdX dice groups (e.g. `6d10`, or a
+// complex expression like `3d10+1-2+7-2d6`), logged to a Session's live
+// feed. System-agnostic: this model only persists the raw roll (each
+// group's per-die results, in rolled order, plus a flat modifier and the
+// total) — it does not judge success/failure/crit, since that's
+// system-specific (see plugin-sdk's RollKind).
+// `visibility` reuses Entity's tri-level scheme so a future hidden/
+// Storyteller-only roll needs no schema change, only application-layer
+// filtering (not implemented yet).
+model DiceRoll {
+  id           String  @id @default(uuid())
+  campaignId   String
+  sessionId    String?
+  rollerUserId String
+  entityId     String?
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  // SetNull, matching Entity below: deleting a session shouldn't erase the
+  // rolls made in it, it should just detach them into session-less history.
+  session  Session? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  roller   User     @relation(fields: [rollerUserId], references: [id], onDelete: Cascade)
+  // SetNull, matching Marker/Territory.entity: deleting the character a roll
+  // was made for shouldn't erase the roll from the session's history.
+  entity   Entity?  @relation(fields: [entityId], references: [id], onDelete: SetNull)
+
+  // A human note on the roll ("Handful of dice"), nothing more. Roll kinds
+  // that carry structure declare it in the two columns below instead — this
+  // used to double as a metadata channel, with plugins JSON-encoding context
+  // into it behind namespaced prefixes, because there was nowhere else to
+  // put it.
+  label String?
+
+  // Which registered plugin roll kind produced this roll, qualified as
+  // "<pluginId>:<kind>" (e.g. "lanternfall:skillCheck"). Null for an ad
+  // hoc roll composed by hand. apps/api checks it against the plugin
+  // registry on write; nothing here or in packages/domain interprets it.
+  kind         String?
+  // That kind's own context payload, an opaque JSON string this API never
+  // inspects — same convention as PluginState.state below. Null exactly when
+  // `kind` is (enforced in packages/domain's DiceRoll).
+  metadataJson String?
+
+  // One entry per `NdM` term in the expression, e.g. `3d10+1-2+7-2d6` ->
+  // [{sides:10,count:3,sign:1,results:[...]}, {sides:6,count:2,sign:-1,results:[...]}].
+  // Validated shape lives in packages/domain's DiceRoll (DiceRollGroupResult).
+  groups   Json
+  // Sum of every flat term in the expression (`+1-2+7` above -> 6), sign
+  // already applied — see packages/domain's DiceRoll.Modifier.
+  modifier Int  @default(0)
+  total    Int
+
+  visibility Visibility @default(PUBLIC)
+
+  createdAt DateTime @default(now())
+
+  @@index([sessionId, createdAt])
+  // The campaign feed is the primary read (campaignDiceRolls pages by
+  // createdAt within a campaign), and it had only the bare campaignId index —
+  // so Postgres scanned and sorted the whole partition for every page. Mirrors
+  // ChatMessage's [campaignId, createdAt, id], which was built at the same
+  // time and got this right; the id tiebreaker matches the keyset cursor.
+  @@index([campaignId, createdAt, id])
+  // Same shape for the per-entity variant, which also filters then orders.
+  @@index([entityId, createdAt])
+}
+
+model ChatMessage {
+  id           String @id @default(uuid())
+  campaignId   String
+  authorUserId String
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  // Cascade, unlike DiceRoll.entity's SetNull: a roll detached from its
+  // character is still a readable line of table history ("someone rolled 87"),
+  // but a message with no author is not — an anonymous quote in a chat log is
+  // worse than no quote. Removing a user removes what they said.
+  author   User     @relation(fields: [authorUserId], references: [id], onDelete: Cascade)
+
+  // Length capped in packages/domain's ChatMessage (2000), not here — same
+  // split as Note.content, so the limit lives with the rule that explains it.
+  body String
+
+  // PARTY is a role-free broadcast, STORYTELLER a role check re-evaluated
+  // against the *reader's* current role, WHISPER a fixed set in `recipients`
+  // below. The three are not interchangeable — see packages/domain's
+  // ChatMessageVisibility for why they cannot share one mechanism.
+  visibility ChatMessageVisibility  @default(PARTY)
+  recipients ChatMessageRecipient[]
+
+  // Whether a character said this or the person playing them did. A second,
+  // independent axis alongside `visibility` above — a rendering flag, not an
+  // access rule. Nothing filters on it, which is why it has no index and why
+  // it must never acquire one: an index here would be the first sign that
+  // something had started querying on a presentational boolean.
+  //
+  // Defaults false, and rows written before this column existed are backfilled
+  // to false — out-of-character is the register that renders as it always did.
+  inCharacter Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  // Full-text search (KAN-280). In the database this is a
+  // GENERATED ALWAYS AS (...) STORED column that Postgres maintains and
+  // nothing writes; `Unsupported` keeps it out of the generated client, and
+  // the search module reads it through raw SQL.
+  //
+  // `@default(dbgenerated(...))` is the closest Prisma can come to saying
+  // "generated column", and it is here only so `prisma migrate diff` reports
+  // no drift against a real database. It is not the definition — migration
+  // 20260815000000_add_search_vectors is, and that is also where the choice
+  // of columns, weights and text-search config is explained. A schema-first
+  // regeneration would emit DEFAULT rather than GENERATED and be wrong; this
+  // project deploys migrations, it does not regenerate them.
+  searchVector Unsupported("tsvector")? @default(dbgenerated("setweight(to_tsvector('simple'::regconfig, COALESCE(body, ''::text)), 'A'::\"char\")"))
+
+  // When the author last corrected the wording, null if never. Rendered as an
+  // "edited" badge rather than kept internal — a log whose lines can change
+  // silently is a log nobody can quote.
+  editedAt  DateTime?
+
+  // A retraction, not a removal. The row survives with its body emptied so the
+  // (createdAt, id) cursor above stays dense: a hard delete would leave a hole
+  // that a paginating client cannot tell apart from a dropped event, and would
+  // leave the catch-up query no way to say "this one is gone" at all. NOT
+  // indexed — nothing queries on it, because tombstones are returned by every
+  // read path exactly like live rows and filtered by the client, which is what
+  // keeps a deletion visible as a deletion.
+  deletedAt DateTime?
+
+  // The later of `editedAt` and `deletedAt`, written alongside them and never
+  // on its own. Redundant by construction, and deliberately so: the reconnect
+  // path asks "what changed since I was last here", and that question compares
+  // against whichever of the two is later — a predicate no index can serve.
+  // One column, one index, one comparison.
+  revisedAt DateTime?
+
+  // Serves the newest-first feed AND its cursor, which compares
+  // (createdAt, id) as a tuple rather than createdAt alone. The id column has
+  // to be in the index for the tiebreak comparison to stay an index scan
+  // instead of a sort — see packages/domain's ChatMessageCursor for why the
+  // tiebreak exists at all (chat messages routinely share a millisecond;
+  // dice rolls don't, which is why DiceRoll above gets away without it).
+  @@index([campaignId, createdAt, id])
+  @@index([searchVector(ops: raw("tsvector_ops"))], type: Gin)
+
+  // Serves the reconnect query for edits and retractions, which walks
+  // `revisedAt` forwards rather than `createdAt` — a correction to a message
+  // from an hour ago is newer news than anything the (createdAt, id) index can
+  // reach. Nearly every row's `revisedAt` is null and they collect harmlessly
+  // at one end; a partial index would be tighter, but Prisma cannot express
+  // one and this table's writes are not hot enough to hand-roll it.
+  @@index([campaignId, revisedAt])
+}
+
+// Where each member has read up to in a campaign's chat. One cursor per
+// (campaign, user) rather than a row per message read: the feed is totally
+// ordered, so a single position answers "what is new for me" exactly.
+//
+// Its own table rather than a field on WorkspaceState — that row is window
+// layout, rewritten on every drag, and a marker that moves on every glance at
+// the chat has no business contending with it.
+model ChatRead {
+  id         String @id @default(uuid())
+  campaignId String
+  userId     String
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // The encoded `<iso>|<id>` cursor of the newest message this member has
+  // seen. Stored as the encoded string rather than split into two columns
+  // because nothing queries it by range — it is read whole, compared in the
+  // domain, and written back.
+  cursor String
+
+  updatedAt DateTime @updatedAt
+
+  @@unique([campaignId, userId])
+  @@index([userId])
+}
+
+// Who a WHISPER was addressed to, resolved when it was sent. Modelled on
+// NoteRecipient, including both cascades: the rows are meaningless without
+// either side.
+model ChatMessageRecipient {
+  id        String @id @default(uuid())
+  messageId String
+  userId    String
+
+  message ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([messageId, userId])
+  @@index([messageId])
+  // Serves "whispers addressed to me", which the feed filter asks on every
+  // page rather than once.
+  @@index([userId])
+}
+
+model Event {
+  id         String  @id @default(uuid())
+  campaignId String
+  sessionId  String?
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  session  Session? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  title       String
+  description String?
+  // A free-text in-fiction label ("Day 14, after the festival"), not a
+  // real-world date — Timeline events have no calendar dates by design
+  // (KAN-49), distinct from Session.date. Nothing sorts by this: it used to be
+  // compared lexicographically, which put "Day 2" after "Day 10", and
+  // `sortOrder` below replaced it as the sort key.
+  occurredAt  String
+
+  // PUBLIC keeps the pre-existing behaviour (every campaign member reads every
+  // event), which is why it is both the default and what the backfill assigns
+  // to rows written before this column existed.
+  visibility EventVisibility @default(PUBLIC)
+
+  // Where this sits on the campaign's timeline, lower first. Assigned by the
+  // server (max + 1, so a new event lands at the end) and rewritten only by
+  // EventService.moveEvent — no create/update input carries it.
+  //
+  // Deliberately NOT @@unique([campaignId, sortOrder]): a move renumbers a run
+  // of rows, and Postgres checks a unique index per row as it updates, not per
+  // transaction, unless the constraint is DEFERRABLE — which Prisma cannot
+  // express. Contiguity is re-established in the domain (see EventOrdering)
+  // rather than by the database, and every read below is totally ordered so
+  // duplicates and gaps stay harmless.
+  sortOrder Int
+
+  // One scene illustration, mirroring Entity.image: a `/uploads/<eventId>/…`
+  // path this API served, never an arbitrary URL (packages/domain's
+  // shared/uploadedImageUrl says why). Serving it needs Event in
+  // uploadsStaticHandler's resolveUploadOwner chain.
+  image String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  participants EventParticipant[]
+
+  // Full-text search (KAN-280). In the database this is a
+  // GENERATED ALWAYS AS (...) STORED column that Postgres maintains and
+  // nothing writes; `Unsupported` keeps it out of the generated client, and
+  // the search module reads it through raw SQL.
+  //
+  // `@default(dbgenerated(...))` is the closest Prisma can come to saying
+  // "generated column", and it is here only so `prisma migrate diff` reports
+  // no drift against a real database. It is not the definition — migration
+  // 20260815000000_add_search_vectors is, and that is also where the choice
+  // of columns, weights and text-search config is explained. A schema-first
+  // regeneration would emit DEFAULT rather than GENERATED and be wrong; this
+  // project deploys migrations, it does not regenerate them.
+  searchVector Unsupported("tsvector")? @default(dbgenerated("((setweight(to_tsvector('simple'::regconfig, COALESCE(title, ''::text)), 'A'::\"char\") || setweight(to_tsvector('simple'::regconfig, COALESCE(description, ''::text)), 'B'::\"char\")) || setweight(to_tsvector('simple'::regconfig, COALESCE(\"occurredAt\", ''::text)), 'C'::\"char\"))"))
+
+  // Composite rather than [campaignId] alone: it serves the campaignId-only
+  // lookups just as well, and covers the timeline read's ORDER BY.
+  @@index([campaignId, sortOrder])
+  @@index([sessionId])
+  @@index([searchVector(ops: raw("tsvector_ops"))], type: Gin)
+}
+
+model EventParticipant {
+  id       String @id @default(uuid())
+  eventId  String
+  entityId String
+
+  event  Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  entity Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  role String?
+
+  createdAt DateTime @default(now())
+
+  @@unique([eventId, entityId])
+  @@index([eventId])
+  @@index([entityId])
+}
+
+model Tag {
+  id         String @id @default(uuid())
+  campaignId String
+  name       String
+
+  campaign Campaign    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  entities EntityTag[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([campaignId, name])
+  @@index([campaignId])
+}
+
+model EntityTag {
+  id       String @id @default(uuid())
+  entityId String
+  tagId    String
+
+  entity Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([entityId, tagId])
+  @@index([entityId])
+  @@index([tagId])
+}
+
+model Relationship {
+  id             String @id @default(uuid())
+  campaignId     String
+  sourceEntityId String
+  targetEntityId String
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  source   Entity   @relation("RelationshipSource", fields: [sourceEntityId], references: [id], onDelete: Cascade)
+  target   Entity   @relation("RelationshipTarget", fields: [targetEntityId], references: [id], onDelete: Cascade)
+
+  type        String
+  description String?
+
+  visibility        RelationshipVisibility @default(PUBLIC)
+  concealedEndpoint RelationshipEndpoint?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  recipients RelationshipRecipient[]
+
+  // Actual uniqueness is a partial index excluding soft-deleted rows
+  // (see migration 20260715120000_partial_unique_soft_delete) — Prisma's
+  // declarative @@unique can't express a WHERE deletedAt IS NULL clause.
+  @@index([campaignId, sourceEntityId, targetEntityId, type])
+  @@index([campaignId])
+  @@index([sourceEntityId])
+  @@index([targetEntityId])
+}
+
+model User {
+  id                   String    @id @default(uuid())
+  // AES-256-GCM ciphertext (see packages/database/src/crypto/emailCrypto.ts),
+  // not the plaintext address — decrypt before comparing or displaying it.
+  // Uniqueness lives on emailHash instead: GCM's random-per-call IV means
+  // encrypting the same address twice never produces the same ciphertext,
+  // so a UNIQUE constraint here couldn't do its job.
+  email                String
+  // Deterministic HMAC-SHA256 of the normalized address — the actual login
+  // and uniqueness key. See findByEmail/existsByEmail, which query this
+  // column, never `email` directly.
+  emailHash            String    @unique
+  password             String
+  // A shareable, non-email identifier: adding someone to a campaign only
+  // needs this, not their address (see CampaignInvite). Randomly generated,
+  // fixed-width digit string — never reassigned, so a deleted account's
+  // number stays reserved rather than freed for reuse (see User.markDeleted
+  // and PrismaUserRepository.findByCampaignOsNumber).
+  campaignOsNumber     String    @unique
+  role                 UserRole  @default(USER)
+  // How this user is shown to everyone else. NOT NULL and non-unique: it's
+  // a label, not an identifier, and a nullable one would mean falling back
+  // to the email in the UI — the exposure it exists to avoid.
+  displayName          String
+  avatarUrl            String?
+  bannedAt             DateTime?
+  // Durable brute-force counters. The in-process rate limiter (rateLimit.ts)
+  // absorbs bursts but resets on restart; these survive a deploy.
+  failedLoginAttempts  Int       @default(0)
+  lockedUntil          DateTime?
+  // Re-authentication's own lockout (a signed-in user re-entering their
+  // password to change it, delete the account, mint a token...). Separate
+  // from login's so an anonymous attacker holding the login lock cannot
+  // also block the owner's recovery steps. See User.claimReauthAttempt.
+  failedReauthAttempts Int       @default(0)
+  reauthLockedUntil    DateTime?
+  lastLoginAt          DateTime?
+  // Soft delete: every back-reference below is onDelete: Cascade, so a hard
+  // delete would take the user's notes, rolls and session attendance with
+  // it. On deletion the row is also anonymized (see User.markDeleted), which
+  // releases the real address for re-registration and removes the PII while
+  // keeping every foreign key intact.
+  deletedAt            DateTime?
+  // Every JWT issued before this instant is treated as if it were never
+  // presented. Compared against a token's `iat` claim in context.ts, so any
+  // credential change invalidates live sessions immediately without a
+  // session table — same idiom as bannedAt. Bumped by a password reset, an
+  // authenticated password change, an email change, and account deletion:
+  // hence the name is about sessions, not just passwords.
+  sessionsValidFrom    DateTime  @default(now())
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  campaignMemberships         CampaignMember[]
+  notes                       Note[]
+  sessionAttendances          SessionAttendee[]
+  noteRecipiencies            NoteRecipient[]
+  relationshipRecipiencies    RelationshipRecipient[]
+  workspaceStates             WorkspaceState[]
+  ownedEntities               Entity[]
+  diceRolls                   DiceRoll[]
+  chatMessages                ChatMessage[]
+  chatMessageRecipiencies     ChatMessageRecipient[]
+  chatReads                   ChatRead[]
+  campaignInvitesSent         CampaignInvite[]         @relation("CampaignInviteInviter")
+  campaignInvitesReceived     CampaignInvite[]         @relation("CampaignInviteTarget")
+  adminInvitesSent            AdminInvite[]
+  passwordResetTokens         PasswordResetToken[]
+  emailChangeRequests         EmailChangeRequest[]
+  adminAuditEntries           AdminAuditLog[]
+  apiTokens                   ApiToken[]
+  oauthAuthorizationCodes     OAuthAuthorizationCode[]
+  sheetChangeRequestsMade     SheetChangeRequest[]     @relation("SheetChangeRequestRequester")
+  sheetChangeRequestsReviewed SheetChangeRequest[]     @relation("SheetChangeRequestReviewer")
+}
+
+model Note {
+  id           String  @id @default(uuid())
+  campaignId   String
+  authorId     String
+  parentNoteId String?
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  author   User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent   Note?    @relation("NoteParent", fields: [parentNoteId], references: [id], onDelete: Cascade)
+
+  title   String
+  content String @db.Text
+
+  visibility NoteVisibility @default(SHARED)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  attachments Attachment[]
+  children    Note[]          @relation("NoteParent")
+  recipients  NoteRecipient[]
+
+  linksOut NoteLink[] @relation("NoteLinkSource")
+  linksIn  NoteLink[] @relation("NoteLinkTargetNote")
+
+  // Full-text search (KAN-280). In the database this is a
+  // GENERATED ALWAYS AS (...) STORED column that Postgres maintains and
+  // nothing writes; `Unsupported` keeps it out of the generated client, and
+  // the search module reads it through raw SQL.
+  //
+  // `@default(dbgenerated(...))` is the closest Prisma can come to saying
+  // "generated column", and it is here only so `prisma migrate diff` reports
+  // no drift against a real database. It is not the definition — migration
+  // 20260815000000_add_search_vectors is, and that is also where the choice
+  // of columns, weights and text-search config is explained. A schema-first
+  // regeneration would emit DEFAULT rather than GENERATED and be wrong; this
+  // project deploys migrations, it does not regenerate them.
+  searchVector Unsupported("tsvector")? @default(dbgenerated("(setweight(to_tsvector('simple'::regconfig, COALESCE(title, ''::text)), 'A'::\"char\") || setweight(to_tsvector('simple'::regconfig, COALESCE(content, ''::text)), 'B'::\"char\"))"))
+
+  @@index([campaignId])
+  @@index([parentNoteId])
+}
+
+model NoteRecipient {
+  id     String @id @default(uuid())
+  noteId String
+  userId String
+
+  note Note @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([noteId, userId])
+  @@index([noteId])
+  @@index([userId])
+}
+
+model NoteLink {
+  id     String @id @default(uuid())
+  noteId String
+
+  note Note @relation("NoteLinkSource", fields: [noteId], references: [id], onDelete: Cascade)
+
+  targetEntityId String?
+  targetEntity   Entity? @relation("NoteLinkTargetEntity", fields: [targetEntityId], references: [id], onDelete: Cascade)
+
+  targetNoteId String?
+  targetNote   Note?   @relation("NoteLinkTargetNote", fields: [targetNoteId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([noteId])
+  @@index([targetEntityId])
+  @@index([targetNoteId])
+}
+
+model RelationshipRecipient {
+  id             String @id @default(uuid())
+  relationshipId String
+  userId         String
+
+  relationship Relationship @relation(fields: [relationshipId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([relationshipId, userId])
+  @@index([relationshipId])
+  @@index([userId])
+}
+
+model Attachment {
+  id     String @id @default(uuid())
+  noteId String
+
+  note Note @relation(fields: [noteId], references: [id], onDelete: Cascade)
+
+  url       String
+  fileName  String
+  mimeType  String
+  sizeBytes Int
+
+  createdAt DateTime @default(now())
+
+  @@index([noteId])
+}
+
+model CampaignMember {
+  id         String       @id @default(uuid())
+  campaignId String
+  userId     String
+  role       CampaignRole
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([campaignId, userId])
+  // A campaign may have at most one OWNER, enforced by a partial unique
+  // index (see migration 20260716120000_campaign_member_single_owner) —
+  // Prisma's declarative @@unique can't express a WHERE role = 'OWNER'
+  // clause.
+  @@index([campaignId])
+  @@index([userId])
+}
+
+// An outstanding invitation to join a campaign, sent by email — replaces
+// the old instant-add flow. EXPIRED is deliberately not a stored status;
+// it's derived at read time (expiresAt < now() on a PENDING row) so no
+// background job is needed. tokenHash stores only the SHA-256 hash of the
+// invite token, same reasoning as a password-reset token — a DB leak
+// shouldn't hand out live invite links.
+model CampaignInvite {
+  id              String               @id @default(uuid())
+  campaignId      String
+  // Who this invite targets — always an existing account, identified by
+  // CampaignOS number at creation time (see CampaignInviteService). Unlike
+  // AdminInvite, this can no longer target someone who hasn't signed up
+  // yet: that's an accepted, deliberate narrowing (see migration
+  // 20260808030000_campaign_invite_by_user, which replaced the old
+  // email-addressed design).
+  invitedUserId   String
+  role            CampaignRole
+  tokenHash       String               @unique
+  status          CampaignInviteStatus @default(PENDING)
+  invitedByUserId String
+  expiresAt       DateTime
+  acceptedAt      DateTime?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  campaign    Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  invitedUser User     @relation("CampaignInviteTarget", fields: [invitedUserId], references: [id], onDelete: Cascade)
+  invitedBy   User     @relation("CampaignInviteInviter", fields: [invitedByUserId], references: [id], onDelete: Cascade)
+
+  // Only one live PENDING invite per campaign+invitedUser, enforced by a
+  // partial unique index (see migration add_campaign_invite_pending_unique,
+  // superseded by 20260808030000_campaign_invite_by_user) — Prisma's
+  // declarative @@unique can't express a WHERE status = 'PENDING' clause.
+  // Backs the resend semantics in CampaignInviteService.
+  @@index([campaignId])
+  @@index([invitedUserId])
+}
+
+// A player-owner's proposed character-sheet change awaiting a writer
+// role's review — only created while the campaign's requireSheetApproval
+// is on. Stores the full proposed extensionValues blob (sheets save the
+// whole field map, so there is no per-field diff to store); applying it
+// on approval goes through EntityService.updateEntity, which re-validates
+// against the entity's current schema.
+model SheetChangeRequest {
+  id                      String                   @id @default(uuid())
+  campaignId              String
+  entityId                String
+  requesterUserId         String
+  proposedExtensionValues Json
+  status                  SheetChangeRequestStatus @default(PENDING)
+  reviewerUserId          String?
+  reviewedAt              DateTime?
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+
+  campaign  Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  entity    Entity   @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  // Cascade, unlike Entity.owner's SetNull: a departed player's PC stays
+  // meaningful, but their unreviewed proposal doesn't.
+  requester User     @relation("SheetChangeRequestRequester", fields: [requesterUserId], references: [id], onDelete: Cascade)
+  reviewer  User?    @relation("SheetChangeRequestReviewer", fields: [reviewerUserId], references: [id], onDelete: SetNull)
+
+  // Only one live PENDING request per entity, enforced by a partial unique
+  // index (see migration add_sheet_change_request) — Prisma's declarative
+  // @@unique can't express a WHERE status = 'PENDING' clause. Backs the
+  // supersede-in-place semantics in SheetChangeRequestService.
+  @@index([campaignId, status])
+  @@index([entityId])
+  // Account deletion closes a user's pending requests across every campaign
+  // (closePendingSheetChangeRequests by requesterUserId, no campaign filter).
+  @@index([requesterUserId, status])
+}
+
+// An outstanding invitation to register a new account, sent by email by a
+// SysAdmin — registration is invite-only, mirroring CampaignInvite minus
+// campaignId/role. Always creates a plain USER; promoting to SysAdmin is a
+// separate mutation done afterward. tokenHash stores only the SHA-256 hash
+// of the invite token, same reasoning as CampaignInvite.
+model AdminInvite {
+  id              String            @id @default(uuid())
+  // AES-256-GCM ciphertext, same as User.email — decrypt before use.
+  email           String
+  // Deterministic HMAC-SHA256 of the normalized address — what
+  // findPendingByEmail and the partial unique index below actually key on,
+  // since the ciphertext can't back either.
+  emailHash       String
+  tokenHash       String            @unique
+  status          AdminInviteStatus @default(PENDING)
+  invitedByUserId String
+  expiresAt       DateTime
+  acceptedAt      DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  invitedBy User @relation(fields: [invitedByUserId], references: [id], onDelete: Cascade)
+
+  // Only one live PENDING invite per email, enforced by a partial unique
+  // index on emailHash (see migration 20260726030000_admin_invite_pending_unique
+  // and 20260808010000_encrypt_email_at_rest) — Prisma's declarative
+  // @@unique can't express a WHERE status = 'PENDING' clause.
+  @@index([emailHash])
+}
+
+// A one-time link letting a user set a new password without knowing the
+// old one. No PENDING/ACCEPTED/REVOKED status like the invite models above
+// — a reset token has nothing to accept or revoke, just expiresAt/usedAt.
+// tokenHash stores only the SHA-256 hash of the token, same reasoning as
+// AdminInvite/CampaignInvite.
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Only one live (unused) token per user, enforced by a partial unique
+  // index (see migration 20260726190200_password_reset_token_active_unique)
+  // — Prisma's declarative @@unique can't express a WHERE usedAt IS NULL
+  // clause. Backs the reissue-on-repeat-request semantics in
+  // PasswordResetService.
+  @@index([userId])
+}
+
+// A long-lived credential a user mints for a non-browser client (an MCP
+// server, a script). Same hash-at-rest idiom as the three token models above
+// — only the SHA-256 hash is stored, the plaintext is shown once.
+//
+// Unlike those, this one is not single-use and not tied to an inbox: it is
+// revoked explicitly (revokedAt) rather than consumed, and it deliberately
+// survives a password change. User.sessionsValidFrom kills JWT sessions; a
+// token the owner pasted into a desktop app shouldn't die with them.
+model ApiToken {
+  id          String        @id @default(uuid())
+  userId      String
+  name        String
+  tokenHash   String        @unique
+  scope       ApiTokenScope @default(READ_ONLY)
+  // Empty = unrestricted, i.e. every campaign the owner belongs to. A scalar
+  // list rather than a join table because this is a capability restriction on
+  // a credential, not a relationship anything queries campaigns by.
+  campaignIds String[]
+  // Null = never expires on its own.
+  expiresAt   DateTime?
+  lastUsedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  // Set when this token was issued through the OAuth flow rather than minted
+  // by its owner in account settings. Null for a personal access token.
+  //
+  // Reusing one table for both is the point: revocation stays a single
+  // concept, the account page lists a user's credentials in one place
+  // whatever produced them, and the two scope choke points
+  // (the read-only yoga plugin, requireCampaignMember) need no second case.
+  clientId String?
+
+  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client OAuthClient? @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([clientId])
+}
+
+// A client that registered itself through RFC 7591 dynamic client
+// registration, so a browser-based AI client can connect without a human
+// creating credentials for it first.
+//
+// Public clients only: no secret column, because a client that runs in a
+// browser or on a user's machine cannot keep one, and storing a secret we
+// know is already disclosed would only make the token endpoint look
+// authenticated. PKCE is what actually binds a code to its requester.
+model OAuthClient {
+  id           String   @id @default(uuid())
+  clientName   String
+  // Matched exactly at redemption — no prefix, no wildcard. Every loosening
+  // of that check is an open redirect.
+  redirectUris String[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  authorizationCodes OAuthAuthorizationCode[]
+  accessTokens       ApiToken[]
+}
+
+// A single-use authorization code, alive for sixty seconds. Only the hash is
+// stored, the same idiom as ApiToken/AdminInvite/PasswordResetToken.
+model OAuthAuthorizationCode {
+  id            String        @id @default(uuid())
+  clientId      String
+  userId        String
+  codeHash      String        @unique
+  // Pinned at issue and re-checked at redemption: a code issued against one
+  // registered URI must not be redeemable while claiming another.
+  redirectUri   String
+  // S256 only. The plain method is refused in the domain.
+  codeChallenge String
+  scope         ApiTokenScope @default(READ_ONLY)
+  campaignIds   String[]
+  // The resource the resulting token is bound to (RFC 8707). Checked at
+  // /mcp so a token minted for another resource is not replayable here.
+  resource      String
+  expiresAt     DateTime
+  consumedAt    DateTime?
+  // The ApiToken this code was redeemed for, written in the same transaction
+  // as the consume. A second redemption of a spent code is the signature of
+  // a stolen one being replayed, and RFC 6749 §4.1.2 asks that the token it
+  // originally minted be revoked — which needs to know which token that was.
+  // A plain column, not a relation: the token may be deleted (its owner's
+  // account is) while the spent code lingers until its expiry sweep.
+  issuedTokenId String?
+  createdAt     DateTime      @default(now())
+
+  client OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// Optional server-persisted upgrade path for what KAN-100/101 keep in
+// localStorage (recently-opened entities, saved window layout) — see
+// KAN-103. One row per (user, campaign): the client always overwrites the
+// whole thing, there's no history/audit need, so no soft-delete here.
+model WorkspaceState {
+  id         String @id @default(uuid())
+  userId     String
+  campaignId String
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  layout          Json
+  recentEntityIds Json
+  // Personal theme override for this campaign: { presetKey?, hideCampaignBackground? }.
+  // Null means "use the campaign's default theme" (see CampaignTheme).
+  theme           Json?
+  // Named layout snapshots: { [name]: LayoutMap }. Null on a row saved before
+  // presets synced, which reads the same as "none saved yet". Sent whole
+  // rather than patched like `layout` — presets are small and change rarely,
+  // so the diff machinery buys nothing here.
+  presets         Json?
+  // Per-user UI preferences for this campaign, namespaced by surface:
+  // { explorer: { viewMode, sort, nodeId } }. Replaced whole like `theme` and
+  // `presets` rather than patched — it is a handful of scalars, and a patch
+  // would cost more machinery than the bytes it saves. Null on a row saved
+  // before this column existed, which reads the same as "nothing chosen yet".
+  preferences     Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, campaignId])
+  @@index([campaignId])
+}
+
+// A single point on one of a campaign's maps (KAN-51), rendered as a
+// Leaflet marker on top of KAN-50's base map canvas.
+model Marker {
+  id         String  @id @default(uuid())
+  campaignId String
+  mapId      String
+  entityId   String?
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  // Cascade: a marker's lat/lng only make sense against the specific map it
+  // was placed on, so deleting that map takes its markers with it.
+  map      Map      @relation(fields: [mapId], references: [id], onDelete: Cascade)
+  // SetNull, unlike the Cascade on campaign/map: deleting the entity a
+  // marker points at must clear the link, not erase the annotation. Someone
+  // tidying up world data shouldn't silently remove pins from the map.
+  entity   Entity?  @relation(fields: [entityId], references: [id], onDelete: SetNull)
+
+  name        String
+  lat         Float
+  lng         Float
+  description String?
+  visibility  MapVisibility @default(PUBLIC)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([campaignId])
+  @@index([mapId])
+  @@index([entityId])
+}
+
+// A shaped area on one of a campaign's maps (KAN-51) — territories, regions,
+// and districts are all this one model, distinguished only by the
+// free-string `type` column, matching the Entity.type pattern rather than
+// separate Region/District tables. `geometry` is a GeoJSON object (validated
+// at the domain layer, not here).
+model Territory {
+  id         String  @id @default(uuid())
+  campaignId String
+  mapId      String
+  entityId   String?
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  // Cascade for the same reason as Marker.map.
+  map      Map      @relation(fields: [mapId], references: [id], onDelete: Cascade)
+  // SetNull for the same reason as Marker.entity.
+  entity   Entity?  @relation(fields: [entityId], references: [id], onDelete: SetNull)
+
+  name        String
+  type        String
+  geometry    Json
+  description String?
+  visibility  MapVisibility @default(PUBLIC)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([campaignId])
+  @@index([mapId])
+  @@index([entityId])
+}
+
+// One of a campaign's maps (KAN-51/52/multi-map). A campaign can have any
+// number of these. The six image* fields are all null together (renders the
+// default geographic Leaflet tile layer) or all set (renders a Leaflet
+// CRS.Simple ImageOverlay instead) — imageWidth/imageHeight are the source
+// image's pixel dimensions, used to derive the overlay bounds without
+// apps/web needing to load the image first to measure it.
+model Map {
+  id         String @id @default(uuid())
+  campaignId String
+  name       String
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  imageUrl       String?
+  imageFileName  String?
+  imageMimeType  String?
+  imageSizeBytes Int?
+  imageWidth     Int?
+  imageHeight    Int?
+
+  visibility MapVisibility @default(PUBLIC)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  markers     Marker[]
+  territories Territory[]
+
+  @@index([campaignId])
+}
+
+// A campaign's appearance settings — a curated color preset (validated
+// against a known-key list in application code, not a Prisma enum, so new
+// presets can ship without a migration) plus an optional custom desktop
+// background image. One per campaign; individual members may override the
+// preset for themselves via WorkspaceState.layout.theme instead of a DB row.
+model CampaignTheme {
+  id         String @id @default(uuid())
+  campaignId String @unique
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  presetKey     String @default("default")
+  timerSoundKey String @default("default")
+
+  backgroundImageUrl       String?
+  backgroundImageFileName  String?
+  backgroundImageMimeType  String?
+  backgroundImageSizeBytes Int?
+  backgroundImageWidth     Int?
+  backgroundImageHeight    Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// A pending email change, confirmed by a token mailed to the *new* address.
+// Same token/hash/single-use shape as PasswordResetToken.
+model EmailChangeRequest {
+  id        String @id @default(uuid())
+  userId    String
+  // Captured at request time so confirming applies the change actually
+  // asked for, not whatever the user has typed since. AES-256-GCM
+  // ciphertext, same as User.email — decrypt before use. No hash column
+  // alongside it: unlike User, nothing ever looks a row up by this value —
+  // useAndChangeEmail decrypts it and computes User.emailHash fresh at
+  // confirmation time, so a precomputed hash here would have no reader.
+  newEmail  String
+  // Only the SHA-256 hash is stored; the raw token exists solely in the
+  // emailed link.
+  tokenHash String @unique
+
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // At most one *live* request per user is enforced by a partial unique
+  // index (see migration 20260801250000_add_email_change_request) — Prisma's
+  // declarative @@unique can't express WHERE usedAt IS NULL.
+  @@index([userId])
+}
+
+// Append-only record of privileged actions. Never updated, never deleted —
+// the repository interface exposes no methods for either.
+model AdminAuditLog {
+  id String @id @default(uuid())
+
+  // Nullable, and SetNull rather than Cascade on delete: removing the actor
+  // must not erase what they did, which is the whole point of the table.
+  // Also null for bootstrap/system-initiated actions with no human actor.
+  actorUserId String?
+  actor       User?   @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  action String
+
+  targetUserId String?
+  // For non-user targets (an invite, say) — kept generic so a new audited
+  // action doesn't need a schema change.
+  targetType   String?
+  targetId     String?
+
+  metadata Json?
+  ip       String?
+
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actorUserId])
+}
+
+// One slot of a plugin's shared per-campaign state, addressed by
+// (campaignId, pluginId, key) — the persistence behind
+// @campaignos/plugin-sdk's PluginStateStore and the generic
+// pluginState/mutatePluginState/pluginStateChanged GraphQL surface.
+//
+// Core-owned and system-agnostic on purpose: an RPG-system plugin declares a
+// state handler and serializes whatever it likes into `state`, so adding a
+// plugin needs no schema change and no migration here. A plugin that instead
+// needs a genuinely queryable table of its own can still ship one (see
+// scripts/syncPluginSchemas.ts) — this is for the common case, where the
+// state is only ever loaded and saved whole.
+//
+// `state` is String rather than Json so the exact bytes a plugin serialized
+// round-trip unchanged; nothing in core ever parses it.
+model PluginState {
+  id         String @id @default(uuid())
+  campaignId String
+  pluginId   String
+  key        String
+  state      String
+
+  // Unlike a plugin-owned table (which deliberately avoids a @relation, since
+  // that would force a back-reference onto core Campaign), this model IS core,
+  // so it can carry a real cascade — which is what removes the need for a
+  // plugin's seed to hand-purge its own rows.
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([campaignId, pluginId, key])
+  @@index([campaignId])
+}
+
+// A generic campaign tracker: a named thing with N steps that fills up — a
+// doom clock, an investigation's progress, an artifact's remaining charges.
+// System-agnostic core state, not plugin state: any RPG system's table wants
+// clocks, and nothing here knows what the counter represents.
+//
+// Storyteller-side only. There is no visibility column because there is no
+// player-facing read path at all — every query and mutation in the counters
+// module is gated on EDIT_ENTITY (Owner/Storyteller/Co-Storyteller).
+model Counter {
+  id          String  @id @default(uuid())
+  campaignId  String
+  name        String
+  description String? @db.Text
+
+  // How many steps are ticked off, always within [0, steps.length]. The
+  // domain aggregate owns that invariant; the column is a plain Int since
+  // the bound depends on a row count in the child table.
+  filled Int @default(0)
+
+  // Whether the table watches this clock fill, or only the Storyteller does.
+  // Defaults false, and every row written before this column existed is
+  // backfilled to false: counters have been Storyteller-only for their whole
+  // life, so defaulting the other way would publish every campaign's secrets
+  // on deploy. Note the deliberate disagreement with CampaignTimer, which
+  // defaults visibleToPlayers to true — a timer is furniture the table is
+  // meant to see, a counter starts as prep.
+  //
+  // Revealing a counter reveals its name and fill level only; the per-step
+  // consequences in CounterStep.description below stay Storyteller-side and
+  // are redacted per viewer at the read boundary.
+  visibleToPlayers Boolean @default(false)
+
+  campaign Campaign      @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  steps    CounterStep[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([campaignId])
+}
+
+// One segment of a Counter, carrying the optional consequence the Storyteller
+// wrote for reaching it ("step 5 — the gate cracks open"). A value object of
+// the Counter aggregate: always loaded with its counter and replaced wholesale
+// on save, never addressed on its own. `index` is 1-based and contiguous.
+model CounterStep {
+  id          String  @id @default(uuid())
+  counterId   String
+  index       Int
+  description String? @db.Text
+
+  counter Counter @relation(fields: [counterId], references: [id], onDelete: Cascade)
+
+  @@unique([counterId, index])
+  @@index([counterId])
+}
+
+// A clock measuring real time at the table: a stopwatch, a countdown, or a
+// combat round clock. System-agnostic core state, not plugin state — any RPG
+// system's table wants to time a scene, and nothing here knows what is being
+// timed.
+//
+// This table stores WHEN a run started, never how far along it is: the API
+// has no ticking job, and a running timer writes nothing between transitions.
+// Every reader derives the live value as
+// `elapsedSeconds + (state = 'RUNNING' ? now - startedAt : 0)`, against a
+// `serverNow` the API returns alongside, so clients with skewed device clocks
+// still agree. See @campaignos/domain's CampaignTimer for the invariants.
+//
+// Unlike Counter, this one IS player-facing — hence visibleToPlayers, which
+// the API filters reads and subscription delivery on per viewer role.
+model CampaignTimer {
+  id         String @id @default(uuid())
+  campaignId String
+  label      String
+
+  // "STOPWATCH" | "COUNTDOWN" | "ROUND", and
+  // "IDLE" | "RUNNING" | "PAUSED". Plain columns validated in the domain
+  // rather than Prisma enums, same call as Campaign.combatMode/kind — a
+  // fourth mode then ships without a migration.
+  mode  String @default("STOPWATCH")
+  state String @default("IDLE")
+
+  // Required for COUNTDOWN/ROUND, always null for STOPWATCH.
+  durationSeconds Int?
+
+  // Banked from previous runs only — NOT the live reading. Fractional
+  // (millisecond resolution) rather than whole seconds: banking a rounded
+  // value on every pause drifted up to half a second per cycle, and a
+  // stopwatch toggled within half a second never advanced at all.
+  elapsedSeconds Float @default(0)
+
+  // Non-null if and only if state = 'RUNNING'. The domain rejects either
+  // half of that being violated on rehydrate.
+  startedAt DateTime?
+
+  // ROUND mode only; 1-based. Left at 1 by the other two modes.
+  roundNumber Int @default(1)
+
+  visibleToPlayers Boolean @default(true)
+
+  // ROUND mode only: whether reaching zero moves the combat turn on, or only
+  // changes what the clock says. False by default (and forced back to false
+  // whenever the timer leaves ROUND mode) — an auto-advancing clock is a
+  // strong opinion about how a table plays. Nothing server-side reads this:
+  // expiry is derived, never stored, so there is no moment here at which a
+  // timer runs out. It is a flag one client acts on.
+  autoAdvanceTurn Boolean @default(false)
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // At most one ROUND timer per campaign, enforced by a partial unique index
+  // (see migration add_campaign_timers) — Prisma's @@unique can't express the
+  // WHERE clause. That single-row guarantee is what lets the Combat window
+  // find "the" turn clock without a pointer column on Campaign.
+  @@index([campaignId])
+}
+
+// One uploaded audio file in a campaign's sound library.
+//
+// Only the path is stored, never the bytes — the file itself lives under
+// UPLOADS_DIR/<campaignId>/ and is served by uploadsStaticHandler behind a
+// membership check, exactly like entity portraits and note attachments.
+//
+// The library is deliberately separate from the mix that plays it: nothing
+// here records playback state, so one track can back several channels and
+// outlives any of them.
+model AudioTrack {
+  id         String @id @default(uuid())
+  campaignId String
+
+  // Display label, renameable. fileName keeps whatever the uploader's file
+  // was actually called, so a rename never loses the original.
+  name     String
+  url      String
+  fileName String
+
+  mimeType  String
+  sizeBytes Int
+
+  // Fractional seconds; read from the client's HTMLAudioElement at upload
+  // time rather than decoded server-side, and bounded by the domain because
+  // that makes it a claim rather than a measurement. Not rounded: a loop
+  // wrapped by a rounded period drifts against the element's real one.
+  durationSeconds Float
+
+  campaign Campaign            @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  channels SoundscapeChannel[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([campaignId])
+}
+
+// One layer of a campaign's live soundscape.
+//
+// Persisted, unlike the ephemeral mediaSync state it replaces, because a
+// player who reloads mid-scene has to be able to reconstruct what the table
+// is hearing rather than dropping into silence.
+//
+// Nothing here ticks. `offsetSeconds` is what accumulated across previous
+// runs and `startedAt` is non-null if and only if state = 'PLAYING'; the live
+// playhead is derived from the two (see packages/domain's SoundscapeChannel,
+// which rejects either half of that being violated on rehydrate). A playing
+// channel therefore costs no writes and no traffic at all.
+model SoundscapeChannel {
+  id         String @id @default(uuid())
+  campaignId String
+
+  // 'UPLOAD' or 'YOUTUBE'. Plain strings validated in the domain rather than
+  // a Prisma enum, same call as CampaignTimer's mode/state — a third source
+  // then ships without a migration.
+  source String
+
+  // Exactly one of these is set, matching `source`; the domain enforces that.
+  // A deleted track takes its channels with it: the channel would otherwise
+  // point at a file that no longer exists.
+  trackId String?
+  videoId String?
+
+  // Denormalized display name, so the mix renders without joining the library
+  // and a YouTube channel (which has no library row at all) can be labelled
+  // the same way.
+  label String
+
+  // Where the audio actually lives, copied from the track at add time. Not
+  // derivable from campaignId + trackId: LocalAudioStore names the stored
+  // file with a random uuid, so without this every client would have to load
+  // the whole library just to resolve a src. Null for a YouTube channel.
+  trackUrl String?
+
+  // The Storyteller's balance between layers, 0..1. Each listener's own
+  // master and per-channel trim are local and never stored here.
+  mixVolume Float   @default(1)
+  loop      Boolean @default(false)
+
+  // 'PLAYING' or 'PAUSED'. No STOPPED: removing the channel is what stop
+  // means, and a third state would only let two clients disagree.
+  state String @default("PAUSED")
+
+  // Banked position from previous runs only — NOT the live playhead.
+  // Fractional, because a seek lands wherever the DM dropped it.
+  offsetSeconds Float @default(0)
+
+  // Non-null if and only if state = 'PLAYING'.
+  startedAt DateTime?
+
+  // Null for YouTube, whose length the server never learns; the player owns
+  // what happens at the end there. Fractional, copied from the track.
+  durationSeconds Float?
+
+  campaign Campaign    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  track    AudioTrack? @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([campaignId])
+  @@index([trackId])
+}

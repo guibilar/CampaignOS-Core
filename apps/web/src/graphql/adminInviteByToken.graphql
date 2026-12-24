@@ -1,0 +1,5 @@
+query AdminInviteByToken($token: String!) {
+  adminInviteByToken(token: $token) {
+    email
+  }
+}

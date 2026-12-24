@@ -1,0 +1,36 @@
+query CampaignChatMessages($campaignId: ID!, $before: String, $limit: Int) {
+  campaignChatMessages(
+    campaignId: $campaignId
+    before: $before
+    limit: $limit
+  ) {
+    hasMore
+    nextCursor
+    syncedAt
+    messages {
+      id
+      authorUserId
+      author {
+        userId
+        user {
+          id
+          displayName
+        }
+      }
+      body
+      visibility
+      inCharacter
+      recipients {
+        userId
+        user {
+          id
+          displayName
+        }
+      }
+      createdAt
+      editedAt
+      deletedAt
+      cursor
+    }
+  }
+}

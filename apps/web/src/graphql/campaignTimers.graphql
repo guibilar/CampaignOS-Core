@@ -1,0 +1,16 @@
+query CampaignTimers($campaignId: ID!) {
+  campaignTimers(campaignId: $campaignId) {
+    id
+    campaignId
+    label
+    mode
+    state
+    durationSeconds
+    elapsedSeconds
+    startedAt
+    roundNumber
+    visibleToPlayers
+    autoAdvanceTurn
+    serverNow
+  }
+}

@@ -1,0 +1,82 @@
+.quickActions {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+}
+
+.quickActions[data-density="comfortable"] {
+  margin-bottom: var(--space-3);
+}
+
+.quickAction {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1-5);
+  padding: var(--space-2-5) var(--space-2);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-md);
+  background: var(--accent-bg);
+  color: var(--text-h);
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    transform var(--dur-1) var(--ease);
+}
+
+.quickActions[data-density="comfortable"] .quickAction {
+  padding: var(--space-3) var(--space-2);
+}
+
+.quickAction svg {
+  color: var(--accent);
+}
+
+.quickAction:hover {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  transform: translateY(-1px);
+}
+
+.quickAction:hover svg {
+  color: inherit;
+}
+
+.quickAction:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* See Taskbar.module.css's identical block: suppress mouse-only hover
+   affordances on touch instead of leaving them visually stuck after a tap
+   (KAN-185). */
+@media (hover: none) {
+  .quickAction:hover {
+    background: var(--accent-bg);
+    color: var(--text-h);
+    transform: none;
+  }
+
+  .quickAction:hover svg {
+    color: var(--accent);
+  }
+}
+
+/* Landscape phone, comfortable only (the mobile home screen): padding
+   tightens but the height floor stays — see MobileHome.module.css's note on
+   why 44px is the cheapest line on that screen. */
+@media (max-height: 480px) {
+  .quickActions[data-density="comfortable"] {
+    margin-bottom: var(--space-2);
+  }
+
+  .quickActions[data-density="comfortable"] .quickAction {
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: var(--space-2);
+  }
+}
