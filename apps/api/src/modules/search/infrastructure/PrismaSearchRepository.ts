@@ -1,4 +1,5 @@
 import {
+  createWikiLinkPattern,
   parseSearchSnippet,
   RateLimitError,
   SNIPPET_MATCH_END,
@@ -86,6 +87,18 @@ interface RankedRow {
  * `ts_headline` does for any non-matching input anyway.
  */
 export const HEADLINE_SOURCE_CHARS = 20_000;
+
+/**
+ * The shared `[[wiki link]]` syntax, as the source text Postgres compiles.
+ *
+ * A note is stored with its links written out — `[[The Snuffer|entity:<id>]]`
+ * — while every reader sees only the label. An excerpt of the stored text
+ * therefore showed an id nobody typed, and spent its few words on it. The
+ * links are reduced to their labels before `ts_headline` runs rather than in
+ * the finished excerpt, because the excerpt can start or stop in the middle
+ * of a link, where there is no longer a link to recognise.
+ */
+const WIKI_LINK_SQL_PATTERN = createWikiLinkPattern().source;
 
 /**
  * Upper bound on one ranking query, applied per statement with `SET LOCAL`
@@ -186,7 +199,9 @@ export class PrismaSearchRepository implements SearchRepository {
       Prisma.sql`
         SELECT n."id", ts_rank_cd(n."searchVector", q.query) AS rank,
                ts_headline(${TEXT_SEARCH_CONFIG}::regconfig,
-                           left(n."content", ${HEADLINE_SOURCE_CHARS}), q.query, ${HEADLINE_OPTIONS}) AS snippet
+                           regexp_replace(left(n."content", ${HEADLINE_SOURCE_CHARS}),
+                                          ${WIKI_LINK_SQL_PATTERN}, '\\1', 'g'),
+                           q.query, ${HEADLINE_OPTIONS}) AS snippet
         FROM "Note" n, ${this.tsQuery(query)} q
         WHERE n."campaignId" = ${campaignId}
           AND n."deletedAt" IS NULL

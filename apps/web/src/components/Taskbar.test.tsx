@@ -69,6 +69,15 @@ describe("Taskbar", () => {
     expect(onStartToggle).toHaveBeenCalledTimes(1);
   });
 
+  it("marks the start button with the logo and names it CampaignOS only", () => {
+    renderTaskbar();
+
+    const start = screen.getByRole("button", { name: "CampaignOS" });
+
+    expect(start.querySelector("svg")).toBeInTheDocument();
+    expect(start).toHaveTextContent(/^CampaignOS$/);
+  });
+
   it("shows the caller's role", () => {
     renderTaskbar({ role: "CO_STORYTELLER" });
 

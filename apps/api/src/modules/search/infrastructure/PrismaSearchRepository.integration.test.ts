@@ -493,6 +493,38 @@ describe("PrismaSearchRepository", () => {
       expect(found.candidates[0].snippet.every((s) => !s.matched)).toBe(true);
     });
 
+    it("shows a note's wiki links as their labels, never as stored ids", async () => {
+      const campaignId = await createCampaign();
+      const authorId = await createUser();
+      const id = randomUUID();
+      await prisma.note.create({
+        data: {
+          id: randomUUID(),
+          campaignId,
+          authorId,
+          title: "The truth",
+          content: `[[The ${TERM} Keeper|entity:${id}]] met [[Hessa]] near [[Old rumours | note: ${id}]] [once].`,
+          visibility: "SHARED",
+        },
+      });
+
+      const found = await repository.searchNotes(
+        campaignId,
+        query(TERM),
+        10,
+        0,
+        WRITER,
+      );
+
+      const snippet = found.candidates[0]!.snippet;
+      const text = searchSnippetText(snippet);
+      expect(text).toContain(`${TERM} Keeper met Hessa near Old rumours`);
+      // A lone bracket is prose, not a link, and stays.
+      expect(text).toContain("[once");
+      expect(text).not.toContain(id);
+      expect(snippet).toContainEqual({ text: TERM, matched: true });
+    });
+
     it("yields an empty snippet for a record whose excerpt column is empty", async () => {
       const campaignId = await createCampaign();
       await prisma.entity.create({
@@ -1056,6 +1088,31 @@ describe("PrismaSearchRepository cost bounds", () => {
     );
 
     expect(found.candidates).toHaveLength(1);
+    expect(searchSnippetText(found.candidates[0]!.snippet)).toContain(TERM);
+  });
+
+  it("excerpts a note full of unclosed wiki links within the timeout", async () => {
+    const campaignId = await createCampaign();
+    const authorId = await createUser();
+    await prisma.note.create({
+      data: {
+        id: randomUUID(),
+        campaignId,
+        authorId,
+        title: "Brackets",
+        content: `The ${TERM} archive. ${"[[a|entity:".repeat(9_000)}`,
+        visibility: "SHARED",
+      },
+    });
+
+    const found = await repository.searchNotes(
+      campaignId,
+      query(TERM),
+      10,
+      0,
+      WRITER,
+    );
+
     expect(searchSnippetText(found.candidates[0]!.snippet)).toContain(TERM);
   });
 

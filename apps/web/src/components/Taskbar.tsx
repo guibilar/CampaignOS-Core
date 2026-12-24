@@ -125,7 +125,15 @@ export function Taskbar({
         onClick={onStartToggle}
       >
         <span className={styles.sigil} aria-hidden="true">
-          S
+          {/* The mark from public/favicon.svg, inline so it takes the
+              theme's contrast colour instead of the brand blue. */}
+          <svg viewBox="0 0 48 48" width="16" height="16" fill="currentColor">
+            <path
+              fillRule="evenodd"
+              d="M24 3 42.19 13.5v21L24 45 5.81 34.5v-21ZM9.88 15.85v16.3L24 40.3l14.12-8.15v-16.3L24 7.7Z"
+            />
+            <circle cx="24" cy="24" r="8.4" />
+          </svg>
         </span>
         <span className={styles.startLabel}>CampaignOS</span>
       </button>
