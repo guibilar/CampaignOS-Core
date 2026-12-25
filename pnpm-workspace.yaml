@@ -22,3 +22,5 @@ overrides:
   glob@>=13.0.5 <14.0.6: ^14.0.6
   # graphql-config (codegen) and glob 13 ask for minimatch 10 (DoS).
   minimatch@>=7.0.0 <11.0.8: ^11.0.8
+  # prisma 7 pins mysql2 3.24.4 exactly (SQL injection, fixed in 3.24.7).
+  mysql2@<3.24.7: ^3.24.7
