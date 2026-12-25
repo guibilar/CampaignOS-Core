@@ -18,7 +18,7 @@
     "@campaignos/mcp-server": "workspace:*",
     "@campaignos/plugin-runtime": "workspace:*",
     "@campaignos/plugin-sdk": "workspace:*",
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "bcrypt-ts": "^9.0.3",
     "graphql": "^17.1.0",
     "graphql-ws": "^6.5.0",
