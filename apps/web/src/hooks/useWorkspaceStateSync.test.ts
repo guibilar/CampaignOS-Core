@@ -891,6 +891,7 @@ describe("useWorkspaceStateSync", () => {
       ).toBe(true);
       expect(result.current.notice).toContain("Too many saved layouts.");
       act(() => result.current.dismiss());
+      expect(result.current.notice).toBeNull();
 
       // The refused value is not resent on every later save.
       saveWorkspaceState.mockClear();
@@ -898,6 +899,41 @@ describe("useWorkspaceStateSync", () => {
         window.dispatchEvent(new Event("pagehide"));
       });
       expect(saveWorkspaceState).not.toHaveBeenCalled();
+    });
+
+    it("drops the notice with the campaign it was about", async () => {
+      vi.mocked(useQuery).mockImplementation((() => [
+        { data: { myWorkspaceState: null }, fetching: false, stale: false },
+        vi.fn(),
+      ]) as never);
+      vi.mocked(useMutation).mockImplementation((() => [
+        { fetching: false },
+        vi.fn(async ({ input }: { input: { presets?: unknown } }) =>
+          input.presets !== undefined
+            ? {
+                error: {
+                  graphQLErrors: [
+                    {
+                      message: "Too many saved layouts.",
+                      extensions: { code: "BAD_USER_INPUT" },
+                    },
+                  ],
+                },
+              }
+            : { data: {} },
+        ),
+      ]) as never);
+      const notice = renderHook(() => useWorkspaceSaveRejection());
+      const sync = renderHook(() =>
+        useWorkspaceStateSync("camp-1", makeTarget()),
+      );
+      await act(async () => {
+        vi.advanceTimersByTime(1500);
+      });
+      expect(notice.result.current.notice).toContain("Too many saved layouts.");
+
+      act(() => sync.unmount());
+      expect(notice.result.current.notice).toBeNull();
     });
 
     it("retries a save that failed in transit with backoff, without waiting for an edit", async () => {

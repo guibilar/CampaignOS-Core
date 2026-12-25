@@ -11,6 +11,7 @@ import type {
   PointerEvent as ReactPointerEvent,
   RefObject,
 } from "react";
+import { isSamePointer } from "../lib/samePointer";
 
 /**
  * Drag-to-reorder for a vertical list of rows.
@@ -232,6 +233,7 @@ export function useListReorder({
       // removing the moved row shifts everything after it left by one.
       const without = rows.filter((row) => row.id !== id);
       const startY = event.clientY;
+      const { pointerId } = event;
 
       let armed = false;
       let targetIndex = fromIndex;
@@ -308,6 +310,9 @@ export function useListReorder({
       }
 
       function handleMove(moveEvent: PointerEvent) {
+        if (!isSamePointer(moveEvent, pointerId)) {
+          return;
+        }
         lastClientY = moveEvent.clientY;
 
         if (!armed) {
@@ -352,7 +357,10 @@ export function useListReorder({
         teardownRef.current = null;
       }
 
-      function handleUp() {
+      function handleUp(upEvent: PointerEvent) {
+        if (!isSamePointer(upEvent, pointerId)) {
+          return;
+        }
         const committed = armed;
         const landedAt = targetIndex;
 
@@ -377,7 +385,10 @@ export function useListReorder({
 
       // A gesture the OS took away (a system menu, a call) is abandoned, not
       // guessed at — nothing commits.
-      function handleCancel() {
+      function handleCancel(cancelEvent: PointerEvent) {
+        if (!isSamePointer(cancelEvent, pointerId)) {
+          return;
+        }
         detach();
         clearGestureStyles();
         setDraggingId(null);

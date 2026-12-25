@@ -1,5 +1,5 @@
 import { failQuery } from "../lib/failQueryStub";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -312,6 +312,28 @@ describe("DiceRollsWindow", () => {
         sessionId: "sess-2",
       }),
     });
+  });
+
+  it("keeps the next command typed while a roll is in flight", async () => {
+    let land: (result: unknown) => void = () => {};
+    setupMocks({
+      rollDice: vi.fn(
+        () =>
+          new Promise((resolve) => {
+            land = resolve;
+          }),
+      ) as never,
+    });
+    const user = userEvent.setup();
+    renderWindow();
+    const command = screen.getByLabelText("Roll command");
+
+    await user.type(command, "1d20{Enter}");
+    await user.clear(command);
+    await user.type(command, "2d6+3");
+    await act(async () => land({ data: { rollDice: { id: "r1" } } }));
+
+    expect(command).toHaveValue("2d6+3");
   });
 
   it("shows an empty state when there are no rolls", () => {

@@ -900,7 +900,10 @@ Its own `README.md` has the rules of the game.
   combatant. `combat/EncounterStateHandler.ts` checks the arguments that
   clients send, and writes through `store.modify` so that no concurrent write
   is lost. A vigor write also carries the value the client last saw, and the
-  handler applies the difference, so two hits at once both count.
+  handler applies the difference, so two hits at once both count. A masked
+  combatant's "Unknown combatant N" is stored (`numberMasked`), so it stays
+  with that combatant when the order changes, and `clearOverrides` keeps a
+  masked combatant's vigor, because its condition word comes from there.
 - `presentation/` — three themes and a timer-sound pack. Each has an eager
   metadata `index.ts` and a lazy browser payload under `assets/`.
 - `campaign/` — relationship types and the showcase campaign for `pnpm seed`.

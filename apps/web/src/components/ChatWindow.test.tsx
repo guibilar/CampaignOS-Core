@@ -1083,6 +1083,69 @@ describe("ChatWindow editing and deleting", () => {
     );
   });
 
+  it("leaves the next edit alone when an earlier one lands", async () => {
+    const user = userEvent.setup();
+    let land: (result: unknown) => void = () => {};
+    setupMocks({
+      page: {
+        messages: [
+          makeMessage("m2", "second", "2026-06-01T10:01:00.000Z"),
+          makeMessage("m1", "first"),
+        ],
+        hasMore: false,
+      },
+      editChatMessage: vi.fn(
+        () =>
+          new Promise((resolve) => {
+            land = resolve;
+          }),
+      ) as never,
+    });
+    renderWindow();
+    const startEdit = async (body: string) => {
+      const row = screen.getByText(body).closest("li")!;
+      await user.click(
+        within(row).getByRole("button", { name: "Edit this message" }),
+      );
+      return screen.getByRole("textbox", { name: "Edit message" });
+    };
+
+    await user.type(await startEdit("first"), " fixed{Enter}");
+    await user.type(await startEdit("second"), ", corrected");
+    await act(async () => land({ data: { editChatMessage: { id: "m1" } } }));
+
+    expect(screen.getByRole("textbox", { name: "Edit message" })).toHaveValue(
+      "second, corrected",
+    );
+  });
+
+  it("returns a failed Storyteller line to the Storyteller channel, not Party", async () => {
+    const user = userEvent.setup();
+    let fail: (result: unknown) => void = () => {};
+    setupMocks({
+      role: "STORYTELLER",
+      sendChatMessage: vi.fn(
+        () =>
+          new Promise((resolve) => {
+            fail = resolve;
+          }),
+      ) as never,
+    });
+    renderWindow();
+    const pick = async (name: string) => {
+      await user.click(screen.getByLabelText("Channel"));
+      await user.click(screen.getByRole("option", { name }));
+    };
+
+    await pick("Storyteller only");
+    await user.type(screen.getByLabelText("Message"), "the butler{Enter}");
+    await pick("Party");
+    await act(async () => fail({ error: new Error("offline") }));
+
+    expect(screen.getByLabelText("Message")).toHaveValue("the butler");
+    expect(screen.getByLabelText("Channel")).toHaveValue("Storyteller only");
+  });
+
   it("abandons the edit on Escape without sending anything", async () => {
     const user = userEvent.setup();
     const { editChatMessage } = setupMocks({

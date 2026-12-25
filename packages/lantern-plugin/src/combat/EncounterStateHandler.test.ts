@@ -236,3 +236,100 @@ describe("vigor", () => {
     ).rejects.toThrow("vigor");
   });
 });
+
+describe("a combatant's name and condition over time", () => {
+  const labels = async () =>
+    (await asPlayer()).participants.map((p) => p.label);
+
+  it("takes the hidden mark out of the name when it is revealed", async () => {
+    const started = await call("start", {
+      spawns: [
+        spawn("rat", { count: 2 }),
+        spawn("rat", { vitalsVisibility: "HIDDEN" }),
+        spawn("wolf", { vitalsVisibility: "HIDDEN" }),
+        spawn("ghost", { vitalsVisibility: "HIDDEN", label: "The Pale One" }),
+      ],
+    });
+    for (const id of ids(started).slice(2)) {
+      await call("setVitalsVisibility", {
+        combatantId: id,
+        vitalsVisibility: "VISIBLE",
+      });
+    }
+    await call("addParticipants", { spawns: [spawn("rat")] });
+    expect(await labels()).toEqual([
+      "rat 1",
+      "rat 2",
+      "rat 3",
+      "wolf",
+      "The Pale One",
+      "rat 4",
+    ]);
+  });
+
+  it("keeps an unknown combatant's number when the order changes", async () => {
+    const masked = { vitalsVisibility: "MASKED" };
+    const [a, b, c] = ids(
+      await call("start", {
+        spawns: [
+          spawn("secret", masked),
+          spawn("secret", masked),
+          spawn("secret", masked),
+        ],
+      }),
+    );
+    await call("reorderParticipants", { combatantIds: [c, a, b] });
+    await call("removeParticipant", { combatantId: a });
+    await call("addParticipants", { spawns: [spawn("secret", masked)] });
+    expect(await labels()).toEqual([
+      "Unknown combatant 3",
+      "Unknown combatant 2",
+      "Unknown combatant 4",
+    ]);
+  });
+
+  it("keeps a masked combatant's condition when its vigor goes to the sheet", async () => {
+    const [id] = ids(
+      await call("start", {
+        spawns: [
+          spawn("wolf", {
+            vitalsVisibility: "MASKED",
+            initialOverrides: { vigorCurrent: 4, vigorMax: 10 },
+          }),
+        ],
+      }),
+    );
+    const clear = { combatantId: id, keys: ["vigorCurrent", "vigorMax"] };
+    await call("clearOverrides", clear);
+    expect((await asPlayer()).participants[0]!.vitalsBand).toBe("badly hurt");
+
+    await call("setVitalsVisibility", {
+      combatantId: id,
+      vitalsVisibility: "VISIBLE",
+    });
+    const cleared = await call("clearOverrides", clear);
+    expect(cleared!.participants[0]!.overrides).toEqual({});
+  });
+
+  it("does not cut vigor that has no maximum, or is above it", async () => {
+    const [none, over] = ids(
+      await call("start", {
+        spawns: [
+          spawn("a", { initialOverrides: { vigorCurrent: 6, vigorMax: 0 } }),
+          spawn("b", { initialOverrides: { vigorCurrent: 20, vigorMax: 5 } }),
+        ],
+      }),
+    );
+    const hit = (combatantId: string | undefined, seen: number) =>
+      call("setOverrides", {
+        combatantId,
+        overrides: { vigorCurrent: seen - 1 },
+        expected: { vigorCurrent: seen },
+      });
+    await hit(none, 6);
+    const after = await hit(over, 20);
+    expect(after!.participants.map((p) => p.overrides.vigorCurrent)).toEqual([
+      5, 19,
+    ]);
+  });
+});

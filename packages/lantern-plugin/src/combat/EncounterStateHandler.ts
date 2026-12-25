@@ -11,14 +11,18 @@ import {
   advanceTurn,
   COMBAT_ENCOUNTER_STATE_KEY as KEY,
   MASK_STYLES,
+  numberMasked,
   redactEncounter,
   removeParticipant,
   reorder,
+  setVisibility,
   updateParticipant,
+  VITALS_KEYS,
   VITALS_VISIBILITIES,
   type Encounter,
   type Spawn,
 } from "./encounter";
+import { limitVigor } from "../sheets/attributes";
 
 const TRACKINGS = ["SHEET", "INSTANCE"] as const;
 const MAX_TEXT = 200;
@@ -156,11 +160,13 @@ function rebaseVigor(
   ) {
     return patch;
   }
-  const max = patch.vigorMax ?? stored.vigorMax;
-  const vigor = Math.max(0, now + next - seen);
   return {
     ...patch,
-    vigorCurrent: typeof max === "number" ? Math.min(vigor, max) : vigor,
+    vigorCurrent: limitVigor(
+      now + next - seen,
+      now,
+      patch.vigorMax ?? stored.vigorMax,
+    ),
   };
 }
 
@@ -223,7 +229,7 @@ export class EncounterStateHandler implements PluginStateHandler {
         if (current !== null) {
           throw new ValidationError("This campaign already has a combat.");
         }
-        return this.encode(encounter);
+        return this.encode(numberMasked(encounter));
       });
     }
 
@@ -234,7 +240,7 @@ export class EncounterStateHandler implements PluginStateHandler {
         throw new ValidationError("There is no combat in this campaign.");
       }
       const encounter = JSON.parse(current) as Encounter;
-      const next = this.apply(encounter, method, args, spawns);
+      const next = numberMasked(this.apply(encounter, method, args, spawns));
       return next === encounter ? undefined : this.encode(next);
     });
   }
@@ -286,10 +292,11 @@ export class EncounterStateHandler implements PluginStateHandler {
           "vitalsVisibility",
           VITALS_VISIBILITIES,
         );
-        return updateParticipant(encounter, text(args, "combatantId"), (p) => ({
-          ...p,
+        return setVisibility(
+          encounter,
+          text(args, "combatantId"),
           vitalsVisibility,
-        }));
+        );
       }
       case "setMaskStyle":
         return {
@@ -314,7 +321,11 @@ export class EncounterStateHandler implements PluginStateHandler {
           ...p,
           overrides: Object.fromEntries(
             Object.entries(p.overrides).filter(
-              ([key]) => keys !== null && !keys.includes(key),
+              ([key]) =>
+                (keys !== null && !keys.includes(key)) ||
+                // Players read a word made from these. Without them it turns
+                // to "unknown" until the next hit.
+                (p.vitalsVisibility !== "VISIBLE" && VITALS_KEYS.includes(key)),
             ),
           ),
         }));

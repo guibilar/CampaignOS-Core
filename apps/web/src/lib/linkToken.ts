@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 
 /**
@@ -13,7 +13,11 @@ import { useParams } from "react-router-dom";
  * still carry it in the path, so the route param is read as a fallback — and
 is then handled exactly like a fragment token.
  *
- * Read once, on mount. The token is then dropped from the address bar so
+ * Read on mount, and again when a newer link is opened in the same tab: only
+ * the fragment differs then, so the browser doesn't reload the page. Pages key
+ * their content on the token, so a new link starts them afresh.
+ *
+ * The token is then dropped from the address bar so
  * it isn't copied, bookmarked or reported later, and kept in sessionStorage
  * (this tab only) so a reload — or the sign-in detour an invite needs —
  * still finds it — for a limited time, see LINK_TOKEN_TTL_MS. `clearLinkToken`
@@ -114,8 +118,15 @@ function store(kind: LinkTokenKind, token: string): void {
   }
 }
 
-export function clearLinkToken(kind: LinkTokenKind): void {
+/**
+ * `usedToken` is the one just redeemed: a newer link opened while that request
+ * was in flight has stored its own by now, and that one must stay.
+ */
+export function clearLinkToken(kind: LinkTokenKind, usedToken?: string): void {
   try {
+    if (usedToken !== undefined && readStored(kind) !== usedToken) {
+      return;
+    }
     window.sessionStorage.removeItem(storageKey(kind));
   } catch {
     // Nothing to clear.
@@ -189,6 +200,19 @@ export function resolveLinkToken(
 
 export function useLinkToken(kind: LinkTokenKind): string | null {
   const { token } = useParams<{ token?: string }>();
-  const [resolved] = useState(() => resolveLinkToken(kind, token));
+  const [resolved, setResolved] = useState(() => resolveLinkToken(kind, token));
+
+  useEffect(() => {
+    function handleHashChange() {
+      // Only a link that carries a token: dropping the old one because the
+      // fragment merely went away would break the page being used.
+      if (readFragmentToken()) {
+        setResolved(resolveLinkToken(kind, undefined));
+      }
+    }
+    window.addEventListener("hashchange", handleHashChange);
+    return () => window.removeEventListener("hashchange", handleHashChange);
+  }, [kind]);
+
   return resolved;
 }

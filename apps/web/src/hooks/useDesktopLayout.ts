@@ -16,6 +16,7 @@ import {
 } from "../lib/windowSnap";
 import type { BoardSize, SnapZone, WindowGeometry } from "../lib/windowSnap";
 import { compactZ, isTopmost, nextZ, raiseToFront } from "../lib/windowStack";
+import { isSamePointer } from "../lib/samePointer";
 
 export interface WindowLayout {
   x: number;
@@ -943,6 +944,7 @@ export function useDesktopLayout(
       onGestureEnd?: () => void,
     ) => {
       bringToFront(id);
+      const { pointerId } = event;
       const boardRect = boardEl.getBoundingClientRect();
       const board: BoardSize = {
         width: boardRect.width,
@@ -982,6 +984,9 @@ export function useDesktopLayout(
       // event rate, which is what made dragging anything feel sluggish once
       // a few windows were up.
       function handleMove(moveEvent: PointerEvent) {
+        if (!isSamePointer(moveEvent, pointerId)) {
+          return;
+        }
         // Dragging a maximized window pulls it back down to its restored
         // size under the cursor, the way every real window manager does.
         if (startedMaximized && !unmaximized) {
@@ -1055,12 +1060,18 @@ export function useDesktopLayout(
       // gesture's transform puts the window straight back where its last
       // committed geometry says it is — the same "the gesture didn't happen"
       // result the user is expecting.
-      function handleCancel() {
+      function handleCancel(cancelEvent: PointerEvent) {
+        if (!isSamePointer(cancelEvent, pointerId)) {
+          return;
+        }
         endGesture();
         onSnapZoneChange?.(null);
       }
 
-      function handleUp() {
+      function handleUp(upEvent: PointerEvent) {
+        if (!isSamePointer(upEvent, pointerId)) {
+          return;
+        }
         detach();
         onSnapZoneChange?.(null);
 
@@ -1160,6 +1171,7 @@ export function useDesktopLayout(
       onGestureEnd?: () => void,
     ) => {
       bringToFront(id);
+      const { pointerId } = event;
       const boardRect = boardEl.getBoundingClientRect();
       const windowRect = windowEl.getBoundingClientRect();
       const startX = event.clientX;
@@ -1172,6 +1184,9 @@ export function useDesktopLayout(
       // a resize changes each window's content layout, so a state update per
       // pointermove made every open window re-flow on every frame.
       function handleMove(moveEvent: PointerEvent) {
+        if (!isSamePointer(moveEvent, pointerId)) {
+          return;
+        }
         const rawWidth = startWidth + (moveEvent.clientX - startX);
         const rawHeight = startHeight + (moveEvent.clientY - startY);
         const width = Math.max(
@@ -1194,7 +1209,10 @@ export function useDesktopLayout(
         onGestureEnd?.();
       }
 
-      function handleUp() {
+      function handleUp(upEvent: PointerEvent) {
+        if (!isSamePointer(upEvent, pointerId)) {
+          return;
+        }
         detach();
         if (latest) {
           // Resizing a maximized window is the user sizing it by hand, so it
@@ -1209,7 +1227,10 @@ export function useDesktopLayout(
       // inline size handleMove wrote has to be put back by hand: React diffs
       // the previous style prop against the next, not against the DOM, and
       // with width/height unchanged in state it never rewrites them.
-      function handleCancel() {
+      function handleCancel(cancelEvent: PointerEvent) {
+        if (!isSamePointer(cancelEvent, pointerId)) {
+          return;
+        }
         detach();
         const committed = layoutRef.current[id];
         if (committed) {

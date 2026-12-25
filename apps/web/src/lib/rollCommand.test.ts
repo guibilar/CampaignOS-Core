@@ -216,4 +216,31 @@ describe("parseRollCommand", () => {
       error: "A roll can have at most 10 dice groups.",
     });
   });
+
+  it.each(["1d20 \u2212 2", "1d20 \u2013 2", "1d20\u20122"])(
+    "reads the dash in %s as a minus",
+    (input) => {
+      expect(parseRollCommand(input)).toMatchObject({
+        ok: true,
+        value: { modifier: -2, label: null },
+      });
+    },
+  );
+
+  it.each(["2d6 * 2", "2d6 x 2 damage", "1d20 +-2", "1d20 \u2013"])(
+    "refuses %s instead of logging the arithmetic as a label",
+    (input) => {
+      expect(parseRollCommand(input).ok).toBe(false);
+    },
+  );
+
+  it.each(["\u2014 the vault door", "+2nd attack", "x-ray", "5"])(
+    "keeps %s as a label",
+    (label) => {
+      expect(parseRollCommand(`1d20 ${label}`)).toMatchObject({
+        ok: true,
+        value: { modifier: 0, label },
+      });
+    },
+  );
 });

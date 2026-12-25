@@ -1170,6 +1170,48 @@ describe("ExplorerWindow write actions", () => {
     );
   });
 
+  it("clears a refused rename once the reader moves on", async () => {
+    const user = userEvent.setup();
+    mockMutations({ error: { message: "That name is taken" } });
+    mockQueries();
+    renderExplorer();
+
+    await user.click(rowMenu("Wren Ashgrave"));
+    await user.click(screen.getByRole("menuitem", { name: "Rename" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Rename Wren Ashgrave" }),
+      "x{Enter}",
+    );
+    await screen.findByRole("alert");
+    await user.type(screen.getByLabelText("Search this campaign"), "k");
+
+    expect(screen.queryByText("That name is taken")).not.toBeInTheDocument();
+  });
+
+  it("holds the move dialog open while the move is on its way", async () => {
+    const user = userEvent.setup();
+    const execute = mockMutations();
+    execute.mockReturnValue(new Promise(() => {}));
+    mockQueries();
+    renderExplorer();
+
+    await user.click(screen.getByRole("treeitem", { name: /^Notes/ }));
+    await user.click(rowMenu("Lore"));
+    await user.click(screen.getByRole("menuitem", { name: "Move to…" }));
+
+    const picker = screen.getByRole("tree", { name: "Move destination" });
+    await user.click(
+      within(picker).getByRole("treeitem", { name: /^Session Prep/ }),
+    );
+    await user.click(screen.getByRole("button", { name: "Move" }));
+
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    await user.keyboard("{Escape}");
+    expect(
+      screen.getByRole("tree", { name: "Move destination" }),
+    ).toBeInTheDocument();
+  });
+
   it("offers no move on an entity, whose folder is its type", async () => {
     const user = userEvent.setup();
     mockQueries();

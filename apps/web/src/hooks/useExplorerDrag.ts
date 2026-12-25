@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
+import { isSamePointer } from "../lib/samePointer";
 
 /**
  * Drag an item from the Explorer's content pane onto a folder in its tree.
@@ -124,6 +125,7 @@ export function useExplorerDrag({
 
       const startX = event.clientX;
       const startY = event.clientY;
+      const { pointerId } = event;
       const source = event.currentTarget as HTMLElement;
 
       let armed = false;
@@ -146,6 +148,9 @@ export function useExplorerDrag({
       }
 
       function handleMove(moveEvent: PointerEvent) {
+        if (!isSamePointer(moveEvent, pointerId)) {
+          return;
+        }
         if (!armed) {
           const travelled = Math.hypot(
             moveEvent.clientX - startX,
@@ -204,6 +209,9 @@ export function useExplorerDrag({
       }
 
       function handleUp(upEvent: PointerEvent) {
+        if (!isSamePointer(upEvent, pointerId)) {
+          return;
+        }
         const dropped = armed ? targetNodeId : null;
         // Suppress the click only when one is actually coming to the item.
         // A click is dispatched on the common ancestor of the pointerdown and
@@ -224,7 +232,10 @@ export function useExplorerDrag({
         }
       }
 
-      function handleCancel() {
+      function handleCancel(cancelEvent: PointerEvent) {
+        if (!isSamePointer(cancelEvent, pointerId)) {
+          return;
+        }
         // A pointercancel is followed by no click at all.
         teardown();
       }

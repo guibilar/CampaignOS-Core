@@ -28,6 +28,18 @@ describe("parseYoutubeVideoId", () => {
       "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
       "dQw4w9WgXcQ",
     ],
+    [
+      "live URL",
+      "https://www.youtube.com/live/dQw4w9WgXcQ?si=x",
+      "dQw4w9WgXcQ",
+    ],
+    [
+      "YouTube Music URL",
+      "https://music.youtube.com/watch?v=dQw4w9WgXcQ",
+      "dQw4w9WgXcQ",
+    ],
+    ["URL without a scheme", "youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ"],
+    ["short URL without a scheme", "youtu.be/dQw4w9WgXcQ", "dQw4w9WgXcQ"],
   ])("parses a %s", (_label, input, expected) => {
     const result = parseYoutubeVideoId(input);
     expect(result).toEqual({ ok: true, value: expected });

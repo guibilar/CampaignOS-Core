@@ -1265,7 +1265,10 @@ DiceRoll.ts`: each `NdM` term is a group (`sides`/`count`/`sign`/
       preserving its position, since addition is commutative.
       `apps/web/src/lib/rollCommand.ts` parses the free-text notation into
       groups/modifier/label; spaces around a sign are allowed ("1d20 + 5"),
-      and a missing count is one die ("d20+3"). Every surface that rolls goes through one
+      a dash or a
+      true minus reads as "-", a missing count is one die ("d20+3"), and
+      arithmetic it can't do ("2d6 * 2") is refused rather than logged as a
+      label. Every surface that rolls goes through one
       `useDiceRoller` hook (`apps/web/src/hooks/`), which owns the active
       session, the gesture-time audio unlock and the error wording — the
       four call sites used to build the mutation by hand and had drifted, so

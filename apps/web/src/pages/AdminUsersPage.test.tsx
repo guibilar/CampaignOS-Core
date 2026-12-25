@@ -393,6 +393,25 @@ describe("AdminUsersPage", () => {
     confirm.mockRestore();
   });
 
+  it("does not ban when the ownership check fails, and says so", async () => {
+    const { banUser } = setupMocks();
+    ownedCampaignsQuery.mockReturnValueOnce({
+      toPromise: () =>
+        Promise.resolve({ data: undefined, error: new Error("offline") }),
+    } as never);
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(
+      screen.getByRole("button", { name: "Ban player@example.com" }),
+    );
+
+    expect(
+      await screen.findByText(/Couldn't check which campaigns/),
+    ).toBeInTheDocument();
+    expect(banUser).not.toHaveBeenCalled();
+  });
+
   it("marks an expired pending invite as expired", () => {
     setupMocks({ invites: [{ ...pendingInvite, isExpired: true }] });
     renderPage();

@@ -122,13 +122,11 @@ export class CampaignTimerService {
   }
 
   async deleteTimer(id: string): Promise<CampaignTimer> {
-    const timer = await this.getTimer(id);
-
-    await this.repository.delete(timer.Id);
-
+    // The row as deleted, not one read beforehand: a timer hidden or revealed
+    // in between would announce its end to the wrong people.
     // Returned, not discarded: the resolver needs the timer's campaignId to
     // publish the deletion, and its visibleToPlayers to decide who hears it.
-    return timer;
+    return this.repository.delete(CampaignTimerId.fromString(id));
   }
 
   async startTimer(id: string, now: TimerClock): Promise<TimerChange> {

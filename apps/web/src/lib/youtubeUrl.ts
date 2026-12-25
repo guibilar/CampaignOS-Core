@@ -22,7 +22,10 @@ export function parseYoutubeVideoId(input: string): ParseYoutubeUrlResult {
 
   let url: URL;
   try {
-    url = new URL(trimmed);
+    // Pasted without its scheme, the way browsers show an address.
+    url = new URL(
+      /^[a-z][a-z\d+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`,
+    );
   } catch {
     return { ok: false, error: "That doesn't look like a YouTube URL." };
   }
@@ -32,13 +35,19 @@ export function parseYoutubeVideoId(input: string): ParseYoutubeUrlResult {
 
   if (host === "youtu.be") {
     candidate = url.pathname.slice(1);
-  } else if (host === "youtube.com" || host === "m.youtube.com") {
+  } else if (
+    host === "youtube.com" ||
+    host === "m.youtube.com" ||
+    host === "music.youtube.com"
+  ) {
     if (url.pathname === "/watch") {
       candidate = url.searchParams.get("v");
     } else if (url.pathname.startsWith("/embed/")) {
       candidate = url.pathname.slice("/embed/".length);
     } else if (url.pathname.startsWith("/shorts/")) {
       candidate = url.pathname.slice("/shorts/".length);
+    } else if (url.pathname.startsWith("/live/")) {
+      candidate = url.pathname.slice("/live/".length);
     }
   } else if (host === "youtube-nocookie.com") {
     // Privacy-enhanced embed host: only its /embed/ form carries a video.

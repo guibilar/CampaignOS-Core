@@ -488,7 +488,10 @@ export function AccountPage() {
                 <Button
                   type="button"
                   variant="secondary"
-                  onClick={() => setConfirmingDelete(false)}
+                  onClick={() => {
+                    setConfirmingDelete(false);
+                    setDeleteError(null);
+                  }}
                 >
                   Cancel
                 </Button>

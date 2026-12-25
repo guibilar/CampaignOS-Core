@@ -19,6 +19,11 @@ import styles from "./AuthPage.module.css";
 
 export function ResetPasswordPage() {
   const token = useLinkToken("reset");
+  // Keyed so that a newer link opened in this tab starts over.
+  return <ResetPasswordContent key={token} token={token} />;
+}
+
+function ResetPasswordContent({ token }: { token: string | null }) {
   const [{ error, fetching }, resetPassword] = useMutation(
     ResetPasswordDocument,
   );
@@ -44,7 +49,7 @@ export function ResetPasswordPage() {
     const result = await resetPassword({ token, newPassword });
 
     if (result.data?.resetPassword) {
-      clearLinkToken("reset");
+      clearLinkToken("reset", token);
       setSucceeded(true);
     }
   }

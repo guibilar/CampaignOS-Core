@@ -222,6 +222,7 @@ export function DiceRollsWindow() {
       return;
     }
     setCommandError(null);
+    const submitted = commandText;
 
     try {
       await roll({
@@ -234,7 +235,8 @@ export function DiceRollsWindow() {
         label: parsed.value.label ?? undefined,
         entityId,
       });
-      setCommandText("");
+      // Only the command that was rolled: the next one may be half typed.
+      setCommandText((current) => (current === submitted ? "" : current));
     } catch {
       // The failure itself is already in `rollError` below, via the hook's
       // own mutation state — this catch only stops the rejection escaping an

@@ -7,8 +7,10 @@
  */
 export const MAX_AUDIO_UPLOAD_BYTES = 15 * 1024 * 1024;
 
+// The extensions are there for the types browsers spell their own way: Chromium
+// calls an .m4a "audio/x-m4a", and some call a .wav "audio/x-wav".
 export const ACCEPTED_AUDIO_TYPES =
-  "audio/mpeg,audio/mp4,audio/ogg,audio/wav,audio/webm";
+  "audio/mpeg,audio/mp4,audio/ogg,audio/wav,audio/webm,.mp3,.m4a,.ogg,.wav";
 
 export const OVERSIZE_AUDIO_MESSAGE =
   "That file is larger than 15MB. Try a shorter loop, or a lower bitrate.";

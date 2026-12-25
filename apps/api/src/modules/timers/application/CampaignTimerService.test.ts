@@ -260,7 +260,7 @@ describe("the before-state a change reports", () => {
 describe("deleteTimer", () => {
   it("returns the deleted timer so the resolver can publish it", async () => {
     const timer = countdown();
-    vi.mocked(repository.findById).mockResolvedValue(timer);
+    vi.mocked(repository.delete).mockResolvedValue(timer);
 
     const deleted = await service.deleteTimer(timer.Id.toString());
 

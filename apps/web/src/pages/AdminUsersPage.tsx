@@ -84,9 +84,10 @@ export function AdminUsersPage() {
     },
     requestPolicy: forceFreshUsers ? "network-only" : undefined,
   });
-  const [{ data: invitesData }, reexecuteInvites] = useQuery({
-    query: AdminInvitesDocument,
-  });
+  const [{ data: invitesData, error: invitesError }, reexecuteInvites] =
+    useQuery({
+      query: AdminInvitesDocument,
+    });
 
   // urql keeps the PREVIOUS page's data on the result while the next page is
   // in flight. Merging on the cursor alone therefore appended page one a
@@ -214,7 +215,14 @@ export function AdminUsersPage() {
           { requestPolicy: "network-only" },
         )
         .toPromise();
-      const campaigns = owned.data?.adminOwnedCampaigns ?? [];
+      const campaigns = owned.data?.adminOwnedCampaigns;
+      // Not "owns nothing": the warning below is the whole point of asking.
+      if (owned.error || !campaigns) {
+        setManageError(
+          "Couldn't check which campaigns this user owns, so they were not banned. Try again.",
+        );
+        return;
+      }
       if (
         campaigns.length > 0 &&
         !window.confirm(
@@ -493,6 +501,9 @@ export function AdminUsersPage() {
         ) : null}
       </SettingsSection>
 
+      {invitesError && !invitesData ? (
+        <p className={styles.status}>Couldn't load the pending invites.</p>
+      ) : null}
       {pendingInvites.length > 0 ? (
         <SettingsSection title="Pending invites" className={styles.panel}>
           <ul className={styles.list}>

@@ -16,6 +16,11 @@ const RETRY_ALREADY_USED_MESSAGE =
 // very often not (or no longer) signed in.
 export function ConfirmEmailPage() {
   const token = useLinkToken("confirmEmail");
+  // Keyed so that a newer link opened in this tab starts over.
+  return <ConfirmEmailContent key={token} token={token} />;
+}
+
+function ConfirmEmailContent({ token }: { token: string | null }) {
   const [, confirmEmailChange] = useMutation(ConfirmEmailChangeDocument);
   // No token at all — a reload after the link was used (it is cleared on
   // success) or a bare visit — is a spent link, not a confirmation still on
@@ -56,7 +61,7 @@ export function ConfirmEmailPage() {
         setStatus("retry");
         return;
       }
-      clearLinkToken("confirmEmail");
+      clearLinkToken("confirmEmail", token);
       if (result.error) {
         // On a retry, "spent" most likely means the earlier attempt DID
         // confirm and only its response was lost on the way back — the

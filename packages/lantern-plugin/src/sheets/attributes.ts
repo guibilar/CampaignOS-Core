@@ -47,14 +47,27 @@ export function vigorOf(values: Record<string, EntityFieldValue>): number {
     : numberOf(values.vigorMax);
 }
 
-/** A loss stops at 0 and a recovery stops at the maximum. */
+/**
+ * A loss stops at 0 and a recovery stops at the maximum. A sheet with no
+ * maximum has no ceiling, and vigor already above the maximum is never cut.
+ */
+export function limitVigor(
+  next: number,
+  now: number,
+  max: EntityFieldValue | undefined,
+): number {
+  const limit = numberOf(max);
+  const ceiling = limit > 0 ? Math.max(limit, now) : Infinity;
+  return Math.max(0, Math.min(next, ceiling));
+}
+
 export function changeVigor(
   values: Record<string, EntityFieldValue>,
   change: number,
 ): Record<string, EntityFieldValue> {
-  const next = Math.max(0, vigorOf(values) + change);
+  const now = vigorOf(values);
   return {
     ...values,
-    vigorCurrent: Math.min(next, Math.max(numberOf(values.vigorMax), 0)),
+    vigorCurrent: limitVigor(now + change, now, values.vigorMax),
   };
 }
