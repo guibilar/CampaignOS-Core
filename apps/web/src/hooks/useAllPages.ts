@@ -200,6 +200,9 @@ export function useAllPages<
     tail.cursor !== null &&
     tail.forKey === headKey &&
     !tailResult.fetching &&
+    // A failed read can still carry the last good page (lastGoodDataExchange).
+    // It is not this generation's answer — see `tailError` below.
+    !tailResult.error &&
     tailItems &&
     // Data for a previous cursor (or generation) is not this page.
     (tailResult.operation?.variables as Record<string, unknown> | undefined)?.[

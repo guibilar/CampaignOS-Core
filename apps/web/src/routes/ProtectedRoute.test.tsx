@@ -36,6 +36,49 @@ function LocationProbe({ label }: { label: string }) {
 }
 
 describe("ProtectedRoute", () => {
+  // The guard wraps every signed-in page: blanking it on a failed or running
+  // re-read unmounted the whole desktop, drafts included.
+  it("keeps a verified page through a failed re-read, not a null me", () => {
+    const answers = {
+      now: { data: { me: { id: "1", role: "USER" } }, fetching: false } as {
+        data?: unknown;
+        fetching: boolean;
+        error?: unknown;
+      },
+    };
+    vi.mocked(useQuery).mockImplementation((() => [
+      answers.now,
+      vi.fn(),
+    ]) as never);
+    const tree = () => (
+      <MemoryRouter initialEntries={["/dashboard"]}>
+        <Routes>
+          <Route element={<ProtectedRoute />}>
+            <Route path="/dashboard" element={<input aria-label="Draft" />} />
+          </Route>
+          <Route path="/login" element={<div>Login page</div>} />
+        </Routes>
+      </MemoryRouter>
+    );
+    const { rerender } = render(tree());
+    const draft = screen.getByLabelText("Draft");
+
+    answers.now = { fetching: true };
+    rerender(tree());
+    expect(screen.getByLabelText("Draft")).toBe(draft);
+
+    answers.now = {
+      fetching: false,
+      error: new CombinedError({ networkError: new Error("offline") }),
+    };
+    rerender(tree());
+    expect(screen.getByLabelText("Draft")).toBe(draft);
+
+    answers.now = { data: { me: null }, fetching: false };
+    rerender(tree());
+    expect(screen.getByText("Login page")).toBeInTheDocument();
+  });
+
   it("renders nothing while the me query is in flight", () => {
     vi.mocked(useQuery).mockReturnValue([
       { data: undefined, fetching: true, stale: false } as never,

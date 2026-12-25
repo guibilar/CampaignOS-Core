@@ -186,7 +186,10 @@ describe("attachments Mutation.uploadNoteAttachment", () => {
     vi.mocked(campaignMemberService.getMembership).mockResolvedValue(
       membership,
     );
-    vi.mocked(imageStorage.save).mockResolvedValue("/uploads/note-1/a.png");
+    vi.mocked(imageStorage.save).mockResolvedValue({
+      url: "/uploads/note-1/a.png",
+      sizeBytes: 8,
+    });
     const created = Attachment.create({
       noteId: "note-1",
       url: "/uploads/note-1/a.png",
@@ -285,7 +288,10 @@ describe("attachments Mutation.uploadNoteAttachment", () => {
     vi.mocked(campaignMemberService.getMembership).mockResolvedValue(
       storytellerMembership,
     );
-    vi.mocked(imageStorage.save).mockResolvedValue("/uploads/note-1/a.png");
+    vi.mocked(imageStorage.save).mockResolvedValue({
+      url: "/uploads/note-1/a.png",
+      sizeBytes: 8,
+    });
     const created = Attachment.create({
       noteId: "note-1",
       url: "/uploads/note-1/a.png",

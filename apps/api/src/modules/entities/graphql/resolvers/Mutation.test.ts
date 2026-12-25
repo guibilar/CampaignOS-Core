@@ -666,7 +666,10 @@ describe("entities Mutation.uploadEntityImage (player-owner path)", () => {
     vi.mocked(campaignMemberService.getMembership).mockResolvedValue(
       playerMembership,
     );
-    vi.mocked(imageStorage.save).mockResolvedValue("/uploads/e/p.png");
+    vi.mocked(imageStorage.save).mockResolvedValue({
+      url: "/uploads/e/p.png",
+      sizeBytes: 8,
+    });
     vi.mocked(entityService.setEntityImage).mockResolvedValue(entity);
     const context = makeContext(
       entityService,
@@ -969,7 +972,10 @@ describe("entities Mutation.uploadEntityImage", () => {
     vi.mocked(campaignMemberService.getMembership).mockResolvedValue(
       membership,
     );
-    vi.mocked(imageStorage.save).mockResolvedValue("/uploads/entity-1/a.png");
+    vi.mocked(imageStorage.save).mockResolvedValue({
+      url: "/uploads/entity-1/a.png",
+      sizeBytes: 8,
+    });
     const updated = Entity.create({
       campaignId: "campaign-1",
       type: "npc",
@@ -1298,7 +1304,10 @@ describe("entities Mutation — replaced portrait cleanup", () => {
     vi.mocked(campaignMemberService.getMembership).mockResolvedValue(
       membership,
     );
-    vi.mocked(imageStorage.save).mockResolvedValue(`/uploads/${id}/new.png`);
+    vi.mocked(imageStorage.save).mockResolvedValue({
+      url: `/uploads/${id}/new.png`,
+      sizeBytes: 8,
+    });
     vi.mocked(entityService.setEntityImage).mockImplementation(
       async (_id, path) => {
         after.changeImage(path);

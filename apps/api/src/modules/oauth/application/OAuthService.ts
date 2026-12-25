@@ -28,6 +28,9 @@ import {
  */
 const AUTHORIZATION_CODE_PREFIX = "sfc_";
 
+/** How long an expired code is kept, so a replay of it is still recognised. */
+const SPENT_CODE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
 export interface RegisterClientDto {
   clientName: string;
   redirectUris: string[];
@@ -141,6 +144,22 @@ export class OAuthService {
   }
 
   /**
+   * Drops codes long past use. Not at expiry: a spent code is what lets a
+   * replay be recognised and its token revoked (see exchangeCode), so it is
+   * kept well past the minute it could be redeemed in. Best effort — a failed
+   * cleanup must not refuse a sign-in.
+   */
+  private async purgeOldCodes(): Promise<void> {
+    try {
+      await this.codes.deleteExpired(
+        new Date(Date.now() - SPENT_CODE_RETENTION_MS),
+      );
+    } catch (error) {
+      console.error("Failed to purge old OAuth authorization codes", error);
+    }
+  }
+
+  /**
    * Issues an authorization code, once the user has approved the request.
    *
    * Everything the token will be allowed to do — read or write, and which
@@ -157,6 +176,8 @@ export class OAuthService {
     );
 
     const { token: code } = issueCredentialToken(AUTHORIZATION_CODE_PREFIX);
+
+    await this.purgeOldCodes();
 
     await this.codes.create(
       OAuthAuthorizationCode.create({

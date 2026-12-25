@@ -355,6 +355,15 @@ describe("CampaignInviteService", () => {
         ).toHaveBeenCalledWith(campaignId, inviter.Id);
       });
 
+      // Accepting it is refused, so the page must not offer it.
+      it("returns null once the campaign is archived", async () => {
+        const archived = Campaign.create({ name: "Over", description: "" });
+        archived.archive();
+        vi.mocked(campaignRepository.findById).mockResolvedValue(archived);
+
+        await expect(service.getInviteByToken("token")).resolves.toBeNull();
+      });
+
       it("returns null once the inviter is no longer a member", async () => {
         vi.mocked(
           campaignMemberRepository.findByCampaignAndUser,

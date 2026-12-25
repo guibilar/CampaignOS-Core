@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import type { CombinedError } from "urql";
 import { useQuery, useSubscription } from "urql";
 
 import { useReconnectRefetch } from "./useConnectionStatus";
@@ -19,6 +20,11 @@ export interface CombatStateJson {
   // cross into the host — see the type comments in CombatWindow.
   stateJson: string | null;
   fetching: boolean;
+  /**
+   * Set when the last read failed. `stateJson` is then the last state known,
+   * so a null beside an error is "unknown", not "no fight is running".
+   */
+  error: CombinedError | undefined;
   refetch: () => void;
   /**
    * A new object identity every time a live event arrives, and nothing more —
@@ -55,7 +61,7 @@ export function useCombatStateJson(
 ): CombatStateJson {
   const combat = findCombatPlugin(KNOWN_PLUGINS, systemId);
 
-  const [{ data: queriedState, fetching }, reexecute] = useQuery({
+  const [{ data: queriedState, fetching, error }, reexecute] = useQuery({
     query: PluginStateDocument,
     variables: {
       campaignId,
@@ -122,8 +128,11 @@ export function useCombatStateJson(
   // caller re-renders in some setups (and in tests), and comparing identity
   // here re-set state on every render. A re-read that returns the same blob
   // as the last one carries no news either way.
-  const queriedJson = queriedState?.pluginState?.state ?? null;
-  const [seenQuery, setSeenQuery] = useState(queriedJson);
+  const answeredJson = queriedState?.pluginState?.state ?? null;
+  const [seenQuery, setSeenQuery] = useState(answeredJson);
+  // A failed read is no answer: taken as one, its missing data read as "no
+  // fight is running" and a 502 mid-combat cleared the board.
+  const queriedJson = error ? seenQuery : answeredJson;
   // A re-read this hook asked for, followed through to its answer. Comparing
   // values alone missed the one answer that matters most after a reconnect:
   // combat ended while the socket was down, the re-read said null, and the
@@ -147,7 +156,7 @@ export function useCombatStateJson(
   } else if (queriedJson !== seenQuery || rereadLanded) {
     setSeenQuery(queriedJson);
     if (rereadLanded) setReread("idle");
-    if (order.requestedAt === order.live) {
+    if (!error && order.requestedAt === order.live) {
       setShown({ from: "query" });
     }
   }
@@ -179,6 +188,7 @@ export function useCombatStateJson(
   return {
     stateJson: shown.from === "live" ? shown.state : queriedJson,
     fetching,
+    error,
     refetch,
     lastEvent: liveEvent,
   };

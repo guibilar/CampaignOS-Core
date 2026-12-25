@@ -1,3 +1,4 @@
+import { failQuery } from "../lib/failQueryStub";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -1619,6 +1620,29 @@ describe("MapsWindow", () => {
       expect(screen.getByText("Viewport synced.")).toBeInTheDocument();
     });
 
+    it("drops the success message when another map is on screen", async () => {
+      setupMocks({
+        members: ownerWithPlayersMembers,
+        mapList: [
+          defaultMapRow,
+          { ...defaultMapRow, id: "map-2", name: "Second" },
+        ],
+      });
+      setupDesktopWindows();
+      const user = userEvent.setup();
+      renderWindow();
+
+      await user.click(screen.getByRole("button", { name: "Report viewport" }));
+      await openMapActionsMenu(user);
+      await user.click(
+        screen.getByRole("menuitem", { name: "Sync view to players" }),
+      );
+      expect(screen.getByText("Viewport synced.")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Second" }));
+      expect(screen.queryByText("Viewport synced.")).not.toBeInTheDocument();
+    });
+
     it("surfaces an error when forceSyncViewport fails", async () => {
       setupMocks({
         members: ownerWithPlayersMembers,
@@ -2266,5 +2290,25 @@ describe("MapsWindow live refresh on entity changes", () => {
     expect(reexecuteTerritories).toHaveBeenCalledWith({
       requestPolicy: "network-only",
     });
+  });
+});
+
+describe("MapsWindow — a failed read", () => {
+  it("reports a map list that failed to load", () => {
+    setupMocks();
+    failQuery(MapsDocument);
+    renderWindow();
+
+    expect(screen.getByText("Couldn't reach the server.")).toBeInTheDocument();
+  });
+
+  // Unmounting the canvas would throw away a half-drawn territory.
+  it("keeps the canvas when a re-read of its pins fails", () => {
+    setupMocks();
+    failQuery(MarkersDocument, { markers: [] });
+    renderWindow();
+
+    expect(screen.getByTestId("map-canvas")).toBeInTheDocument();
+    expect(screen.getByText(/couldn.t refresh the map/i)).toBeInTheDocument();
   });
 });

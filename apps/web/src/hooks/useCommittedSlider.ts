@@ -53,7 +53,13 @@ export function useCommittedSlider(
     // caller here funnels through the window's own error banner.
     void Promise.resolve(commit(value))
       .catch(() => {})
-      .finally(() => setPending(null));
+      // Not while a newer drag holds the thumb: its value is the one pending
+      // now, and clearing it snapped the slider back under the pointer.
+      .finally(() => {
+        if (pendingRef.current === null) {
+          setPending((current) => (current === value ? null : current));
+        }
+      });
   }, [commit]);
 
   return {

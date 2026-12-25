@@ -1,3 +1,4 @@
+import { failQuery } from "../lib/failQueryStub";
 import {
   fireEvent,
   render,
@@ -2111,5 +2112,71 @@ describe("CombatWindow — who may act for a combatant", () => {
     expect(propsFor("watchers").ownerPlayerName).toBeNull();
     expect(propsFor("npc").ownerPlayerName).toBeNull();
     expect(propsFor("bobs").viewerOwnsCombatant).toBe(false);
+  });
+});
+
+describe("CombatWindow — when something fails", () => {
+  it("keeps the picked combatants when the start is refused", async () => {
+    const user = userEvent.setup();
+    const { mutatePluginState } = setupMocks({
+      combatants: [combatant("dagon", "Tidewyrm Spawn", "NPC")],
+    });
+    mutatePluginState.mockResolvedValue({ error: new Error("refused") });
+    renderWindow();
+
+    await user.click(screen.getByRole("checkbox", { name: /Tidewyrm Spawn/ }));
+    await user.type(screen.getByLabelText("Name"), "Shape in the water");
+    await user.click(screen.getByRole("button", { name: /start combat/i }));
+
+    await waitFor(() => expect(mutatePluginState).toHaveBeenCalled());
+    expect(
+      screen.getByRole("checkbox", { name: /Tidewyrm Spawn/ }),
+    ).toBeChecked();
+    expect(screen.getByLabelText("Name")).toHaveValue("Shape in the water");
+  });
+
+  // "No active combat" with a Start button would invite the Storyteller to
+  // replace a fight that is still running.
+  it("offers a retry, not a start, when the encounter can't be read", async () => {
+    setupMocks({ combatants: [combatant("dagon", "Tidewyrm Spawn", "NPC")] });
+    const reexecute = failQuery(PluginStateDocument);
+    renderWindow();
+
+    expect(screen.queryByText(/No active combat/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(reexecute).toHaveBeenCalled();
+  });
+
+  // The combatants are in by then; an unhandled rejection left the round
+  // clock stopped and said nothing.
+  it("reports a failed initiative roll and still starts the round clock", async () => {
+    const user = userEvent.setup();
+    const { rollDice, startTimer } = setupMocks({
+      systemId: OTHER_COMBAT_SYSTEM_ID,
+      combatants: [combatant("e1", "Ines Calloway", "Bandit", {})],
+      roundTimer: { id: "timer-1" },
+      mutateResult: {
+        error: undefined,
+        data: {
+          mutatePluginState: {
+            state: encounterJson({
+              participants: [participant("e1", { entityType: "Bandit" })],
+            }),
+          },
+        },
+      },
+    });
+    rollDice.mockResolvedValue({ data: undefined, error: undefined });
+    renderWindow();
+
+    await user.click(screen.getByRole("checkbox", { name: /Ines Calloway/ }));
+    await user.click(screen.getByRole("button", { name: /start combat/i }));
+
+    await waitFor(() =>
+      expect(startTimer).toHaveBeenCalledWith({ id: "timer-1" }),
+    );
+    expect(
+      screen.getByText(/Couldn't sort the turn order\. Couldn't roll dice\./),
+    ).toBeInTheDocument();
   });
 });

@@ -1852,6 +1852,13 @@ auth flow, and the campaign desktop shell are all wired:
   `ProtectedRoute` but additionally checks `me.role === "SYSADMIN"`,
   redirecting non-admins away from `/admin/users`.
 - `urql` client (`src/lib/urqlClient.ts`), `Provider` wired in `main.tsx`.
+  `lastGoodDataExchange` (`src/lib/lastGoodData.ts`) keeps a mounted query's
+  last good `data` beside the `error` when a re-read fails for a transient
+  reason (network, 5xx, rate limit), and never over a refusal (`FORBIDDEN`,
+  `NOT_FOUND`, `UNAUTHENTICATED`). So `data` with an `error` means "possibly
+  out of date", and only an answer without a transient error may be read as
+  "not there" — `isTransientError` tells the two apart. `RequireAuth` follows
+  the same rule: a verified page stays mounted until `me` answers null.
 - `LoginPage`/`RegisterPage` (`src/pages/`) — built on `@campaignos/ui`
   (KAN-75): `Form`/`FormField`/`Input`/`Button`/`Link`. Fully wired to the
   `login`/`registerUser` mutations; on success, `navigate("/dashboard")`.

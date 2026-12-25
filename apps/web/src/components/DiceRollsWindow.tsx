@@ -188,7 +188,9 @@ export function DiceRollsWindow() {
     const el = event.currentTarget;
     if (
       el.scrollTop + el.clientHeight >=
-      el.scrollHeight - LOAD_MORE_THRESHOLD_PX
+        el.scrollHeight - LOAD_MORE_THRESHOLD_PX &&
+      // The error row carries the retry; one per scroll event would be a storm.
+      !pageError
     ) {
       loadMore();
     }
@@ -338,88 +340,93 @@ export function DiceRollsWindow() {
       ) : null}
 
       <div className={styles.scrollArea} onScroll={handleScroll}>
-        {pageError ? (
-          <p>{formatGraphQLError(pageError) ?? "Unable to load rolls."}</p>
-        ) : (
-          <ul className={styles.feed}>
-            {rolls.map((roll) => {
-              const isExpanded = expandedRollIds.has(roll.id);
-              return (
-                <li key={roll.id} className={styles.roll}>
-                  <div className={styles.rollHeader}>
-                    <span className={styles.who}>
-                      <span className={styles.roller}>
-                        {roll.roller?.user.displayName ?? "Unknown"}
+        <ul className={styles.feed}>
+          {rolls.map((roll) => {
+            const isExpanded = expandedRollIds.has(roll.id);
+            return (
+              <li key={roll.id} className={styles.roll}>
+                <div className={styles.rollHeader}>
+                  <span className={styles.who}>
+                    <span className={styles.roller}>
+                      {roll.roller?.user.displayName ?? "Unknown"}
+                    </span>
+                    {roll.entity ? (
+                      <span className={styles.character}>
+                        as {roll.entity.name}
                       </span>
-                      {roll.entity ? (
-                        <span className={styles.character}>
-                          as {roll.entity.name}
-                        </span>
-                      ) : null}
-                      <span className={styles.sessionTag}>
-                        {roll.session
-                          ? `Session #${roll.session.sessionNumber}`
-                          : "No session"}
-                      </span>
+                    ) : null}
+                    <span className={styles.sessionTag}>
+                      {roll.session
+                        ? `Session #${roll.session.sessionNumber}`
+                        : "No session"}
                     </span>
-                    <span className={styles.notation}>
-                      {formatRollNotation(roll.groups, roll.modifier)}
-                    </span>
-                    <span className={styles.total}>{roll.total}</span>
-                    <span className={styles.timestamp}>
-                      {formatTimeOfDay(roll.createdAt)}
-                    </span>
-                  </div>
-                  <RollLabel
-                    roll={{
-                      label: roll.label ?? null,
-                      kind: roll.kind,
-                      metadataJson: roll.metadataJson,
-                      groups: roll.groups,
-                      modifier: roll.modifier,
-                      total: roll.total,
-                    }}
-                    systemId={systemId}
-                    className={styles.label}
-                  />
-                  <DiceChips
-                    groups={roll.groups}
-                    limit={isExpanded ? Infinity : DICE_CHIP_LIMIT}
-                    expanded={isExpanded}
-                    onToggleExpanded={() => toggleExpanded(roll.id)}
-                  />
-                </li>
-              );
-            })}
-            {rolls.length === 0 && !hasMore ? (
-              <li>
-                <EmptyState>
-                  {sessionsFetching || pageFetching
-                    ? "Loading…"
-                    : "No rolls yet."}
-                </EmptyState>
+                  </span>
+                  <span className={styles.notation}>
+                    {formatRollNotation(roll.groups, roll.modifier)}
+                  </span>
+                  <span className={styles.total}>{roll.total}</span>
+                  <span className={styles.timestamp}>
+                    {formatTimeOfDay(roll.createdAt)}
+                  </span>
+                </div>
+                <RollLabel
+                  roll={{
+                    label: roll.label ?? null,
+                    kind: roll.kind,
+                    metadataJson: roll.metadataJson,
+                    groups: roll.groups,
+                    modifier: roll.modifier,
+                    total: roll.total,
+                  }}
+                  systemId={systemId}
+                  className={styles.label}
+                />
+                <DiceChips
+                  groups={roll.groups}
+                  limit={isExpanded ? Infinity : DICE_CHIP_LIMIT}
+                  expanded={isExpanded}
+                  onToggleExpanded={() => toggleExpanded(roll.id)}
+                />
               </li>
-            ) : null}
-            {/* Scrolling near the bottom loads the next page, but a list that
+            );
+          })}
+          {rolls.length === 0 && !hasMore && !pageError ? (
+            <li>
+              <EmptyState>
+                {sessionsFetching || pageFetching
+                  ? "Loading…"
+                  : "No rolls yet."}
+              </EmptyState>
+            </li>
+          ) : null}
+          {/* Scrolling near the bottom loads the next page, but a list that
                 doesn't fill the window never scrolls — a short page, or a tall
                 maximized window — so the button is the path that always works.
                 Shown with an empty list too: a page can come back empty while
                 older rolls still exist (a long run this viewer can't see). */}
-            {hasMore ? (
-              <li className={styles.loadOlder}>
-                {pageFetching ? (
-                  <EmptyState>
-                    {rolls.length === 0 ? "Loading…" : "Loading more…"}
-                  </EmptyState>
-                ) : (
-                  <Button variant="text" onClick={loadMore}>
-                    Load older rolls
-                  </Button>
-                )}
-              </li>
-            ) : null}
-          </ul>
-        )}
+          {pageError && !pageFetching ? (
+            <li className={styles.loadOlder}>
+              <p role="alert">
+                {formatGraphQLError(pageError) ?? "Unable to load rolls."}
+              </p>
+              <Button variant="text" onClick={loadMore}>
+                Try again
+              </Button>
+            </li>
+          ) : hasMore ? (
+            <li className={styles.loadOlder}>
+              {pageFetching ? (
+                <EmptyState>
+                  {rolls.length === 0 ? "Loading…" : "Loading more…"}
+                </EmptyState>
+              ) : (
+                <Button variant="text" onClick={loadMore}>
+                  Load older rolls
+                </Button>
+              )}
+            </li>
+          ) : null}
+        </ul>
       </div>
     </div>
   );

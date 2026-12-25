@@ -458,7 +458,9 @@ describe("events Mutation.uploadEventImage", () => {
       membership,
     );
     const imageStorage = {
-      save: vi.fn().mockResolvedValue("/uploads/event-1/a.png"),
+      save: vi
+        .fn()
+        .mockResolvedValue({ url: "/uploads/event-1/a.png", sizeBytes: 8 }),
       saveAndCommit: LocalImageStore.prototype.saveAndCommit,
     };
     const context = {

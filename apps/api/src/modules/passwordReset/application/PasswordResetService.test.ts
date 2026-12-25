@@ -202,6 +202,11 @@ describe("PasswordResetService", () => {
       // No token was stored, so no link may be mailed.
       expect(emailService.sendPasswordReset).not.toHaveBeenCalled();
       expect(errorSpy).toHaveBeenCalled();
+      // Addresses are encrypted at rest; the log must not undo that.
+      expect(String(errorSpy.mock.calls[0]?.[0])).not.toContain(
+        "user@example.com",
+      );
+      expect(String(errorSpy.mock.calls[0]?.[0])).toContain(user.Id.toString());
 
       errorSpy.mockRestore();
     });

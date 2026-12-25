@@ -1,3 +1,4 @@
+import { failQuery } from "../lib/failQueryStub";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -500,6 +501,17 @@ describe("CampaignDesktopPage", () => {
     expect(
       screen.getByRole("link", { name: "Back to dashboard" }),
     ).toBeInTheDocument();
+  });
+
+  it("offers a retry, not a not-found, when the campaign fails to load", async () => {
+    mockMatchMedia(false);
+    setupMocks({ campaign: null });
+    const reexecute = failQuery(CampaignDocument);
+    renderPage();
+
+    expect(screen.queryByText("Campaign not found.")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(reexecute).toHaveBeenCalled();
   });
 
   it("renders the desktop board and taskbar above the breakpoint", () => {

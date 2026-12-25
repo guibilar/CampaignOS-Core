@@ -176,6 +176,14 @@ export class CampaignInviteService {
       return null;
     }
 
+    // Accepting refuses an archived campaign too.
+    const campaign = await this.campaignRepository.findById(
+      CampaignId.fromString(invite.CampaignId),
+    );
+    if (!campaign || campaign.ArchivedAt) {
+      return null;
+    }
+
     return invite;
   }
 

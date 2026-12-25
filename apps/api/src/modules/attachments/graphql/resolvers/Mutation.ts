@@ -22,13 +22,13 @@ export const Mutation = {
       return await context.imageStorage.saveAndCommit(
         args.noteId,
         args.file,
-        (url) =>
+        (url, sizeBytes) =>
           context.attachmentService.createAttachment({
             noteId: args.noteId,
             url,
             fileName: args.file.name,
             mimeType: args.file.type,
-            sizeBytes: args.file.size,
+            sizeBytes,
           }),
       );
     } catch (error) {

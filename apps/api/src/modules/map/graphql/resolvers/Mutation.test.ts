@@ -888,7 +888,10 @@ describe("map Mutation.uploadMapImage", () => {
       writerMembership,
     );
     imageSizeMock.mockReturnValue({ width: 2000, height: 1500 });
-    imageStorage.save.mockResolvedValue("/uploads/map-1/abc.png");
+    imageStorage.save.mockResolvedValue({
+      url: "/uploads/map-1/abc.png",
+      sizeBytes: 8,
+    });
     const updatedMap = { id: "map-1" };
     vi.mocked(mapService.uploadImage).mockResolvedValue(updatedMap as never);
     const context = makeContext(
@@ -916,7 +919,7 @@ describe("map Mutation.uploadMapImage", () => {
       url: "/uploads/map-1/abc.png",
       fileName: "fantasy-map.png",
       mimeType: "image/png",
-      sizeBytes: 4321,
+      sizeBytes: 8,
       width: 2000,
       height: 1500,
     });
@@ -933,7 +936,10 @@ describe("map Mutation.uploadMapImage EXIF orientation", () => {
       writerMembership,
     );
     imageSizeMock.mockReturnValue(dimensions);
-    imageStorage.save.mockResolvedValue("/uploads/map-1/abc.jpg");
+    imageStorage.save.mockResolvedValue({
+      url: "/uploads/map-1/abc.jpg",
+      sizeBytes: 8,
+    });
     vi.mocked(mapService.uploadImage).mockResolvedValue({
       id: "map-1",
     } as never);

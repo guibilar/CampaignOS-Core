@@ -104,6 +104,12 @@ function mergeMessage(
  */
 const MAX_UNREAD_COUNT = 99;
 
+/** How much each live stream had delivered at some moment. */
+interface LiveCounts {
+  messages: number;
+  revisions: number;
+}
+
 export interface UseCampaignChatFeedOptions {
   campaignId: string;
   // Messages fetched per page of history (also the page size loadMore appends).
@@ -139,6 +145,7 @@ export interface CampaignChatFeed {
   fetching: boolean;
   error: CombinedError | undefined;
   hasMore: boolean;
+  // Loads the next older page, or retries the last page when it failed.
   loadMore: () => void;
   refetch: () => void;
   // How many messages this member has not read and may read. Maintained
@@ -201,7 +208,7 @@ export function useCampaignChatFeed({
    * stale answers are ignored and the first fresh network page *replaces*
    * what is held instead of merging into it.
    */
-  const [reloading, setReloading] = useState(false);
+  const [reloading, setReloading] = useState<LiveCounts | false>(false);
 
   const [
     {
@@ -268,6 +275,10 @@ export function useCampaignChatFeed({
   const [lastCampaignId, setLastCampaignId] = useState(campaignId);
   const [lastPageData, setLastPageData] = useState(pageData);
   const [lastPageError, setLastPageError] = useState(pageError);
+  const [liveFloor, setLiveFloor] = useState<LiveCounts>({
+    messages: 0,
+    revisions: 0,
+  });
   if (campaignId !== lastCampaignId) {
     setLastCampaignId(campaignId);
     setPageMessages([]);
@@ -293,6 +304,10 @@ export function useCampaignChatFeed({
         setPageMessages(page.messages);
         setHasMore(page.hasMore);
         setNextCursor(page.nextCursor);
+        // The page speaks for everything that had arrived live when it was
+        // asked for. Merged on top of it, an older live message left a gap in
+        // the history between itself and the page that nothing filled in.
+        setLiveFloor(reloading);
         setReloading(false);
       }
     } else if (pageError && pageError !== lastPageError && !pageFetching) {
@@ -362,13 +377,12 @@ export function useCampaignChatFeed({
     accumulateRevisions,
   );
 
-  // Live arrivals before these indexes are dropped from the merge: set when
+  // Live arrivals before `liveFloor` are dropped from the merge: set when
   // this viewer's role changes and the feed reloads from the top. The live
   // streams keep what they delivered under the old role — a demoted
   // Co-Storyteller's screen held every STORYTELLER-channel line received this
   // session, and no later revision would ever reach them — so they are
   // floored and the reloaded page, read under the new role, is what remains.
-  const [liveFloor, setLiveFloor] = useState({ messages: 0, revisions: 0 });
   // A stream that restarted (another campaign, a pause) starts its
   // accumulation over, so a floor past its end belongs to the old one.
   const liveMessages = useMemo(
@@ -455,6 +469,20 @@ export function useCampaignChatFeed({
     return counted.size;
   }, [messages, liveMessages, currentUserId, countedThrough, readThrough]);
 
+  // Read when a reload is asked for, which can be after an await in the
+  // catch-up below, so a captured count would be out of date.
+  const liveCounts = useMemo(
+    () => ({
+      messages: liveData?.length ?? 0,
+      revisions: revisionData?.length ?? 0,
+    }),
+    [liveData?.length, revisionData?.length],
+  );
+  const liveCountsRef = useRef(liveCounts);
+  useEffect(() => {
+    liveCountsRef.current = liveCounts;
+  }, [liveCounts]);
+
   const refetch = useCallback(() => {
     setPageMessages([]);
     setRecovered([]);
@@ -466,7 +494,7 @@ export function useCampaignChatFeed({
     setHasMore(true);
     setNextCursor(undefined);
     setLastPageError(pageError);
-    setReloading(true);
+    setReloading(liveCountsRef.current);
     if (cursor === undefined) {
       reexecutePageQuery({ requestPolicy: "network-only" });
     } else {
@@ -477,7 +505,22 @@ export function useCampaignChatFeed({
   }, [cursor, pageError, reexecutePageQuery]);
 
   function loadMore() {
-    if (!hasMore || pageFetching) {
+    if (pageFetching) {
+      return;
+    }
+
+    // The page asked for last never arrived, so ask for it again. Setting the
+    // same cursor would send nothing; a failed first page is a failed reload.
+    if (pageError) {
+      if (cursor === undefined) {
+        refetch();
+      } else {
+        reexecutePageQuery({ requestPolicy: "network-only" });
+      }
+      return;
+    }
+
+    if (!hasMore) {
       return;
     }
 
@@ -711,20 +754,13 @@ export function useCampaignChatFeed({
     NO_RESOURCES,
     useCallback(() => {
       if (!pause) {
-        setLiveFloor({
-          messages: liveData?.length ?? 0,
-          revisions: revisionData?.length ?? 0,
-        });
+        // At once, not when the reload lands: these may be lines the viewer
+        // may no longer read.
+        setLiveFloor(liveCountsRef.current);
         refetch();
         reexecuteUnreadQuery({ requestPolicy: "network-only" });
       }
-    }, [
-      pause,
-      refetch,
-      reexecuteUnreadQuery,
-      liveData?.length,
-      revisionData?.length,
-    ]),
+    }, [pause, refetch, reexecuteUnreadQuery]),
   );
 
   // Kept alongside the reconnect signal, and only here. Everywhere else a wake

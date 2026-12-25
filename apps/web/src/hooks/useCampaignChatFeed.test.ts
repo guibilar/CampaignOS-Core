@@ -1212,3 +1212,70 @@ describe("useCampaignChatFeed reload after a demotion", () => {
     expect(result.current.hasMore).toBe(true);
   });
 });
+
+describe("useCampaignChatFeed reload and retry", () => {
+  const pageOf = (messages: ChatMessageRow[], hasMore: boolean) => ({
+    data: {
+      campaignChatMessages: {
+        messages,
+        hasMore,
+        nextCursor: null,
+        syncedAt: SYNCED_AT,
+      },
+    },
+    fetching: false,
+    stale: false,
+  });
+  const newest = makeMessage("m9", "2026-06-01T10:00:09.000Z");
+  const oldLive = makeMessage("m2", "2026-06-01T10:00:02.000Z");
+
+  function render(current: { page: unknown }) {
+    const { reexecutePageQuery } = setup({ liveMessages: [oldLive] });
+    const base = vi.mocked(useQuery).getMockImplementation()!;
+    vi.mocked(useQuery).mockImplementation(((args: { query: unknown }) =>
+      args.query === UnreadChatCountDocument
+        ? base(args as never)
+        : [current.page, reexecutePageQuery]) as never);
+    return {
+      reexecutePageQuery,
+      ...renderHook(() =>
+        useCampaignChatFeed({ campaignId: "camp-1", pageSize: 50 }),
+      ),
+    };
+  }
+
+  // Left on top of the reloaded page, an old live message hid the gap between
+  // itself and the page: paging on from the page skipped nothing visible.
+  it("drops live messages the reloaded page does not reach back to", () => {
+    const current = { page: pageOf([], false) as unknown };
+    const { result, rerender } = render(current);
+    expect(result.current.messages.map((m) => m.id)).toEqual(["m2"]);
+
+    act(() => result.current.refetch());
+    current.page = pageOf([newest], true);
+    rerender();
+
+    expect(result.current.messages.map((m) => m.id)).toEqual(["m9"]);
+  });
+
+  it("keeps live messages when the reload fails, and retries it", () => {
+    const current = { page: pageOf([], false) as unknown };
+    const { result, rerender, reexecutePageQuery } = render(current);
+
+    act(() => result.current.refetch());
+    current.page = {
+      data: undefined,
+      error: new Error("502"),
+      fetching: false,
+      stale: false,
+    };
+    rerender();
+    expect(result.current.messages.map((m) => m.id)).toEqual(["m2"]);
+
+    reexecutePageQuery.mockClear();
+    act(() => result.current.loadMore());
+    expect(reexecutePageQuery).toHaveBeenCalledWith({
+      requestPolicy: "network-only",
+    });
+  });
+});

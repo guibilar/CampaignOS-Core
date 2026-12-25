@@ -356,7 +356,7 @@ export function SoundboardWindow() {
   const [busy, setBusy] = useState(false);
   const [youtubeUrl, setYoutubeUrl] = useState("");
 
-  const [{ data: library }, refetchLibrary] = useQuery({
+  const [{ data: library, error: libraryError }, refetchLibrary] = useQuery({
     query: CampaignAudioTracksDocument,
     variables: { campaignId },
     requestPolicy: "cache-and-network",
@@ -584,7 +584,25 @@ export function SoundboardWindow() {
 
         {error ? <p className={styles.error}>{error}</p> : null}
 
-        {tracks.length === 0 ? (
+        {!library && libraryError ? (
+          <EmptyState
+            variant="panel"
+            role="alert"
+            title="Couldn't load the library"
+            action={
+              <Button
+                variant="secondary"
+                onClick={() =>
+                  refetchLibrary({ requestPolicy: "network-only" })
+                }
+              >
+                Try again
+              </Button>
+            }
+          >
+            {formatGraphQLError(libraryError)}
+          </EmptyState>
+        ) : tracks.length === 0 ? (
           <EmptyState variant="panel" title="No tracks yet">
             Upload an MP3, M4A, OGG, WAV or WEBM file to build this
             campaign&apos;s library.

@@ -31,7 +31,8 @@
     "react-leaflet": "^5.0.0",
     "react-router-dom": "^7.18.7",
     "rehype-sanitize": "^6.0.0",
-    "urql": "^5.0.5"
+    "urql": "^5.0.5",
+    "wonka": "^6.3.6"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -20,6 +20,7 @@ import type { MapVisibility } from "../gql/graphql";
 import type { AddEditMode } from "../hooks/useAddEditWindow";
 import { useAllMarkers } from "../hooks/useAllMarkers";
 import { useAllTerritories } from "../hooks/useAllTerritories";
+import { useLatestError } from "../hooks/useLatestError";
 import { formatGraphQLError } from "../lib/graphqlError";
 import {
   isHiddenFromPlayers,
@@ -168,11 +169,13 @@ export function MapFormWindow({
     }
   }
 
-  const formError = formatGraphQLError(
-    mode.mode === "create"
-      ? createState.error
-      : (renameState.error ?? visibilityState.error ?? deleteState.error),
+  const latestError = useLatestError(
+    createState.error,
+    renameState.error,
+    visibilityState.error,
+    deleteState.error,
   );
+  const formError = formatGraphQLError(latestError);
 
   return (
     <Form onSubmit={handleSubmit} onChange={() => setDirty(true)}>

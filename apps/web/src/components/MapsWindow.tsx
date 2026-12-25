@@ -169,8 +169,10 @@ export function MapsWindow() {
     query: CampaignDocument,
     variables: { id: campaignId },
   });
-  const [{ data: mapsData, fetching: mapsFetching }, reexecuteMaps] =
-    useAllMaps({ campaignId });
+  const [
+    { data: mapsData, fetching: mapsFetching, error: mapsError },
+    reexecuteMaps,
+  ] = useAllMaps({ campaignId });
 
   const maps: MapRow[] = useMemo(() => mapsData?.maps ?? [], [mapsData]);
 
@@ -286,7 +288,9 @@ export function MapsWindow() {
   } = useMapViewport(campaignId, selectedMapId ?? "", viewportSpace);
   const [broadcastTarget, setBroadcastTarget] =
     useState<BroadcastTarget>(ALL_PLAYERS_TARGET);
-  const [syncSent, setSyncSent] = useState(false);
+  // The map the last viewport sync was sent for, so the confirmation goes
+  // when another map is on screen.
+  const [syncedMapId, setSyncedMapId] = useState<string | null>(null);
   const [drawMode, setDrawMode] = useState<MapDrawMode>("none");
   // A half-drawn ring or a reshape in progress: closing or minimizing the
   // window (whose content unmounts) would throw it away, so the chrome asks.
@@ -587,7 +591,7 @@ export function MapsWindow() {
     if (!selectedMapId || !liveViewport) {
       return;
     }
-    setSyncSent(false);
+    setSyncedMapId(null);
     const result = await forceSyncViewport({
       input: {
         campaignId,
@@ -598,7 +602,7 @@ export function MapsWindow() {
       },
     });
     if (result.data?.forceSyncViewport) {
-      setSyncSent(true);
+      setSyncedMapId(selectedMapId);
     }
   }
 
@@ -1030,7 +1034,13 @@ export function MapsWindow() {
   );
 
   const fetching = mapsFetching || markersFetching || territoriesFetching;
-  useWindowChromeSync(fetching, refetch);
+  // The title bar's refresh re-reads the list too: with no map held (the list
+  // itself failed) there are no features to ask for, and it did nothing.
+  const refreshAll = useCallback(() => {
+    reexecuteMaps({ requestPolicy: "network-only" });
+    refetch();
+  }, [reexecuteMaps, refetch]);
+  useWindowChromeSync(fetching, refreshAll);
 
   // Only the very first load blocks. Saving a marker triggers a network-only
   // refetch, and unmounting the canvas for that would rebuild the Leaflet map
@@ -1041,7 +1051,9 @@ export function MapsWindow() {
     (maps.length === 0 || Boolean(markersData && territoriesData));
   const gate = windowQueryGate({
     fetching: fetching && !loaded,
-    error: featureError,
+    // A failed re-read leaves the map on screen (reported below) rather than
+    // unmounting the canvas and whatever is being drawn on it.
+    error: loaded ? undefined : (mapsError ?? featureError),
     noun: "map",
     errorNoun: "the map",
   });
@@ -1080,6 +1092,11 @@ export function MapsWindow() {
 
   return (
     <div className={styles.wrap}>
+      {featureError ? (
+        <FormError>
+          Couldn&apos;t refresh the map. It may be out of date.
+        </FormError>
+      ) : null}
       <div className={styles.mapTabs}>
         {maps.map((map) => (
           <Button
@@ -1329,7 +1346,7 @@ export function MapsWindow() {
           {/* Rendered outside the overflow panel — the panel closes on
               click, but this feedback (from the click just made inside it)
               still needs to be visible afterward. */}
-          {syncSent ? (
+          {syncedMapId !== null && syncedMapId === selectedMapId ? (
             <span className={styles.syncSuccess}>Viewport synced.</span>
           ) : null}
           {actionError ? <FormError>{actionError}</FormError> : null}

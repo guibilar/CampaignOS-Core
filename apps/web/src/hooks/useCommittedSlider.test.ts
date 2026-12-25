@@ -25,6 +25,23 @@ describe("useCommittedSlider", () => {
     expect(commit).not.toHaveBeenCalled();
   });
 
+  // The first commit's answer used to clear whatever was pending, so a second
+  // drag begun while it was in flight snapped back under the pointer.
+  it("keeps a newer drag when an earlier commit lands", async () => {
+    let land: () => void = () => {};
+    const commit = vi.fn(
+      () => new Promise<void>((resolve) => (land = resolve)),
+    );
+    const { result } = renderHook(() => useCommittedSlider(0.8, commit));
+
+    act(() => result.current.onChange(change(0.5)));
+    act(() => result.current.onPointerUp());
+    act(() => result.current.onChange(change(0.2)));
+    await act(async () => land());
+
+    expect(result.current.value).toBe(0.2);
+  });
+
   it("commits once, with where it was let go", () => {
     const commit = vi.fn();
     const { result } = renderHook(() => useCommittedSlider(0.8, commit));

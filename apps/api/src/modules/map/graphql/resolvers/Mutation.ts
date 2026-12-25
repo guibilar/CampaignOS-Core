@@ -1,4 +1,5 @@
 import { imageSize } from "image-size";
+import { drawnImageDimensions } from "../../../../shared/drawnImageDimensions";
 import { MapVisibility, ValidationError } from "@campaignos/domain";
 
 import type { GraphQLContext } from "../../../../graphql/context";
@@ -134,16 +135,13 @@ async function readUploadedImage(file: File) {
   // anything else this upload would do.
   assertImageDimensionsWithinLimits(dimensions.width, dimensions.height);
 
-  // The map's coordinate space is the picture as browsers draw it, and they
-  // honour EXIF orientation: a phone photo stored as 4032x3024 with
-  // orientation 6 or 8 renders as 3024x4032. The raw dimensions would squash
-  // it into the wrong bounds. Orientations 5-8 are the quarter turns.
-  const quarterTurned =
-    dimensions.orientation !== undefined &&
-    dimensions.orientation >= 5 &&
-    dimensions.orientation <= 8;
-  const width = quarterTurned ? dimensions.height : dimensions.width;
-  const height = quarterTurned ? dimensions.width : dimensions.height;
+  // The map's coordinate space is the picture as browsers draw it; the raw
+  // dimensions of a rotated photo would squash it into the wrong bounds.
+  const { width, height } = drawnImageDimensions({
+    width: dimensions.width,
+    height: dimensions.height,
+    orientation: dimensions.orientation,
+  });
 
   const bufferedFile: UploadableFile = {
     name: file.name,
@@ -327,13 +325,13 @@ export const Mutation = {
       return await context.imageStorage.saveAndCommit(
         args.mapId,
         bufferedFile,
-        (url) =>
+        (url, sizeBytes) =>
           context.mapService.uploadImage({
             mapId: args.mapId,
             url,
             fileName: args.file.name,
             mimeType: args.file.type,
-            sizeBytes: args.file.size,
+            sizeBytes,
             width,
             height,
           }),

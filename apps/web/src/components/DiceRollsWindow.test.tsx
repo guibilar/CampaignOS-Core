@@ -1,3 +1,4 @@
+import { failQuery } from "../lib/failQueryStub";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -612,5 +613,17 @@ describe("the no-character notice", () => {
         ) ?? "{}",
       ),
     ).toEqual({ "camp-1": true });
+  });
+});
+
+describe("DiceRollsWindow — a page that fails to load", () => {
+  it("keeps the rolls it has and offers a retry", async () => {
+    setupMocks({ liveRolls: [{ ...makeRoll("r1", null), total: 77 }] });
+    const reexecute = failQuery(CampaignDiceRollsDocument);
+    renderWindow();
+
+    expect(screen.getByText("77")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(reexecute).toHaveBeenCalledTimes(1);
   });
 });
