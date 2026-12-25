@@ -156,6 +156,20 @@ function setupMocks({
     fetching: false,
     stale: false,
   };
+  // The clock re-anchors on every new `serverNow`, so one minted per render
+  // loops whenever a render takes longer than the clock's millisecond.
+  const soundscapeResult = {
+    data: {
+      campaignSoundscape: {
+        campaignId: "campaign-1",
+        serverNow: new Date().toISOString(),
+        maxChannels: 8,
+        channels: [],
+      },
+    },
+    fetching: false,
+    stale: false,
+  };
   const userLookupResult = {
     data: { userByCampaignOsNumber: null },
     fetching: false,
@@ -256,21 +270,7 @@ function setupMocks({
 
     // SoundboardWidget is mounted unconditionally too, for the same reason.
     if (args.query === CampaignSoundscapeDocument) {
-      return [
-        {
-          data: {
-            campaignSoundscape: {
-              campaignId: "campaign-1",
-              serverNow: new Date().toISOString(),
-              maxChannels: 8,
-              channels: [],
-            },
-          },
-          fetching: false,
-          stale: false,
-        },
-        vi.fn(),
-      ];
+      return [soundscapeResult, vi.fn()];
     }
 
     // The ⌘K palette is mounted unconditionally and asks searchCampaign as
