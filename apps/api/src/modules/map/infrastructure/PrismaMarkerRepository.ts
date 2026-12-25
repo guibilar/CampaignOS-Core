@@ -11,6 +11,7 @@ import { prisma } from "@campaignos/database";
 import type { Prisma } from "@campaignos/database";
 import { MarkerMapper } from "./MarkerMapper";
 import { MAX_LIST_RESULTS } from "@campaignos/database";
+import { withMissingParentMapped } from "../../../shared/missingParent";
 
 function visibilityWhere(
   visibilities: readonly MapVisibility[] | null | undefined,
@@ -91,7 +92,13 @@ export class PrismaMarkerRepository implements MarkerRepository {
   }
 
   async create(marker: Marker): Promise<void> {
-    await prisma.marker.create({ data: MarkerMapper.toPersistence(marker) });
+    await withMissingParentMapped(
+      () =>
+        prisma.marker.create({
+          data: MarkerMapper.toPersistence(marker),
+        }),
+      "Map not found.",
+    );
   }
 
   // Only the columns this request changed, and only while the row exists:

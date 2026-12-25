@@ -34,6 +34,12 @@ export interface FindVisibleNotesPageQuery {
   limit: number;
 }
 
+/** The reads a check of the note tree needs. */
+export type NoteTreeReader = Pick<
+  NoteRepository,
+  "findById" | "findChildrenPage"
+>;
+
 export interface NoteRepository {
   findById(id: NoteId): Promise<Note | null>;
 
@@ -146,14 +152,17 @@ export interface NoteRepository {
    * cannot both pass their cycle/depth checks against a tree the other is
    * about to change (X under Y and Y under X at once would leave each the
    * other's parent and both unreachable from every root). `setParent` writes
-   * only `parentNoteId`, inside the locked transaction; reads `run` makes
-   * through the repository see every move committed before the lock was
-   * granted. Throws NotFoundError from `setParent` when the note is gone.
+   * only `parentNoteId`, inside the locked transaction. `run` must read the
+   * tree through `tree`, which uses that transaction too: a read through the
+   * repository needs a second connection while the first is held, and enough
+   * moves at once then wait on each other for one. Throws NotFoundError from
+   * `setParent` when the note is gone.
    */
   withMoveLock<T>(
     campaignId: string,
     run: (
       setParent: (noteId: NoteId, parentNoteId: NoteId | null) => Promise<void>,
+      tree: NoteTreeReader,
     ) => Promise<T>,
   ): Promise<T>;
 
@@ -161,8 +170,16 @@ export interface NoteRepository {
    * Persists the note and replaces its outgoing links in one transaction,
    * so a failure partway through can't leave the note saved with stale or
    * missing links.
+   *
+   * `verifyTree` runs first, holding the campaign's note-tree lock (see
+   * withMoveLock): a note filed under a parent passes it to check that the
+   * parent is still there and still shallow enough. A throw creates nothing.
    */
-  createWithLinks(note: Note, links: NoteLink[]): Promise<void>;
+  createWithLinks(
+    note: Note,
+    links: NoteLink[],
+    options?: { verifyTree?: (tree: NoteTreeReader) => Promise<void> },
+  ): Promise<void>;
 
   /**
    * As `update`, plus replacing the note's outgoing links — or leaving them

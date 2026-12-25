@@ -23,6 +23,11 @@ export interface CharacterSheetSlotProps {
   entityType: string;
   campaignId: string;
   extensionValues: Record<string, EntityFieldValue>;
+  // The sheet as the server holds it. Differs from `extensionValues` only
+  // while the viewer's own change awaits approval: `extensionValues` is then
+  // the proposal, so that they can go on editing it. A roll is checked against
+  // the saved sheet, so roll from these values. Omitted = the same.
+  savedExtensionValues?: Record<string, EntityFieldValue>;
   // True when the viewer may edit this sheet — campaign writer roles and,
   // for a Player Character, its owning player. Named for the historical
   // writer-only case; a plugin should read it strictly as "may edit".

@@ -29,7 +29,20 @@ import type { CampaignMember } from "@campaignos/domain";
 export function mayLearnId(
   audience: ChangeAudience,
   membership: CampaignMember,
+  resource: CampaignDataResource,
 ): boolean {
+  // The one level the Storyteller tier does not see through: a handout is
+  // read by its author and its recipients (canViewNoteRecord), where a
+  // TARGETED relationship is open to every Storyteller. With no recipients
+  // left it reads as PRIVATE, which the tier does see.
+  if (
+    resource === "NOTE" &&
+    audience.kind === "TARGETED" &&
+    audience.recipientIds.length > 0
+  ) {
+    return audience.recipientIds.includes(membership.UserId.toString());
+  }
+
   if (isStorytellerTier(membership.Role)) {
     return true;
   }
@@ -101,7 +114,11 @@ export const Subscription = {
         return null;
       }
 
-      const learnsId = mayLearnId(payload.audience, membership);
+      const learnsId = mayLearnId(
+        payload.audience,
+        membership,
+        payload.resource,
+      );
       const viewerId = membership.UserId.toString();
 
       return {

@@ -243,6 +243,17 @@ export class PrismaRelationshipRepository implements RelationshipRepository {
     // between this request's read and its write.
     await withEdgeConflictMapped(() =>
       prisma.$transaction(async (tx) => {
+        // Members before the edge, the order a member removal takes the same
+        // rows in. The other way round, the two could each hold what the
+        // other waits for.
+        if (recipients !== undefined) {
+          await lockCampaignMembers(
+            tx,
+            relationship.CampaignId,
+            relationship.RecipientIds.map((id) => id.toString()),
+            RELATIONSHIP_RECIPIENTS_GONE_MESSAGE,
+          );
+        }
         const { count } = await tx.relationship.updateMany({
           where: { id, deletedAt: null },
           data: { ...changed, updatedAt: relationship.UpdatedAt },
@@ -251,12 +262,6 @@ export class PrismaRelationshipRepository implements RelationshipRepository {
           throw new NotFoundError("Relationship not found.");
         }
         if (recipients !== undefined) {
-          await lockCampaignMembers(
-            tx,
-            relationship.CampaignId,
-            relationship.RecipientIds.map((id) => id.toString()),
-            RELATIONSHIP_RECIPIENTS_GONE_MESSAGE,
-          );
           await tx.relationshipRecipient.deleteMany({
             where: { relationshipId: id },
           });

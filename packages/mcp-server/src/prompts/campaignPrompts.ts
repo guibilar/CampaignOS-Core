@@ -22,6 +22,7 @@ import {
 import {
   campaignUri,
   entityUri,
+  eventUri,
   noteUri,
   sessionUri,
   withUris,
@@ -334,7 +335,11 @@ export const whatsChangedSince: PromptDefinition = {
         "sessions",
       ),
       events: withCapNote(
-        listResult(digestPage(changed(data.events))),
+        listResult(
+          digestPage(
+            withUris(changed(data.events), (id) => eventUri(campaignId, id)),
+          ),
+        ),
         data.events,
         "events",
         TIMELINE_EVENT_CAP,

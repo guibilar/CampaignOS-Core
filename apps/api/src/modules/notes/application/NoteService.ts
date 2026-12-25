@@ -10,6 +10,7 @@ import {
   NoteLink,
   NoteLinkRepository,
   NoteRepository,
+  type NoteTreeReader,
   NoteViewer,
   NoteVisibility,
   NotFoundError,
@@ -21,6 +22,7 @@ import {
   MAX_TARGETED_RECIPIENTS,
   resolveCampaignRecipients,
 } from "../../../shared/campaignRecipients";
+import { assertNoNullFields } from "../../../shared/nullableInput";
 import {
   hasPinnedLinks,
   parseNoteLinks,
@@ -138,12 +140,26 @@ export class NoteService {
     });
 
     const links = await this.resolveAndPinLinks(note);
-    await this.repository.createWithLinks(note, links);
+    if (parentNoteId === null) {
+      await this.repository.createWithLinks(note, links);
+    } else {
+      // The parent was checked above, before the links were resolved; it can
+      // have been deleted or moved deeper since. Checked again under the lock
+      // that deletes and moves take, so the answer still holds at the insert.
+      await this.repository.createWithLinks(note, links, {
+        verifyTree: async (tree) => {
+          await this.resolveParent(note.CampaignId, parentNoteId.toString(), {
+            tree,
+          });
+        },
+      });
+    }
 
     return note;
   }
 
   async updateNote(dto: UpdateNoteDto): Promise<Note> {
+    assertNoNullFields(dto, ["title", "content", "visibility", "recipientIds"]);
     const expectedUpdatedAt = parseExpectedUpdatedAt(dto.expectedUpdatedAt);
 
     for (let attempt = 1; ; attempt++) {
@@ -350,12 +366,15 @@ export class NoteService {
   }
 
   /** Every direct child of `noteId`, however many (system-level walks). */
-  private async listAllChildren(noteId: string): Promise<Note[]> {
+  private async listAllChildren(
+    noteId: string,
+    tree: NoteTreeReader,
+  ): Promise<Note[]> {
     const all: Note[] = [];
     let afterId: string | undefined;
 
     for (;;) {
-      const page = await this.repository.findChildrenPage(noteId, {
+      const page = await tree.findChildrenPage(noteId, {
         afterId,
         limit: CHILD_BATCH_SIZE,
       });
@@ -403,8 +422,8 @@ export class NoteService {
     // so a move can no longer revert a concurrent edit of the note's text.
     return this.repository.withMoveLock(
       existing.CampaignId,
-      async (setParent) => {
-        const note = await this.repository.findById(noteId);
+      async (setParent, tree) => {
+        const note = await tree.findById(noteId);
         if (!note) {
           throw new NotFoundError("Note not found.");
         }
@@ -415,8 +434,11 @@ export class NoteService {
           const parent = await this.resolveParent(
             note.CampaignId,
             parentNoteId,
-            note.Id,
-            await this.subtreeHeight(note),
+            {
+              tree,
+              excludeNoteId: note.Id,
+              carriedHeight: await this.subtreeHeight(note, tree),
+            },
           );
           note.moveTo(parent.Id);
         }
@@ -814,16 +836,21 @@ export class NoteService {
    * and land its leaves well past MAX_NOTE_DEPTH. Stops once the cap is
    * already exceeded, which also bounds the walk.
    */
-  private async subtreeHeight(note: Note): Promise<number> {
+  private async subtreeHeight(
+    note: Note,
+    tree: NoteTreeReader,
+  ): Promise<number> {
     let level = [note];
     let height = 0;
 
     while (height < MAX_NOTE_DEPTH) {
-      const children = (
-        await Promise.all(
-          level.map((current) => this.listAllChildren(current.Id.toString())),
-        )
-      ).flat();
+      // One at a time: the reads share the lock transaction's connection.
+      const children: Note[] = [];
+      for (const current of level) {
+        children.push(
+          ...(await this.listAllChildren(current.Id.toString(), tree)),
+        );
+      }
 
       if (children.length === 0) {
         break;
@@ -839,13 +866,20 @@ export class NoteService {
   private async resolveParent(
     campaignId: string,
     parentNoteId: string,
-    excludeNoteId?: NoteId,
-    // Levels of descendants travelling with the note (see subtreeHeight).
-    carriedHeight = 0,
+    options: {
+      /** Where to read from: the tree lock's own transaction, when under it. */
+      tree?: NoteTreeReader;
+      excludeNoteId?: NoteId;
+      /** Levels of descendants travelling with the note (see subtreeHeight). */
+      carriedHeight?: number;
+    } = {},
   ): Promise<Note> {
-    const parent = await this.repository.findById(
-      NoteId.fromString(parentNoteId),
-    );
+    const {
+      tree = this.repository,
+      excludeNoteId,
+      carriedHeight = 0,
+    } = options;
+    const parent = await tree.findById(NoteId.fromString(parentNoteId));
 
     if (!parent) {
       throw new NotFoundError("Parent note not found.");
@@ -873,7 +907,7 @@ export class NoteService {
         break;
       }
 
-      ancestor = await this.repository.findById(ancestor.ParentNoteId);
+      ancestor = await tree.findById(ancestor.ParentNoteId);
       depth++;
     }
 

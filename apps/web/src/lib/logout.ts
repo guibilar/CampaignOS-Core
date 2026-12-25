@@ -6,6 +6,9 @@
 import { LINK_TOKEN_KEYS_KEPT_ACROSS_RESET } from "./linkToken";
 
 const APP_STORAGE_PREFIX = "campaignos:";
+// Three keys were once written with a dot instead. They are swept too, so a
+// browser that still holds one does not hand it to the next user.
+const LEGACY_STORAGE_PREFIX = "campaignos.";
 
 // A `useMutation` execute function narrowed to what logout needs: called with
 // no meaningful variables, returns a promise. Kept loose so every call site
@@ -16,7 +19,13 @@ export type RunLogout = () => Promise<unknown>;
 // unrelated keys untouched. Snapshots the keys first because removeItem
 // mutates the collection length mid-iteration.
 export function clearAppLocalStorage(): void {
-  clearPrefixed(localStorage);
+  try {
+    clearPrefixed(localStorage);
+  } catch {
+    // Storage blocked (strict privacy mode, a sandboxed frame): nothing was
+    // persisted there, and throwing here would strand the user before the
+    // navigation in resetAndNavigate.
+  }
 }
 
 // The same sweep over sessionStorage, which survives a full reload within the
@@ -53,7 +62,10 @@ function clearPrefixed(storage: Storage): void {
   const keys: string[] = [];
   for (let i = 0; i < storage.length; i += 1) {
     const key = storage.key(i);
-    if (key?.startsWith(APP_STORAGE_PREFIX)) {
+    if (
+      key?.startsWith(APP_STORAGE_PREFIX) ||
+      key?.startsWith(LEGACY_STORAGE_PREFIX)
+    ) {
       keys.push(key);
     }
   }

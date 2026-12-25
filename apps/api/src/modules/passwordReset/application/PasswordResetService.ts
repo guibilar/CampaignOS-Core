@@ -42,7 +42,8 @@ export class PasswordResetService {
     try {
       const normalizedEmail = User.normalizeEmail(email);
       const user = await this.userRepository.findByEmail(normalizedEmail);
-      if (!user) {
+      // A banned account answers like an unknown address: same floor, no mail.
+      if (!user || user.isBanned()) {
         // No equalizing busywork needed here anymore: the latency floor in the
         // finally block makes this branch indistinguishable from the one below
         // regardless of how much less work it does.
@@ -89,6 +90,7 @@ export class PasswordResetService {
         if (
           !current ||
           current.isDeleted() ||
+          current.isBanned() ||
           current.Email !== normalizedEmail
         ) {
           await this.passwordResetTokenRepository.invalidateActiveForUser(

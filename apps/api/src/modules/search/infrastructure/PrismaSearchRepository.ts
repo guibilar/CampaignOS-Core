@@ -178,7 +178,8 @@ export class PrismaSearchRepository implements SearchRepository {
     );
 
     const records = await prisma.entity.findMany({
-      where: { id: { in: rows.map((row) => row.id) } },
+      // Deleted since it was ranked: gone, as in every other read.
+      where: { id: { in: rows.map((row) => row.id) }, deletedAt: null },
     });
 
     return {
@@ -214,7 +215,8 @@ export class PrismaSearchRepository implements SearchRepository {
     );
 
     const records = await prisma.note.findMany({
-      where: { id: { in: rows.map((row) => row.id) } },
+      // Deleted since it was ranked: gone, as in every other read.
+      where: { id: { in: rows.map((row) => row.id) }, deletedAt: null },
       // Without this a whisper-equivalent — a TARGETED handout — hydrates
       // with an empty recipient list and canViewNote hides it from the very
       // people it was addressed to. Same reason ChatMessageMapper insists.

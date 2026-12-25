@@ -56,7 +56,7 @@ const LOAD_MORE_THRESHOLD_PX = 150;
  * Keyed the same way as ChatWindow's in-character register (one object keyed
  * by campaign id under one key), so the two read alike.
  */
-const CHARACTER_NOTICE_KEY = "campaignos.diceRolls.characterNoticeDismissed";
+const CHARACTER_NOTICE_KEY = "campaignos:diceRolls.characterNoticeDismissed";
 
 function readNoticeDismissed(campaignId: string): boolean {
   try {

@@ -83,6 +83,17 @@ type CampaignRow = { id: string; name: string; description?: string };
 export async function listCampaignsFor(
   context: ResourceContext,
 ): Promise<CampaignRow[]> {
+  return (await readCampaignLists(context)).campaigns;
+}
+
+/**
+ * As listCampaignsFor, plus the longer of the two lists it merged. The API
+ * caps each on its own, so only one of them reaching the cap means rows are
+ * missing; their sum passing it means nothing.
+ */
+export async function readCampaignLists(
+  context: ResourceContext,
+): Promise<{ campaigns: CampaignRow[]; longestSource: CampaignRow[] }> {
   const data = await context.client.request<{
     campaigns: CampaignRow[];
     myScenarios?: CampaignRow[] | null;
@@ -91,14 +102,20 @@ export async function listCampaignsFor(
   const seen = new Set<string>();
   const merged: CampaignRow[] = [];
 
-  for (const row of [...data.campaigns, ...(data.myScenarios ?? [])]) {
+  const scenarios = data.myScenarios ?? [];
+
+  for (const row of [...data.campaigns, ...scenarios]) {
     if (!seen.has(row.id)) {
       seen.add(row.id);
       merged.push(row);
     }
   }
 
-  return merged;
+  return {
+    campaigns: merged,
+    longestSource:
+      scenarios.length > data.campaigns.length ? scenarios : data.campaigns,
+  };
 }
 
 /** The API's page size for `Entity.backlinks` / `Note.backlinks`. */

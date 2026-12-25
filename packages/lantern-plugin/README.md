@@ -11,7 +11,7 @@ campaign.
 - **A check:** roll two ten-sided dice and add the attribute. The check succeeds
   when the total reaches the difficulty: 9, 12, or 15.
 - **Beacon and gutter:** two tens always succeed. Two ones always fail.
-- **Light:** spend 1 Light before a roll to add 3.
+- **Light:** spend 1 Light on a roll to add 3. A sheet with no Light left cannot do it.
 - **Combat:** the highest Wits acts first. A hit removes vigor equal to the
   attacker's harm.
 

@@ -435,3 +435,22 @@ describe("MarkerService", () => {
     });
   });
 });
+
+describe("MarkerService.updateMarker with an explicit null", () => {
+  it.each(["name", "lat", "lng", "visibility"] as const)(
+    "refuses it for %s before reading anything",
+    async (field) => {
+      const repository = makeRepository();
+      const service = new MarkerService(
+        repository,
+        makeEntityRepository(),
+        makeMapRepository(),
+      );
+
+      await expect(
+        service.updateMarker({ id: "marker-1", [field]: null }),
+      ).rejects.toThrow(ValidationError);
+      expect(repository.findById).not.toHaveBeenCalled();
+    },
+  );
+});

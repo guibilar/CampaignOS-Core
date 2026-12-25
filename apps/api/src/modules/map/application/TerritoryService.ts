@@ -12,6 +12,7 @@ import {
   readableMapVisibilities,
   type CampaignRole,
 } from "@campaignos/domain";
+import { assertNoNullFields } from "../../../shared/nullableInput";
 import { MapFeatureAccess, normalizeEntityId } from "./MapFeatureAccess";
 
 export interface CreateTerritoryDto {
@@ -67,6 +68,7 @@ export class TerritoryService {
   }
 
   async updateTerritory(input: UpdateTerritoryDto): Promise<Territory> {
+    assertNoNullFields(input, ["name", "type", "geometry", "visibility"]);
     const dto = { ...input, entityId: normalizeEntityId(input.entityId) };
     const territory = await this.getTerritory(dto.id);
 

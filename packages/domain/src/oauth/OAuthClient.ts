@@ -72,7 +72,11 @@ export function isAllowedRedirectUri(value: string): boolean {
   }
 
   if (url.protocol === "http:") {
-    return url.hostname === "127.0.0.1" || url.hostname === "localhost";
+    return (
+      url.hostname === "127.0.0.1" ||
+      url.hostname === "[::1]" ||
+      url.hostname === "localhost"
+    );
   }
 
   // A private-use scheme, which by RFC 8252 must be dotted and cannot be one

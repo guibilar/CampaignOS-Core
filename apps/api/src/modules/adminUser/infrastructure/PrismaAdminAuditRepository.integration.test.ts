@@ -88,6 +88,37 @@ describe("PrismaAdminAuditRepository.recordWithUserUpdate", () => {
     ).toBe(0);
   });
 
+  it("retires mailed reset and email-change links on ban", async () => {
+    const user = await createUser();
+    const userId = user.Id.toString();
+    const expiresAt = new Date(Date.now() + 60_000);
+    await prisma.passwordResetToken.create({
+      data: {
+        id: randomUUID(),
+        userId,
+        tokenHash: randomUUID(),
+        expiresAt,
+      },
+    });
+    const newEmail = `banned-${randomUUID()}@example.com`;
+    await prisma.emailChangeRequest.create({
+      data: {
+        id: randomUUID(),
+        userId,
+        newEmail,
+        tokenHash: randomUUID(),
+        expiresAt,
+      },
+    });
+    user.ban();
+
+    await repository.recordWithUserUpdate(user, entryFor(user));
+
+    const where = { userId, usedAt: null };
+    expect(await prisma.passwordResetToken.count({ where })).toBe(0);
+    expect(await prisma.emailChangeRequest.count({ where })).toBe(0);
+  });
+
   // A ban built from a read taken before the account was deleted used to
   // write the whole stale row back: old email, deletedAt null.
   it("does not resurrect an account deleted after the read", async () => {

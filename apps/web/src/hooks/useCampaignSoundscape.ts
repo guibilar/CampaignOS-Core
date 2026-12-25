@@ -26,7 +26,7 @@ const TICK_MS = 500;
 // anything. The drift tolerance keeps a correct element from being re-seeked.
 export const DRIFT_RECONCILE_MS = 30_000;
 
-const LEVELS_KEY = "campaignos.soundscape.levels";
+const LEVELS_KEY = "campaignos:soundscape.levels";
 
 type AudioContextConstructor = new () => AudioContext;
 

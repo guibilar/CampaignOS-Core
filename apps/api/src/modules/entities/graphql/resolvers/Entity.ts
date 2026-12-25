@@ -2,6 +2,7 @@ import {
   canViewEntity,
   canViewEntitySheet,
   EntityPageCursor,
+  isUploadOwnedBy,
 } from "@campaignos/domain";
 import type { Entity as DomainEntity } from "@campaignos/domain";
 import { GraphQLContext } from "../../../../graphql/context";
@@ -37,6 +38,13 @@ async function resolveImage(
     canViewEntity(entity, membership.Role, membership.UserId.toString())
   ) {
     return image;
+  }
+
+  // The grant skips the owning record's visibility, and the reveal was of this
+  // entity alone. `image` can name another record's file, which nobody
+  // decided to show.
+  if (!isUploadOwnedBy(image, entity.Id.toString())) {
+    return null;
   }
 
   return `/shared-images/${signSharedImageToken({

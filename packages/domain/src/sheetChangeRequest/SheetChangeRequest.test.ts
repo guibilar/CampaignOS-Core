@@ -25,6 +25,17 @@ describe("SheetChangeRequest.create", () => {
     );
   });
 
+  it("refuses an array or a string rather than copying it into an object", () => {
+    for (const proposal of [[1, 2], "sheet"]) {
+      expect(() =>
+        SheetChangeRequest.create({
+          ...validProps,
+          proposedExtensionValues: proposal as never,
+        }),
+      ).toThrow(ValidationError);
+    }
+  });
+
   it("copies the proposal instead of aliasing the caller's object", () => {
     const proposal: Record<string, string | number | boolean | null> = {
       str: 60,

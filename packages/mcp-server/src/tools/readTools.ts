@@ -29,7 +29,7 @@ import {
   type InlineImage,
 } from "../images/readBack";
 import {
-  listCampaignsFor,
+  readCampaignLists,
   readCampaignOverview,
   readEntityById,
   readNoteById,
@@ -171,7 +171,7 @@ export const listCampaigns: ToolDefinition = {
   annotations: READ_ONLY,
   async handler(args, context) {
     const { cap, from } = pageOf(args);
-    const campaigns = await listCampaignsFor(context);
+    const { campaigns, longestSource } = await readCampaignLists(context);
 
     // Capped like every other list. It was the one tool that returned an
     // unbounded payload with no way to narrow it — and it is the tool the
@@ -179,7 +179,7 @@ export const listCampaigns: ToolDefinition = {
     return {
       data: withCapNote(
         listResult(truncate(withUris(campaigns, campaignUri), cap, from)),
-        campaigns,
+        longestSource,
         "campaigns",
       ),
     };

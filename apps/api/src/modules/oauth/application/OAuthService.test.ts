@@ -631,6 +631,33 @@ describe("exchanging a code", () => {
     expect(apiTokens.rows).toHaveLength(0);
   });
 
+  it("revokes the winner's token when a concurrent redemption loses", async () => {
+    const { client, code } = await approvedCode();
+    const request = {
+      code,
+      clientId: client.Id.toString(),
+      redirectUri: REDIRECT,
+      codeVerifier: VERIFIER,
+    };
+    const stored = codes.rows[0];
+    const beforeRedemption = Object.assign(
+      Object.create(Object.getPrototypeOf(stored)) as OAuthAuthorizationCode,
+      stored,
+    );
+    await service.exchangeCode(request);
+    // The loser read the code before the winner consumed it.
+    const read = codes.findByCodeHash.bind(codes);
+    let reads = 0;
+    codes.findByCodeHash = async (hash) =>
+      ++reads === 1 ? beforeRedemption : read(hash);
+
+    await expect(service.exchangeCode(request)).rejects.toThrow(
+      "That authorization code is not valid.",
+    );
+
+    expect(onTokensRevoked).toHaveBeenCalledWith(userId);
+  });
+
   it("answers every failure with the same message", async () => {
     // A token endpoint that distinguished "no such code" from "wrong verifier"
     // would be an oracle for narrowing down a stolen one.

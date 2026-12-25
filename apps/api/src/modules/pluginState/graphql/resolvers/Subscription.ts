@@ -74,15 +74,20 @@ export const Subscription = {
         payload.key,
       );
 
+      // Nothing to load a by-reference payload with, so what the slot holds is
+      // unknown. Dropped: `state: null` would tell the client it was cleared.
+      if (payload.stateByReference && !handler) {
+        return null;
+      }
+
       // A by-reference payload (the Postgres driver) carries no state, so the
       // slot is re-read here. That can be newer than what was published, which
       // only ever moves a subscriber forward — the same convergence
       // soundscapeChanged relies on.
-      const state = payload.stateByReference
-        ? handler
+      const state =
+        payload.stateByReference && handler
           ? await handler.load(payload.campaignId)
-          : null
-        : payload.state;
+          : payload.state;
       const scope = {
         campaignId: payload.campaignId,
         pluginId: payload.pluginId,

@@ -27,6 +27,7 @@ import {
 } from "./oauthMetadata";
 import { oauthService } from "./oauthInstance";
 import { rateLimiter } from "./rateLimiterInstance";
+import { refuseAndDrain } from "./refuseAndDrain";
 
 /**
  * The OAuth 2.1 endpoints, served by the same node:http listener as
@@ -85,15 +86,19 @@ function oauthError(
   res.end(JSON.stringify({ error, error_description: description }));
 }
 
+class BodyTooLargeError extends Error {}
+
 async function readBody(req: IncomingMessage): Promise<string> {
   const chunks: Buffer[] = [];
   let received = 0;
 
-  for await (const chunk of req) {
+  // destroyOnReturn off: leaving a plain `for await` early destroys the
+  // request, which resets the connection before the refusal can be read.
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
     received += (chunk as Buffer).length;
 
     if (received > MAX_BODY_BYTES) {
-      throw new ValidationError("Request body is too large.");
+      throw new BodyTooLargeError();
     }
 
     chunks.push(chunk as Buffer);
@@ -422,13 +427,37 @@ export async function serveOAuth(
       "This server does not serve that endpoint.",
     );
   } catch (error) {
+    if (error instanceof BodyTooLargeError) {
+      refuseAndDrain(req, res, {
+        status: 413,
+        headers: {
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store",
+        },
+        body: JSON.stringify({
+          error: "invalid_request",
+          error_description: "Request body is too large.",
+        }),
+        maxDiscardBytes: 4 * MAX_BODY_BYTES,
+      });
+      return;
+    }
+
     if (error instanceof NotFoundError || error instanceof ForbiddenError) {
       oauthError(res, 400, "invalid_request", error.message);
       return;
     }
 
     if (error instanceof ValidationError || error instanceof DomainError) {
-      oauthError(res, 400, "invalid_client_metadata", error.message);
+      oauthError(
+        res,
+        400,
+        // Only registration has metadata to be invalid.
+        REGISTER_PATHS.includes(path)
+          ? "invalid_client_metadata"
+          : "invalid_request",
+        error.message,
+      );
       return;
     }
 

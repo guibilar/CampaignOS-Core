@@ -12,6 +12,7 @@ import {
   UserId,
   ValidationError,
 } from "@campaignos/domain";
+import { assertNoNullFields } from "../../../shared/nullableInput";
 
 import {
   MAX_TARGETED_RECIPIENTS,
@@ -88,7 +89,7 @@ export class RelationshipService {
   }
 
   async updateRelationship(dto: UpdateRelationshipDto): Promise<Relationship> {
-    assertNoNullForRequiredFields(dto);
+    assertNoNullFields(dto, NON_NULLABLE_UPDATE_FIELDS);
 
     const relationship = await this.repository.findById(
       RelationshipId.fromString(dto.id),
@@ -278,15 +279,3 @@ const NON_NULLABLE_UPDATE_FIELDS = [
   "visibility",
   "recipientIds",
 ] as const;
-
-function assertNoNullForRequiredFields(dto: UpdateRelationshipDto): void {
-  const nulled = NON_NULLABLE_UPDATE_FIELDS.filter(
-    (field) => (dto as unknown as Record<string, unknown>)[field] === null,
-  );
-
-  if (nulled.length > 0) {
-    throw new ValidationError(
-      `${nulled.join(", ")} cannot be null — omit a field to leave it unchanged.`,
-    );
-  }
-}

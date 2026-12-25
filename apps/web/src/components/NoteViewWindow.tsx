@@ -103,7 +103,7 @@ export function NoteViewWindow({ noteId, campaignId }: NoteViewWindowProps) {
   const note = data?.note;
   // This window also renders other rows: the entities and notes this one
   // links to (their names, and whether this viewer may still see them) and
-  // the notes linking back here. A change to any of those re-reads too,
+  // the notes linking back here, and its sub-notes. A change to any of those re-reads too,
   // narrowed to their ids. A change that names no id still matches (it may
   // be one of them, hidden from this viewer) — except an ENTITY one when the
   // note links to no entity, which cannot be. Players see a stream of those
@@ -115,8 +115,9 @@ export function NoteViewWindow({ noteId, campaignId }: NoteViewWindowProps) {
         noteId,
         ...(note?.linkedNotes ?? []).map((row) => row.id),
         ...(note?.backlinks ?? []).map((row) => row.id),
+        ...(note?.children ?? []).map((row) => row.id),
       ]),
-    [noteId, note?.linkedNotes, note?.backlinks],
+    [noteId, note?.linkedNotes, note?.backlinks, note?.children],
   );
   const watchedEntityIds = useMemo(
     () => new Set((note?.linkedEntities ?? []).map((row) => row.id)),

@@ -115,7 +115,14 @@ export class DiceRollService {
     private readonly diceScript: DiceScript | null = null,
   ) {}
 
-  async rollDice(dto: RollDiceDto): Promise<DiceRoll> {
+  async rollDice(input: RollDiceDto): Promise<DiceRoll> {
+    // A blank id means "none". It skipped the checks below as a falsy string
+    // and then reached the foreign key as "", an opaque 500.
+    const dto = {
+      ...input,
+      sessionId: input.sessionId?.trim() || null,
+      entityId: input.entityId?.trim() || null,
+    };
     let campaignId = dto.campaignId;
 
     if (dto.sessionId) {

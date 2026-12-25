@@ -620,7 +620,6 @@ export function useCampaignChatFeed({
     void catchUpRevisions();
 
     const dropCursor = dropCursorRef.current;
-    dropCursorRef.current = undefined;
     const after = dropCursor ?? newestCursorRef.current;
 
     // No cursor means one of two things. Still loading: the ordinary history
@@ -649,6 +648,14 @@ export function useCampaignChatFeed({
 
     if (!page) {
       return;
+    }
+
+    // Only once the gap has been read. A catch-up that failed (the API still
+    // down when `online` fired) leaves the cursor for the next one: a live
+    // message landing first would otherwise move the starting point past the
+    // gap. A cursor set by a newer drop meanwhile is not this read's to clear.
+    if (dropCursorRef.current === dropCursor) {
+      dropCursorRef.current = undefined;
     }
 
     if (page.hasMore) {
@@ -753,7 +760,12 @@ export function useCampaignChatFeed({
       return;
     }
 
-    void markChatRead({ campaignId, cursor: newest }).then(() => {
+    void markChatRead({ campaignId, cursor: newest }).then((result) => {
+      // urql resolves a failed mutation. The server's mark did not move, so
+      // the badge must not claim that it did.
+      if (result.error) {
+        return;
+      }
       setReadMark((current) =>
         current?.campaignId === campaignId && current.cursor >= newest
           ? current

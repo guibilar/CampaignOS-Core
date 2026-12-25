@@ -28,6 +28,12 @@ interface GraphQLResponse<T> {
  */
 export const MAX_UPLOAD_READ_BYTES = 16 * 1024 * 1024;
 
+/** Retry-After in its seconds form, the only one this API sends. */
+function retryAfterMsOf(response: Response): number | undefined {
+  const raw = response.headers.get("retry-after")?.trim();
+  return raw && /^\d+$/.test(raw) ? Number(raw) * 1000 : undefined;
+}
+
 /** An upload larger than the read was willing to take. */
 export class UploadTooLargeError extends CampaignOSError {
   constructor(
@@ -298,7 +304,12 @@ export class CampaignOSClient {
 
       throw new CampaignOSError(
         `CampaignOS returned HTTP ${response.status}: ${body.slice(0, 200)}`,
-        response.status === 401 ? "UNAUTHENTICATED" : undefined,
+        response.status === 401
+          ? "UNAUTHENTICATED"
+          : response.status === 429
+            ? "TOO_MANY_REQUESTS"
+            : undefined,
+        retryAfterMsOf(response),
       );
     }
 

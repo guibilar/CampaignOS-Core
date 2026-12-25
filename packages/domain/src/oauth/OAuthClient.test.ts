@@ -16,6 +16,8 @@ describe("redirect URI validation", () => {
   it("accepts loopback http, which is how a native client is redirected", () => {
     expect(isAllowedRedirectUri("http://127.0.0.1:49152/callback")).toBe(true);
     expect(isAllowedRedirectUri("http://localhost:3000/cb")).toBe(true);
+    expect(isAllowedRedirectUri("http://[::1]:49152/callback")).toBe(true);
+    expect(isAllowedRedirectUri("http://[::2]:49152/callback")).toBe(false);
   });
 
   it("accepts a private-use scheme, which is how an app is handed one", () => {

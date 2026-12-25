@@ -9,6 +9,7 @@ import {
 import { prisma, Prisma } from "@campaignos/database";
 import { SessionMapper } from "./SessionMapper";
 import { MAX_LIST_RESULTS } from "@campaignos/database";
+import { withMissingParentMapped } from "../../../shared/missingParent";
 import { lockCampaignMembers } from "../../campaignMembers/infrastructure/lockCampaignMembers";
 
 /**
@@ -220,13 +221,17 @@ export class PrismaSessionRepository implements SessionRepository {
         SESSION_ATTENDEE_NOT_MEMBER_MESSAGE,
       );
 
-      await tx.sessionAttendee.upsert({
-        where: {
-          sessionId_userId: { sessionId: sessionId.toString(), userId },
-        },
-        create: { sessionId: sessionId.toString(), userId },
-        update: {},
-      });
+      await withMissingParentMapped(
+        () =>
+          tx.sessionAttendee.upsert({
+            where: {
+              sessionId_userId: { sessionId: sessionId.toString(), userId },
+            },
+            create: { sessionId: sessionId.toString(), userId },
+            update: {},
+          }),
+        "Session not found.",
+      );
     });
   }
 

@@ -1213,6 +1213,12 @@ export function CombatWindow() {
     const patch =
       COMBAT?.combat.sheetCommitOverrides?.(participant.overrides) ??
       participant.overrides;
+    // A combatant that fell with nothing but its vigor recorded has nothing
+    // the shared sheet should take.
+    if (Object.keys(patch).length === 0) {
+      setError("There is nothing to save to the sheet for this combatant.");
+      return;
+    }
     const result = await updateEntity({
       input: {
         id: participant.entityId,

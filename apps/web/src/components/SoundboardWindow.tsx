@@ -111,6 +111,8 @@ function InlineRename({ value, label, onCommit, onCancel }: InlineRenameProps) {
           }
 
           if (event.key === "Escape") {
+            // Claimed, so the window does not close on it too.
+            event.preventDefault();
             onCancel();
           }
         }}

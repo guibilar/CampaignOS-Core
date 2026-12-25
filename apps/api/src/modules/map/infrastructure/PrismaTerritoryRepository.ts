@@ -11,6 +11,7 @@ import { prisma } from "@campaignos/database";
 import type { Prisma } from "@campaignos/database";
 import { TerritoryMapper } from "./TerritoryMapper";
 import { MAX_LIST_RESULTS } from "@campaignos/database";
+import { withMissingParentMapped } from "../../../shared/missingParent";
 
 function visibilityWhere(
   visibilities: readonly MapVisibility[] | null | undefined,
@@ -91,9 +92,13 @@ export class PrismaTerritoryRepository implements TerritoryRepository {
   }
 
   async create(territory: Territory): Promise<void> {
-    await prisma.territory.create({
-      data: TerritoryMapper.toPersistence(territory),
-    });
+    await withMissingParentMapped(
+      () =>
+        prisma.territory.create({
+          data: TerritoryMapper.toPersistence(territory),
+        }),
+      "Map not found.",
+    );
   }
 
   // Only the columns this request changed, and only while the row exists:

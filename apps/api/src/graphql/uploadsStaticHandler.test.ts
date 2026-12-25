@@ -92,8 +92,9 @@ function makeRes(): ServerResponse & {
  * response carries nosniff and a private, no-store cache directive
  * alongside its type.
  */
-function servedHeaders(contentType: string): Record<string, string> {
+function servedHeaders(contentType: string): Record<string, unknown> {
   return {
+    "Content-Length": expect.any(String),
     "Content-Type": contentType,
     "X-Content-Type-Options": "nosniff",
     "Cache-Control": "private, no-store",

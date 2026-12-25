@@ -175,6 +175,22 @@ describe("lists the API caps without paging", () => {
     expect((result.data as { incomplete?: string }).incomplete).toBeUndefined();
   });
 
+  // The API caps campaigns and scenarios each on their own.
+  it("does not flag campaigns and scenarios that only add up to the cap", async () => {
+    const rows = (prefix: string, length: number) =>
+      Array.from({ length }, (_, index) => ({ id: `${prefix}${index}` }));
+    const run = (campaigns: unknown[], myScenarios: unknown[]) =>
+      listCampaigns.handler({}, contextWith({ campaigns, myScenarios }));
+
+    const both = await run(rows("c", 300), rows("s", 300));
+    expect((both.data as { incomplete?: string }).incomplete).toBeUndefined();
+
+    const full = await run(rows("c", 3), rows("s", 500));
+    expect((full.data as { incomplete?: string }).incomplete).toMatch(
+      /may be incomplete/,
+    );
+  });
+
   it("says nothing for a list under the cap", async () => {
     const result = await listSessions.handler(
       { campaignId: "c1" },

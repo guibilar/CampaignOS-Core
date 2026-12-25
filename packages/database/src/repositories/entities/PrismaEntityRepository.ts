@@ -1,5 +1,6 @@
 import {
   Entity,
+  EntityCategory,
   EntityId,
   EntityPageCursor,
   EntityRepository,
@@ -279,6 +280,28 @@ export class PrismaEntityRepository implements EntityRepository {
       updatedAt: entity.UpdatedAt,
     });
     let data = changedData();
+    // The type and category this write was validated with, for a write that
+    // sets either: a category change checked against the old type and a type
+    // change checked against the old category are each valid, and together
+    // they are a pair nobody checked.
+    const loadedShape = () => {
+      const type = EntityMapper.snapshots.previous(entity, "type");
+      const category = EntityMapper.snapshots.previous(entity, "category");
+      return ("type" in data || "category" in data) && type !== undefined
+        ? { type: type as string, category: category as EntityCategory }
+        : {};
+    };
+    const refuseMissed = async (
+      db: Pick<Prisma.TransactionClient, "entity">,
+    ) => {
+      const live = await db.entity.findFirst({
+        where: { id: entityId, deletedAt: null },
+        select: { id: true },
+      });
+      throw live
+        ? new ValidationError(ENTITY_TYPE_CHANGED_MESSAGE)
+        : new NotFoundError("Entity not found.");
+    };
     const writesOwnership =
       "ownerUserId" in data || "isPlayerCharacter" in data;
 
@@ -294,11 +317,11 @@ export class PrismaEntityRepository implements EntityRepository {
     try {
       if (!options.sheet && !writesOwnership) {
         const { count } = await prisma.entity.updateMany({
-          where: { id: entityId, deletedAt: null },
+          where: { id: entityId, deletedAt: null, ...loadedShape() },
           data,
         });
         if (count === 0) {
-          throw new NotFoundError("Entity not found.");
+          await refuseMissed(prisma);
         }
       } else {
         await prisma.$transaction(async (tx) => {
@@ -359,11 +382,11 @@ export class PrismaEntityRepository implements EntityRepository {
           }
 
           const { count } = await tx.entity.updateMany({
-            where: { id: entityId, deletedAt: null },
+            where: { id: entityId, deletedAt: null, ...loadedShape() },
             data,
           });
           if (count === 0) {
-            throw new NotFoundError("Entity not found.");
+            await refuseMissed(tx);
           }
 
           if (writesOwnership) {
@@ -397,6 +420,9 @@ export class PrismaEntityRepository implements EntityRepository {
     }
   }
 }
+
+const ENTITY_TYPE_CHANGED_MESSAGE =
+  "This entity's type or category changed; reload and try again";
 
 const SHEET_TYPE_CHANGED_MESSAGE =
   "This sheet changed type; reload and try again";

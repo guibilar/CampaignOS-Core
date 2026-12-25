@@ -151,6 +151,11 @@ export function AdminUsersPage() {
   );
 
   function refetchUsers() {
+    // Every action that lands here (ban, unban, promote, demote) also writes
+    // an audit row.
+    if (showAuditLog) {
+      reexecuteAudit({ requestPolicy: "network-only" });
+    }
     loadedCursors.current.clear();
     setLoadedUsers([]);
     if (cursor === null) {

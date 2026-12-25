@@ -852,6 +852,47 @@ describe("useCampaignChatFeed reconnect gap", () => {
       ),
     );
   });
+
+  it("starts from the same place after a catch-up that failed", async () => {
+    const { clientQuery, liveResult } = setup({
+      page: {
+        messages: [makeMessage("m1", "2026-06-01T10:00:00.000Z")],
+        hasMore: false,
+      },
+    });
+    const { rerender } = renderFeed();
+    act(() => {
+      connectionStatusStore.handlers.connected({}, {}, false);
+      connectionStatusStore.handlers.closed();
+    });
+
+    // The browser is back online before the API is.
+    const answer = clientQuery.getMockImplementation()!;
+    clientQuery.mockImplementation(() => ({
+      toPromise: vi.fn().mockResolvedValue({ error: new Error("down") }),
+    }));
+    await act(async () => {
+      window.dispatchEvent(new Event("online"));
+    });
+    clientQuery.mockClear();
+    clientQuery.mockImplementation(answer);
+
+    (liveResult as { data: ChatMessageRow[] | undefined }).data = [
+      makeMessage("m9", "2026-06-01T10:09:00.000Z"),
+    ];
+    rerender();
+    act(() => {
+      connectionStatusStore.handlers.connected({}, {}, true);
+    });
+
+    await waitFor(() =>
+      expect(clientQuery).toHaveBeenCalledWith(
+        CampaignChatMessagesSinceDocument,
+        expect.objectContaining({ after: "2026-06-01T10:00:00.000Z|m1" }),
+        expect.anything(),
+      ),
+    );
+  });
 });
 
 /**

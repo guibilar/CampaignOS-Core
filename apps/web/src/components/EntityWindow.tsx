@@ -212,7 +212,8 @@ export function EntityWindow({
   // window (X button/Escape) with unsaved edits prompts instead of silently
   // discarding them. Covers both a plugin character sheet and Overview's own
   // inline name/description editors.
-  useWindowUnsavedChanges(sheetDirty || draftDirty);
+  // Nothing is worth guarding once the entity itself is gone.
+  useWindowUnsavedChanges(!missing && (sheetDirty || draftDirty));
 
   // A rename has to reach the window's titlebar, which is chrome the content
   // can't touch. Driven by the live name rather than only by this viewer's

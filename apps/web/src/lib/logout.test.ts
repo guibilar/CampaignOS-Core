@@ -24,6 +24,29 @@ describe("clearAppLocalStorage", () => {
   });
 });
 
+describe("clearAppLocalStorage edge cases", () => {
+  it("sweeps the keys once written with a dot", () => {
+    localStorage.setItem("campaignos.chat.inCharacter:camp-1", "1");
+
+    clearAppLocalStorage();
+
+    expect(localStorage.getItem("campaignos.chat.inCharacter:camp-1")).toBe(
+      null,
+    );
+  });
+
+  it("does not throw when the browser blocks storage", () => {
+    const blocked = vi
+      .spyOn(window, "localStorage", "get")
+      .mockImplementation(() => {
+        throw new DOMException("denied", "SecurityError");
+      });
+
+    expect(() => clearAppLocalStorage()).not.toThrow();
+    blocked.mockRestore();
+  });
+});
+
 describe("logoutAndReset", () => {
   // jsdom's window.location.assign is a non-configurable, unimplemented stub
   // that throws and can't be spied on directly. Swap the whole `location` for a

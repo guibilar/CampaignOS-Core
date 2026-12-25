@@ -42,6 +42,11 @@ async function dispatchUpload(request: Request): Promise<Response> {
     headers,
   } as unknown as IncomingMessage;
 
+  // A caller that gives up stops the file read with it.
+  request.signal.addEventListener("abort", () => capture.destroy(), {
+    once: true,
+  });
+
   try {
     await serveUpload(
       incoming,
@@ -49,21 +54,20 @@ async function dispatchUpload(request: Request): Promise<Response> {
       UPLOADS_DIR,
     );
   } catch {
-    if (!capture.writableEnded) {
-      if (!capture.headersSent) {
-        capture.writeHead(500);
-      }
-
-      capture.end();
+    if (capture.headersSent) {
+      capture.destroy();
     }
   }
 
-  // serveUpload's promise resolves before the response is complete: its happy
-  // path answers by piping a file in, and the pipe outlives the call. Ending
-  // the stream here rather than waiting truncates that pipe — which is how a
-  // portrait came back as a zero-byte image the first time this was written.
-  // Only the file stream may end this response.
-  await capture.finished();
+  // serveUpload's promise resolves once the headers are written and before the
+  // body is complete: its happy path answers by piping a file in, and the pipe
+  // outlives the call. Never end a response it has started — that truncates
+  // the pipe, which is how a portrait came back as a zero-byte image the first
+  // time this was written. Only the file stream may end it.
+  if (!capture.headersSent) {
+    capture.writeHead(500);
+    capture.end();
+  }
 
   return capture.toResponse();
 }

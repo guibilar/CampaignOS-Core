@@ -207,3 +207,34 @@ describe("mySheetChangeRequestById", () => {
     ).resolves.toBeNull();
   });
 });
+
+describe("who may probe an id", () => {
+  it("refuses an anonymous caller before looking anything up", async () => {
+    const getRequest = vi.fn();
+    const context = {
+      ...makeContext({ role: null, service: { getRequest } }),
+      currentUser: null,
+    } as GraphQLContext;
+
+    await expect(
+      Query.mySheetChangeRequestById(undefined, { id: "request-1" }, context),
+    ).rejects.toMatchObject({ extensions: { code: "UNAUTHENTICATED" } });
+    await expect(
+      Query.mySheetChangeRequest(undefined, { entityId: "entity-1" }, context),
+    ).rejects.toMatchObject({ extensions: { code: "UNAUTHENTICATED" } });
+
+    expect(getRequest).not.toHaveBeenCalled();
+    expect(context.entityService.getEntity).not.toHaveBeenCalled();
+  });
+
+  it("answers another campaign's request like an unknown one", async () => {
+    const context = makeContext({
+      role: null,
+      service: { getRequest: vi.fn().mockResolvedValue(makeRequest()) },
+    });
+
+    await expect(
+      Query.mySheetChangeRequestById(undefined, { id: "request-1" }, context),
+    ).resolves.toBeNull();
+  });
+});

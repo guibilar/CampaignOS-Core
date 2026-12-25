@@ -742,3 +742,61 @@ describe("PrismaEventRepository.findParticipantsForEvents", () => {
     expect(batched.has(events[1].Id.toString())).toBe(false);
   });
 });
+
+describe("PrismaEventRepository.attachParticipant to something gone", () => {
+  it("answers a deleted event or entity as not found", async () => {
+    const campaignId = await createCampaign();
+    const event = Event.create({
+      campaignId,
+      title: uniqueName("event"),
+      occurredAt: "Day 1",
+      sortOrder: 1,
+    });
+    await repository.create(event);
+    const entity = await createEntity(campaignId);
+    const attach = (eventId: EventId) =>
+      repository.attachParticipant(
+        eventId,
+        entity.Id.toString(),
+        undefined,
+        100,
+      );
+
+    await expect(attach(EventId.create())).rejects.toThrow("Event not found.");
+    await prisma.entity.update({
+      where: { id: entity.Id.toString() },
+      data: { deletedAt: new Date() },
+    });
+    await expect(attach(event.Id)).rejects.toThrow("Entity not found.");
+  });
+
+  it("does not count deleted entities toward the cap", async () => {
+    const campaignId = await createCampaign();
+    const event = Event.create({
+      campaignId,
+      title: uniqueName("event"),
+      occurredAt: "Day 1",
+      sortOrder: 1,
+    });
+    await repository.create(event);
+    const [first, second] = [
+      await createEntity(campaignId),
+      await createEntity(campaignId),
+    ];
+    const attach = (entity: Entity) =>
+      repository.attachParticipant(
+        event.Id,
+        entity.Id.toString(),
+        undefined,
+        1,
+      );
+
+    await expect(attach(first)).resolves.toBe(true);
+    await expect(attach(second)).resolves.toBe(false);
+    await prisma.entity.update({
+      where: { id: first.Id.toString() },
+      data: { deletedAt: new Date() },
+    });
+    await expect(attach(second)).resolves.toBe(true);
+  });
+});

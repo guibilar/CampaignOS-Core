@@ -49,6 +49,29 @@ it("spends Light with the check that used it", async () => {
   expect(onSavePatch).toHaveBeenCalledWith({ light: 1 });
 });
 
+it("rolls from the saved sheet, not from a change that awaits approval", async () => {
+  const { onRollDice } = sheet({
+    extensionValues: { ...values, wits: 9 },
+    savedExtensionValues: values,
+    onSavePatch: undefined,
+  });
+  await userEvent.click(screen.getByRole("button", { name: "Roll Wits +3" }));
+  expect(onRollDice).toHaveBeenCalledWith(
+    expect.objectContaining({ modifier: 3 }),
+  );
+  // Light can't be paid while every change goes through the queue.
+  expect(screen.queryByRole("checkbox", { name: /Spend 1 Light/ })).toBeNull();
+});
+
+it("says that the Light is still owed when only the roll went through", async () => {
+  sheet({ onSavePatch: vi.fn().mockRejectedValue(new Error("offline")) });
+  await userEvent.click(
+    screen.getByRole("checkbox", { name: /Spend 1 Light/ }),
+  );
+  await userEvent.click(screen.getByRole("button", { name: /Roll Wits/ }));
+  expect(await screen.findByText(/Light was not spent/)).toBeInTheDocument();
+});
+
 it("offers a reader no control", () => {
   sheet({ isWriter: false });
   expect(screen.queryAllByRole("button")).toEqual([]);

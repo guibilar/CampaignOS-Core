@@ -156,11 +156,14 @@ export function useCombatStateJson(
   // useCallback behind its title-bar refresh, and a fresh arrow here would
   // re-register that handler on every subscription event during a fight —
   // which is the exact churn that callback's own comment exists to prevent.
+  const hasCombat = combat !== null;
   const refetch = useCallback(() => {
+    // Reexecuting ignores `pause`, and without combat there is no slot to read.
+    if (!hasCombat) return;
     setOrder((current) => ({ ...current, requestedAt: current.live }));
     setReread("requested");
     reexecute({ requestPolicy: "network-only" });
-  }, [reexecute]);
+  }, [hasCombat, reexecute]);
 
   // The encounter blob is replace-with-latest, so a missed event is simply an
   // old blob sitting on screen with nothing to correct it.

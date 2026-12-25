@@ -281,7 +281,17 @@ export class OAuthService {
     } catch (error) {
       // Lost the consume race: indistinguishable, to the caller, from any
       // other invalid code. Anything else is a real fault and propagates.
+      //
+      // It is a replay like the one above, only faster: the winner's token is
+      // revoked too. Re-read, because `stored` names the token this request
+      // failed to mint rather than the one that was.
       if (error instanceof OAuthAuthorizationCodeAlreadyUsedError) {
+        const spent = await this.codes.findByCodeHash(
+          hashCredentialToken(dto.code),
+        );
+        if (spent) {
+          await this.revokeReplayedToken(spent);
+        }
         throw invalid;
       }
       throw error;

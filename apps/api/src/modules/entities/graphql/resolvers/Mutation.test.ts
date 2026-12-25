@@ -5,6 +5,7 @@ import {
   EntityCategory,
   EntityVisibility,
   User,
+  ForbiddenError,
 } from "@campaignos/domain";
 import { Mutation, resolveForceOpenTargetUserIds } from "./Mutation";
 import type { GraphQLContext } from "../../../../graphql/context";
@@ -65,7 +66,10 @@ function makeContext(
     requestCache: new RequestCache(entityService, campaignMemberService),
     currentUser,
     pubSub,
-  } as GraphQLContext;
+    sharedImageService: {
+      requireReadableUpload: vi.fn().mockResolvedValue(undefined),
+    },
+  } as unknown as GraphQLContext;
 }
 
 const loggedOutUser = null;
@@ -1402,5 +1406,83 @@ describe("entities Mutation — replaced portrait cleanup", () => {
     );
 
     expect(imageStorage.delete).not.toHaveBeenCalled();
+  });
+});
+
+describe("entities Mutation — image pointed at a stored file", () => {
+  const image = "/uploads/other-npc/portrait.png";
+
+  function setup(existing: string | null = null) {
+    const entityService = makeEntityService();
+    const campaignMemberService = makeCampaignMemberService();
+    const entity = Entity.create({
+      campaignId: "campaign-1",
+      type: "npc",
+      category: EntityCategory.CHARACTER,
+      name: "Goblin",
+      visibility: EntityVisibility.PUBLIC,
+      image: existing,
+    });
+    vi.mocked(entityService.getEntity).mockResolvedValue(entity);
+    vi.mocked(entityService.updateEntity).mockResolvedValue(entity);
+    vi.mocked(campaignMemberService.getMembership).mockResolvedValue(
+      CampaignMember.create({
+        campaignId: "campaign-1",
+        userId: authenticatedUser.Id,
+        role: "STORYTELLER",
+      }),
+    );
+    const context = makeContext(
+      entityService,
+      makeImageStorage(),
+      campaignMemberService,
+      authenticatedUser,
+    );
+    const check = vi.mocked(context.sharedImageService.requireReadableUpload);
+    return { context, entity, entityService, check };
+  }
+
+  it("refuses one the writer cannot read, on create and update", async () => {
+    const { context, entity, entityService, check } = setup();
+    check.mockRejectedValue(new ForbiddenError("no"));
+
+    await expect(
+      Mutation.createEntity(
+        undefined,
+        {
+          input: {
+            campaignId: "campaign-1",
+            type: "npc",
+            category: EntityCategory.CHARACTER,
+            name: "Copy",
+            visibility: EntityVisibility.PUBLIC,
+            image,
+          },
+        },
+        context,
+      ),
+    ).rejects.toMatchObject({ extensions: { code: "FORBIDDEN" } });
+    await expect(
+      Mutation.updateEntity(
+        undefined,
+        { input: { id: entity.Id.toString(), image } },
+        context,
+      ),
+    ).rejects.toMatchObject({ extensions: { code: "FORBIDDEN" } });
+
+    expect(entityService.createEntity).not.toHaveBeenCalled();
+    expect(entityService.updateEntity).not.toHaveBeenCalled();
+  });
+
+  it("does not ask again about the image the entity already has", async () => {
+    const { context, entity, check } = setup(image);
+
+    await Mutation.updateEntity(
+      undefined,
+      { input: { id: entity.Id.toString(), image } },
+      context,
+    );
+
+    expect(check).not.toHaveBeenCalled();
   });
 });

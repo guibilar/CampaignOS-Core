@@ -270,7 +270,11 @@ export function useCampaignDiceFeed({
   // The dice log pages backwards from now, so re-reading the first page is a
   // complete catch-up for a gap of any size: anything rolled while the socket
   // was down is newer than what this client holds.
-  useReconnectRefetch(refetch);
+  useReconnectRefetch(() => {
+    if (!pause) {
+      refetch();
+    }
+  });
 
   // Which rolls a viewer may see depends on the session and entity each was
   // made for, and those change under it: a session made PRIVATE, an NPC made

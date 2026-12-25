@@ -33,6 +33,7 @@ interface ChangeSubject {
   Visibility?: string;
   VisibleToPlayers?: boolean;
   RecipientIds?: { toString(): string }[];
+  AuthorId?: { toString(): string };
 }
 
 type MutationArgs = Record<string, unknown> & {
@@ -555,9 +556,22 @@ export const MUTATION_BROADCASTS: Record<string, BroadcastSpec> = {
 
   // --- The campaign itself ------------------------------------------------
   updateCampaign: { resource: "CAMPAIGN", action: "UPDATED" },
-  setCampaignThemePreset: { resource: "CAMPAIGN", action: "UPDATED" },
-  setCampaignTimerSoundStyle: { resource: "CAMPAIGN", action: "UPDATED" },
-  uploadCampaignBackgroundImage: { resource: "CAMPAIGN", action: "UPDATED" },
+  // The theme has a row and an id of its own; what changed is the campaign.
+  setCampaignThemePreset: {
+    resource: "CAMPAIGN",
+    action: "UPDATED",
+    subjectId: (args) => String(args.campaignId),
+  },
+  setCampaignTimerSoundStyle: {
+    resource: "CAMPAIGN",
+    action: "UPDATED",
+    subjectId: (args) => String(args.campaignId),
+  },
+  uploadCampaignBackgroundImage: {
+    resource: "CAMPAIGN",
+    action: "UPDATED",
+    subjectId: (args) => String(args.campaignId),
+  },
   deleteCampaignBackgroundImage: {
     resource: "CAMPAIGN",
     action: "UPDATED",
@@ -686,11 +700,21 @@ export function audienceOf(subject: ChangeSubject | null): ChangeAudience {
     case "PUBLIC":
     case "SHARED":
       return { kind: "EVERYONE" };
-    case "TARGETED":
+    case "TARGETED": {
+      const recipientIds = (subject.RecipientIds ?? []).map((id) =>
+        id.toString(),
+      );
+      // A note's author reads it as its recipients do. Only alongside them: an
+      // empty list means "nobody left", which mayLearnId treats as PRIVATE.
+      const authorId = subject.AuthorId?.toString();
       return {
         kind: "TARGETED",
-        recipientIds: (subject.RecipientIds ?? []).map((id) => id.toString()),
+        recipientIds:
+          authorId && recipientIds.length > 0
+            ? [...new Set([...recipientIds, authorId])]
+            : recipientIds,
       };
+    }
     default:
       // STORYTELLER, PRIVATE, and any visibility a future module adds. New
       // values are withheld until someone decides otherwise, the same

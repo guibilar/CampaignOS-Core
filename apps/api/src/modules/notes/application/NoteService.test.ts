@@ -20,7 +20,7 @@ import {
 import { NoteService } from "./NoteService";
 
 function makeRepository(): NoteRepository {
-  return {
+  const repo: NoteRepository = {
     findById: vi.fn(),
     findByIds: vi.fn(),
     findVisiblePage: vi.fn().mockResolvedValue([]),
@@ -31,10 +31,11 @@ function makeRepository(): NoteRepository {
     update: vi.fn(),
     softDelete: vi.fn().mockResolvedValue(true),
     deleteTree: vi.fn().mockResolvedValue([]),
-    withMoveLock: vi.fn(async (_campaignId, run) => run(setParent)),
+    withMoveLock: vi.fn(async (_campaignId, run) => run(setParent, repo)),
     createWithLinks: vi.fn(),
     updateWithLinks: vi.fn(),
   };
+  return repo;
 }
 
 // The write `withMoveLock` hands its callback; the fake lock calls it with
@@ -1195,6 +1196,27 @@ describe("NoteService", () => {
       });
 
       expect(child.ParentNoteId?.equals(parent.Id)).toBe(true);
+    });
+
+    it("checks the parent again under the tree lock before the insert", async () => {
+      const parent = Note.create({
+        campaignId: createDto.campaignId,
+        authorId: UserId.fromString(createDto.authorId),
+        title: "Session 12",
+      });
+      vi.mocked(repository.findById).mockResolvedValue(parent);
+
+      await service.createNote({
+        ...createDto,
+        parentNoteId: parent.Id.toString(),
+      });
+
+      const options = vi.mocked(repository.createWithLinks).mock.calls[0][2];
+      const gone = {
+        findById: vi.fn().mockResolvedValue(null),
+        findChildrenPage: vi.fn(),
+      };
+      await expect(options!.verifyTree!(gone)).rejects.toThrow(NotFoundError);
     });
 
     it("throws NotFoundError when the parent does not exist", async () => {
