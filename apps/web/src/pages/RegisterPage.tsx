@@ -20,6 +20,11 @@ import styles from "./AuthPage.module.css";
 
 export function RegisterPage() {
   const token = useLinkToken("register");
+  // Keyed so that a newer link opened in this tab starts over.
+  return <RegisterContent key={token} token={token} />;
+}
+
+function RegisterContent({ token }: { token: string | null }) {
   const [searchParams] = useSearchParams();
   const next = searchParams.get("next");
   const safeNext = safeNextPath(next);
@@ -53,7 +58,7 @@ export function RegisterPage() {
     });
 
     if (result.data?.registerUser) {
-      clearLinkToken("register");
+      clearLinkToken("register", token);
       // A full-page reset for the same reason LoginPage does one: a browser
       // that has had another account signed in still holds their urql cache
       // and localStorage until something clears it. See lib/logout.ts.

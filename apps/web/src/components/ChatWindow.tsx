@@ -181,8 +181,13 @@ export function ChatWindow() {
   // Which message is open for correction, and the text being corrected. One
   // at a time: the feed scrolls under the editor, and two open editors is a
   // Save clicked on the wrong one.
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editDraft, setEditDraft] = useState("");
+  // One value, so an answer to an earlier save can tell whether the editor
+  // still holds what it saved.
+  const [editing, setEditing] = useState<{
+    messageId: string;
+    draft: string;
+  } | null>(null);
+  const editDraft = editing?.draft ?? "";
   const confirmDelete = useConfirmDelete();
   // Sticky across sends on purpose: a Storyteller talking behind the screen,
   // or two players passing notes, are both runs of several messages, and
@@ -407,18 +412,21 @@ export function ChatWindow() {
       // composer may already hold the next line, typed while this one was in
       // flight; keep both, failed line first, rather than overwriting it.
       setDraft((current) => (current.trim() ? `${body}\n${current}` : body));
+      // The channel may have been changed while it was in flight. Text meant
+      // for a few must not come back addressed to everyone.
+      if (channel.visibility !== "PARTY") {
+        setChannel(channel);
+      }
     }
   }
 
   function startEditing(messageId: string, body: string) {
     confirmDelete.cancel();
-    setEditingId(messageId);
-    setEditDraft(body);
+    setEditing({ messageId, draft: body });
   }
 
   function cancelEditing() {
-    setEditingId(null);
-    setEditDraft("");
+    setEditing(null);
   }
 
   async function handleEditSubmit(messageId: string) {
@@ -432,8 +440,14 @@ export function ChatWindow() {
 
     // Closed only on success — a rejected edit keeps the editor open with the
     // text still in it, which is the only copy of the correction the user has.
+    // And only the editor that was saved: by now another message, or a further
+    // change to this one, may be in it.
     if (result.data?.editChatMessage) {
-      cancelEditing();
+      setEditing((current) =>
+        current?.messageId === messageId && current.draft.trim() === body
+          ? null
+          : current,
+      );
     }
   }
 
@@ -466,9 +480,9 @@ export function ChatWindow() {
     // A message being edited when it is retracted would otherwise leave an
     // editor open over a tombstone, and saving it would fail against the
     // server's "a deleted message cannot be edited".
-    if (editingId === messageId) {
-      cancelEditing();
-    }
+    setEditing((current) =>
+      current?.messageId === messageId ? null : current,
+    );
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -526,7 +540,7 @@ export function ChatWindow() {
               // Observer isn't offered an Edit that can only fail.
               const canEdit = isOwn && !isDeleted && canSend;
               const canDelete = (isOwn || isWriter) && !isDeleted;
-              const isEditing = editingId === message.id;
+              const isEditing = editing?.messageId === message.id;
               const hasActions = canEdit || canDelete;
               const whisperedTo =
                 message.visibility === "WHISPER"
@@ -609,7 +623,12 @@ export function ChatWindow() {
                           }
                           rows={2}
                           value={editDraft}
-                          onChange={(event) => setEditDraft(event.target.value)}
+                          onChange={(event) =>
+                            setEditing({
+                              messageId: message.id,
+                              draft: event.target.value,
+                            })
+                          }
                           onKeyDown={(event) =>
                             handleEditKeyDown(event, message.id)
                           }

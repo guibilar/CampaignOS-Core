@@ -133,7 +133,7 @@ export const Mutation = {
 
       const existing = await context.campaignTimerService.getTimer(args.id);
       await requireTimerManager(context, existing);
-      await context.campaignTimerService.deleteTimer(args.id);
+      const deleted = await context.campaignTimerService.deleteTimer(args.id);
 
       // Not routed through mutateTimer: a deletion publishes a null timer,
       // which is what tells every client to drop the row rather than keep
@@ -142,7 +142,7 @@ export const Mutation = {
         campaignId: existing.CampaignId,
         timerId: existing.Id.toString(),
         timer: null,
-        wasVisibleToPlayers: existing.VisibleToPlayers,
+        wasVisibleToPlayers: deleted.VisibleToPlayers,
       });
 
       return true;

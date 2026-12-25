@@ -137,7 +137,12 @@ const BoardWindow = memo(function BoardWindow({
       // button's own click maximized it again, so Restore did nothing; a
       // right-click whose pointerup the native menu swallowed left the
       // window following the cursor.
-      if (event.button !== 0 || (event.target as Element).closest?.("button")) {
+      // A second finger never starts a gesture of its own.
+      if (
+        event.button !== 0 ||
+        event.isPrimary === false ||
+        (event.target as Element).closest?.("button")
+      ) {
         return;
       }
       const boardEl = actions.boardRef.current;
@@ -164,7 +169,7 @@ const BoardWindow = memo(function BoardWindow({
       // Primary button only, as on the title bar: a right-click's pointerup
       // goes to the native context menu, which left the resize stuck to the
       // cursor.
-      if (event.button !== 0) {
+      if (event.button !== 0 || event.isPrimary === false) {
         return;
       }
       const boardEl = actions.boardRef.current;

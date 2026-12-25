@@ -29,5 +29,9 @@ export interface CampaignTimerRepository {
     mutate: (timer: CampaignTimer) => void,
   ): Promise<CampaignTimer | null>;
 
-  delete(id: CampaignTimerId): Promise<void>;
+  /**
+   * Resolves to the timer as it was when it went: who hears of the deletion
+   * depends on its visibility, which may have changed since the caller read it.
+   */
+  delete(id: CampaignTimerId): Promise<CampaignTimer>;
 }

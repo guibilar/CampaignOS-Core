@@ -596,6 +596,13 @@ export function ExplorerWindow() {
     reexecuteNotes({ requestPolicy: "network-only" });
   }
 
+  const deleting = deleteNoteState.fetching || deleteEntityState.fetching;
+
+  // Not while it runs, for the reason the move dialog's onCancel gives.
+  function cancelDelete() {
+    if (!deleting) setPendingDelete(null);
+  }
+
   async function confirmDelete() {
     if (!pendingDelete) {
       return;
@@ -768,6 +775,7 @@ export function ExplorerWindow() {
   useWindowChromeSync(fetching || notesFetching, refetch);
 
   function selectNode(nodeId: string) {
+    setActionError(null);
     // A search node narrows the results in place; only picking a *browse*
     // folder means "I am done searching, show me that folder" — and only a
     // browse folder is worth remembering for next time.
@@ -981,7 +989,10 @@ export function ExplorerWindow() {
         sort={explorer.sort}
         onSortChange={setSort}
         query={query}
-        onQueryChange={setQuery}
+        onQueryChange={(next) => {
+          setActionError(null);
+          setQuery(next);
+        }}
         // Not "entities and notes" any more: this box reaches note bodies,
         // timeline events, session summaries and chat too (KAN-280).
         // Results are a ranked list with excerpts; the icon grids have nowhere
@@ -1008,13 +1019,17 @@ export function ExplorerWindow() {
           targets={noteMoveTargets(pendingMove.id, notes)}
           error={moveError}
           saving={moving}
-          onCancel={() => setPendingMove(null)}
+          onCancel={() => {
+            // The move can't be taken back once sent, and its answer would
+            // close whichever dialog was opened next.
+            if (!moving) setPendingMove(null);
+          }}
           onConfirm={confirmMove}
         />
       ) : null}
 
       {pendingDelete ? (
-        <Modal open onClose={() => setPendingDelete(null)}>
+        <Modal open onClose={cancelDelete}>
           <h2>Delete {pendingDelete.kind === "note" ? "note" : "entity"}</h2>
           <p>
             Delete <strong>{pendingName}</strong>?
@@ -1027,14 +1042,15 @@ export function ExplorerWindow() {
             <Button
               type="button"
               variant="secondary"
-              onClick={() => setPendingDelete(null)}
+              disabled={deleting}
+              onClick={cancelDelete}
             >
               Cancel
             </Button>
             <Button
               type="button"
               variant="destructive"
-              disabled={deleteNoteState.fetching || deleteEntityState.fetching}
+              disabled={deleting}
               onClick={confirmDelete}
             >
               Delete

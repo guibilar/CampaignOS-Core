@@ -227,8 +227,13 @@ describe("PrismaCampaignTimerRepository", () => {
     const timer = countdown(campaignId);
 
     await repository.create(timer);
-    await repository.delete(timer.Id);
+    // Revealed after the caller read it: the deletion is announced to whoever
+    // could see the row as it was when it went.
+    timer.setVisibleToPlayers(true);
+    await repository.update(timer);
+    const deleted = await repository.delete(timer.Id);
 
+    expect(deleted.VisibleToPlayers).toBe(true);
     expect(await repository.findById(timer.Id)).toBeNull();
   });
 

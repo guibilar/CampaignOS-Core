@@ -138,16 +138,23 @@ export class PrismaCampaignTimerRepository implements CampaignTimerRepository {
     }
   }
 
-  async delete(id: CampaignTimerId): Promise<void> {
-    // deleteMany: a second delete of the same timer (two Storytellers, or a
-    // double click) finds nothing rather than raising Prisma's P2025, which
-    // translateWriteError doesn't cover and the client saw as a masked 500.
-    const { count } = await prisma.campaignTimer.deleteMany({
-      where: { id: id.toString() },
+  async delete(id: CampaignTimerId): Promise<CampaignTimer> {
+    return prisma.$transaction(async (tx) => {
+      // Locked, so the row read here is the row deleted. A second delete of
+      // the same timer (two Storytellers, or a double click) finds nothing
+      // rather than raising Prisma's P2025, which the client saw as a masked
+      // 500.
+      await tx.$queryRaw`
+        SELECT "id" FROM "CampaignTimer" WHERE "id" = ${id.toString()} FOR UPDATE
+      `;
+      const record = await tx.campaignTimer.findUnique({
+        where: { id: id.toString() },
+      });
+      if (!record) {
+        throw new NotFoundError("Timer not found.");
+      }
+      await tx.campaignTimer.delete({ where: { id: record.id } });
+      return CampaignTimerMapper.toDomain(record);
     });
-
-    if (count === 0) {
-      throw new NotFoundError("Timer not found.");
-    }
   }
 }

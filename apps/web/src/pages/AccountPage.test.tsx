@@ -353,6 +353,21 @@ describe("AccountPage delete account", () => {
     await user.click(screen.getByRole("button", { name: "Delete my account" }));
   }
 
+  it("clears a refused deletion's error on Cancel", async () => {
+    mockDelete(
+      vi.fn().mockResolvedValue({ error: new Error("Wrong password.") }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await submitDelete(user);
+    const alert = await screen.findByRole("alert");
+    const message = alert.textContent!;
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+  });
+
   it("on success clears campaignos: storage and hard-navigates to /login", async () => {
     localStorage.setItem("campaignos:desktop:c1", "{}");
     localStorage.setItem("keep-me", "1");

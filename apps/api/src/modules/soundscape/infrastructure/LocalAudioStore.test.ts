@@ -88,6 +88,34 @@ function makeFile(overrides: Partial<UploadableFile> = {}): UploadableFile {
   };
 }
 
+describe("type names", () => {
+  // Chromium reports an ordinary .m4a as audio/x-m4a.
+  it.each([
+    ["audio/x-m4a", M4A, "audio/mp4", ".m4a"],
+    ["audio/x-wav", WAV, "audio/wav", ".wav"],
+    ["audio/mp3", ID3_MP3, "audio/mpeg", ".mp3"],
+  ])(
+    "stores %s under its standard type",
+    async (type, bytes, mimeType, ext) => {
+      const saved = await new LocalAudioStore().save(
+        "campaign-1",
+        makeFile({ type, arrayBuffer: async () => bytesOf(bytes) }),
+      );
+      expect(saved.mimeType).toBe(mimeType);
+      expect(saved.url.endsWith(ext)).toBe(true);
+    },
+  );
+
+  it("still refuses bytes that are not what an alias stands for", async () => {
+    await expect(
+      new LocalAudioStore().save(
+        "campaign-1",
+        makeFile({ type: "audio/x-m4a" }),
+      ),
+    ).rejects.toThrow("do not match");
+  });
+});
+
 describe("detectAudioType", () => {
   it.each([
     ["ID3-tagged MP3", ID3_MP3, "audio/mpeg"],

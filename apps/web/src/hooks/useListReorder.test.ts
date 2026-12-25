@@ -260,6 +260,25 @@ describe("useListReorder", () => {
     expect(result.current.draggingId).toBeNull();
   });
 
+  it("ignores a second finger while the first one drags", () => {
+    const onMove = vi.fn<OnMove>();
+    const { result } = renderReorder(setUpList(), onMove);
+    const other = (type: string, clientY: number) =>
+      Object.assign(pointerAt(type, clientY), { pointerId: 2 });
+    act(() => {
+      result.current.handleProps("a").onPointerDown(grabAt(10));
+      window.dispatchEvent(other("pointermove", 50));
+      window.dispatchEvent(other("pointerup", 50));
+      window.dispatchEvent(other("pointercancel", 50));
+    });
+    expect(onMove).not.toHaveBeenCalled();
+    act(() => {
+      window.dispatchEvent(pointerAt("pointermove", 50));
+      window.dispatchEvent(pointerAt("pointerup", 50));
+    });
+    expect(onMove).toHaveBeenCalledTimes(1);
+  });
+
   it("ignores pointerdown entirely when disabled", () => {
     const onMove = vi.fn<OnMove>();
     const { result } = renderReorder(setUpList(), onMove, false);

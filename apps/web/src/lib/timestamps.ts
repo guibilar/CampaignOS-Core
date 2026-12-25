@@ -59,12 +59,12 @@ export function formatTimeOfDay(iso: string | null | undefined): string {
   return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
-const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
-  ["year", 365 * 24 * 60 * 60 * 1000],
-  ["month", 30 * 24 * 60 * 60 * 1000],
-  ["day", 24 * 60 * 60 * 1000],
-  ["hour", 60 * 60 * 1000],
-  ["minute", 60 * 1000],
+// Smallest first, each with how many of it make the next one.
+const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number, number][] = [
+  ["minute", 60 * 1000, 60],
+  ["hour", 60 * 60 * 1000, 24],
+  ["day", 24 * 60 * 60 * 1000, 30],
+  ["month", 30 * 24 * 60 * 60 * 1000, 12],
 ];
 
 // "3 days ago" reads faster than a date when the question is "is this
@@ -82,17 +82,18 @@ export function formatRelativeTimestamp(
 
   const elapsed = date.getTime() - now;
   const magnitude = Math.abs(elapsed);
-  if (magnitude >= RELATIVE_UNITS[0][1]) {
-    return formatTimestamp(iso);
-  }
-
   const formatter = new Intl.RelativeTimeFormat(undefined, {
     numeric: "auto",
   });
-  for (const [unit, ms] of RELATIVE_UNITS) {
-    if (magnitude >= ms) {
-      return formatter.format(Math.round(elapsed / ms), unit);
+  if (magnitude < RELATIVE_UNITS[0][1]) {
+    return formatter.format(0, "minute");
+  }
+  for (const [unit, ms, limit] of RELATIVE_UNITS) {
+    // Compared after rounding: 59.6 minutes is "1 hour ago", not "60 minutes".
+    const count = Math.round(magnitude / ms);
+    if (count < limit) {
+      return formatter.format(Math.sign(elapsed) * count, unit);
     }
   }
-  return formatter.format(0, "minute");
+  return formatTimestamp(iso);
 }

@@ -75,7 +75,7 @@ export class AudioTrackService {
         name: dto.name?.trim() || defaultNameFrom(dto.file.name),
         url: saved.url,
         fileName: dto.file.name,
-        mimeType: dto.file.type,
+        mimeType: saved.mimeType,
         sizeBytes: saved.sizeBytes,
         // Millisecond precision, not whole seconds: the playhead is wrapped by
         // this period, and a rounded one drifts against the element's real

@@ -424,6 +424,9 @@ export function useWorkspaceStateSync(
     sendSaveRef.current = sendSave;
   }, [sendSave]);
 
+  // The notice is about this campaign's save, so it goes when the campaign does.
+  useEffect(() => () => setRejectionNotice(null), [campaignId]);
+
   useEffect(() => {
     const retry = saveRetryRef.current;
     // Reset on (re)mount — StrictMode runs this cleanup and then the effect

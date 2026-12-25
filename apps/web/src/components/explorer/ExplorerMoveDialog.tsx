@@ -82,7 +82,12 @@ export function ExplorerMoveDialog({
       </div>
       {error ? <FormError>{error}</FormError> : null}
       <FormActions>
-        <Button type="button" variant="secondary" onClick={onCancel}>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={saving}
+          onClick={onCancel}
+        >
           Cancel
         </Button>
         <Button

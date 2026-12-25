@@ -18,6 +18,11 @@ import styles from "./AuthPage.module.css";
 
 export function AcceptInvitePage() {
   const token = useLinkToken("invite");
+  // Keyed so that a newer link opened in this tab starts over.
+  return <AcceptInviteContent key={token} token={token} />;
+}
+
+function AcceptInviteContent({ token }: { token: string | null }) {
   const navigate = useNavigate();
 
   const [{ data: meData, fetching: meFetching, error: meError }, reexecuteMe] =
@@ -47,7 +52,7 @@ export function AcceptInvitePage() {
     }
     const result = await acceptInvite({ token });
     if (result.data?.acceptCampaignInvite) {
-      clearLinkToken("invite");
+      clearLinkToken("invite", token);
       navigate(`/campaigns/${result.data.acceptCampaignInvite.campaignId}`);
     }
   }

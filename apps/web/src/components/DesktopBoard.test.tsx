@@ -301,6 +301,7 @@ describe("DesktopBoard", () => {
     act(() => {
       sessionsTitle.dispatchEvent(
         new PointerEvent("pointerdown", {
+          isPrimary: true,
           bubbles: true,
           clientX: 50,
           clientY: 50,
@@ -374,6 +375,7 @@ describe("DesktopBoard", () => {
       act(() => {
         target.dispatchEvent(
           new PointerEvent("pointerdown", {
+            isPrimary: true,
             bubbles: true,
             button,
             clientX: 50,
@@ -427,6 +429,7 @@ describe("DesktopBoard", () => {
     act(() => {
       handle.dispatchEvent(
         new PointerEvent("pointerdown", {
+          isPrimary: true,
           bubbles: true,
           clientX: 338,
           clientY: 304,
@@ -492,6 +495,7 @@ describe("DesktopBoard", () => {
     act(() => {
       handle.dispatchEvent(
         new PointerEvent("pointerdown", {
+          isPrimary: true,
           bubbles: true,
           button: 2,
           clientX: 338,
@@ -547,6 +551,7 @@ describe("DesktopBoard", () => {
     act(() => {
       chatTitle.dispatchEvent(
         new PointerEvent("pointerdown", {
+          isPrimary: true,
           bubbles: true,
           clientX: 320,
           clientY: 110,
@@ -604,6 +609,7 @@ describe("DesktopBoard", () => {
     act(() => {
       handle.dispatchEvent(
         new PointerEvent("pointerdown", {
+          isPrimary: true,
           bubbles: true,
           clientX: 338,
           clientY: 304,
@@ -688,6 +694,7 @@ describe("DesktopBoard", () => {
     act(() => {
       sessionsTitle.dispatchEvent(
         new PointerEvent("pointerdown", {
+          isPrimary: true,
           bubbles: true,
           clientX: 50,
           clientY: 50,

@@ -91,6 +91,59 @@ export function addSpawns(
   };
 }
 
+const HIDDEN_NUMBER = / \(hidden \d+\)$/;
+
+/**
+ * Changes who sees a combatant. Its first reveal takes the "(hidden 1)" out of
+ * its name, or the players learn that it was there all along.
+ */
+export function setVisibility(
+  encounter: Encounter,
+  combatantId: string,
+  vitalsVisibility: VitalsVisibility,
+): Encounter {
+  const spawnCounts = { ...encounter.spawnCounts };
+  const next = updateParticipant(encounter, combatantId, (p) => {
+    if (vitalsVisibility === "HIDDEN" || !HIDDEN_NUMBER.test(p.label)) {
+      return { ...p, vitalsVisibility };
+    }
+    const before = spawnCounts[p.entityId] ?? 0;
+    spawnCounts[p.entityId] = before + 1;
+    const name = p.label.replace(HIDDEN_NUMBER, "");
+    return {
+      ...p,
+      vitalsVisibility,
+      label: before === 0 ? name : `${name} ${before + 1}`,
+    };
+  });
+  return { ...next, spawnCounts };
+}
+
+/** Counts the numbers given out, next to the spawn counts. Not an entity id. */
+const UNKNOWN_COUNTER = "#unknown";
+
+/**
+ * Gives each masked combatant the number that a player who can't name it reads.
+ * It is stored, because a number from the turn order moves to another creature
+ * when the order changes.
+ */
+export function numberMasked(encounter: Encounter): Encounter {
+  const needsNumber = (p: CombatParticipantView) =>
+    p.vitalsVisibility === "MASKED" && p.state.unknownNumber === undefined;
+  if (!encounter.participants.some(needsNumber)) return encounter;
+
+  let count = encounter.spawnCounts[UNKNOWN_COUNTER] ?? 0;
+  return {
+    ...encounter,
+    participants: encounter.participants.map((p) =>
+      needsNumber(p)
+        ? { ...p, state: { ...p.state, unknownNumber: ++count } }
+        : p,
+    ),
+    spawnCounts: { ...encounter.spawnCounts, [UNKNOWN_COUNTER]: count },
+  };
+}
+
 export function advanceTurn(encounter: Encounter): Encounter {
   const next = (encounter.currentIndex + 1) % encounter.participants.length;
   return {
@@ -188,10 +241,12 @@ function bandOf(
 ): string {
   if (typeof current !== "number") return "unknown";
   if (current <= 0) return "down";
-  return typeof max === "number" ? vigorBand(current, max) : "unknown";
+  return typeof max === "number" && max > 0
+    ? vigorBand(current, max)
+    : "unknown";
 }
 
-const VITALS_KEYS = ["vigorCurrent", "vigorMax"];
+export const VITALS_KEYS = ["vigorCurrent", "vigorMax"];
 
 /**
  * What one viewer may read. The stored encounter names every combatant by its
@@ -210,43 +265,44 @@ export function redactEncounter(
   if (viewer.seesHiddenContent) return encounter;
 
   const acting = encounter.participants[encounter.currentIndex]?.combatantId;
-  let unknown = 0;
-  const participants = encounter.participants.flatMap((participant) => {
-    const { vitalsVisibility } = participant;
-    const known = viewer.canSeeEntity(participant.entityId);
-    if (vitalsVisibility === "HIDDEN") return [];
-    if (!known && vitalsVisibility !== "MASKED") return [];
-    if (vitalsVisibility === "VISIBLE") return [participant];
+  // An encounter stored before the numbers were has them from here.
+  const participants = numberMasked(encounter).participants.flatMap(
+    (participant) => {
+      const { vitalsVisibility } = participant;
+      const known = viewer.canSeeEntity(participant.entityId);
+      if (vitalsVisibility === "HIDDEN") return [];
+      if (!known && vitalsVisibility !== "MASKED") return [];
+      if (vitalsVisibility === "VISIBLE") return [participant];
 
-    const { vigorCurrent, vigorMax } = participant.overrides;
-    const masked: CombatParticipantView = {
-      ...participant,
-      overrides: Object.fromEntries(
-        Object.entries(participant.overrides).filter(
-          ([key]) => !VITALS_KEYS.includes(key),
+      const { vigorCurrent, vigorMax } = participant.overrides;
+      const masked: CombatParticipantView = {
+        ...participant,
+        overrides: Object.fromEntries(
+          Object.entries(participant.overrides).filter(
+            ([key]) => !VITALS_KEYS.includes(key),
+          ),
         ),
-      ),
-      vitalsBand:
-        encounter.maskStyle === "UNKNOWN"
-          ? "unknown"
-          : bandOf(vigorCurrent, vigorMax),
-    };
-    if (known) return [masked];
+        vitalsBand:
+          encounter.maskStyle === "UNKNOWN"
+            ? "unknown"
+            : bandOf(vigorCurrent, vigorMax),
+      };
+      if (known) return [masked];
 
-    unknown += 1;
-    return [
-      {
-        ...masked,
-        entityId: participant.combatantId,
-        entityType: "",
-        overrides: {},
-        label:
-          participant.state.customLabel === true
-            ? participant.label
-            : `Unknown combatant ${unknown}`,
-      },
-    ];
-  });
+      return [
+        {
+          ...masked,
+          entityId: participant.combatantId,
+          entityType: "",
+          overrides: {},
+          label:
+            participant.state.customLabel === true
+              ? participant.label
+              : `Unknown combatant ${String(participant.state.unknownNumber)}`,
+        },
+      ];
+    },
+  );
 
   return {
     ...encounter,

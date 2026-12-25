@@ -4,6 +4,19 @@ import { ValidationError } from "@campaignos/domain";
 import { UPLOADS_DIR } from "../../../config/env";
 import type { UploadableFile } from "../../entities/infrastructure/LocalImageStore";
 
+/**
+ * Other names browsers and systems report for the same containers. Only the
+ * spelling is forgiven: the bytes still have to match the type it stands for.
+ */
+const TYPE_ALIASES = new Map([
+  ["audio/x-m4a", "audio/mp4"],
+  ["audio/m4a", "audio/mp4"],
+  ["audio/mp3", "audio/mpeg"],
+  ["audio/x-wav", "audio/wav"],
+  ["audio/wave", "audio/wav"],
+  ["audio/vnd.wave", "audio/wav"],
+]);
+
 const EXTENSION_BY_TYPE: Record<string, string> = {
   "audio/mpeg": "mp3",
   "audio/mp4": "m4a",
@@ -129,6 +142,8 @@ export function detectAudioType(bytes: Uint8Array): string | null {
 export interface SavedAudioFile {
   url: string;
   sizeBytes: number;
+  /** The type the bytes are, not the name the browser gave it. */
+  mimeType: string;
 }
 
 /**
@@ -144,7 +159,8 @@ export class LocalAudioStore {
     campaignId: string,
     file: UploadableFile,
   ): Promise<SavedAudioFile> {
-    const ext = EXTENSION_BY_TYPE[file.type];
+    const type = TYPE_ALIASES.get(file.type) ?? file.type;
+    const ext = EXTENSION_BY_TYPE[type];
 
     if (!ext) {
       throw new ValidationError(
@@ -171,7 +187,7 @@ export class LocalAudioStore {
 
     const sniffed = detectAudioType(new Uint8Array(buffer));
 
-    if (sniffed !== file.type) {
+    if (sniffed !== type) {
       throw new ValidationError(
         "File contents do not match the declared audio type.",
       );
@@ -192,6 +208,7 @@ export class LocalAudioStore {
     return {
       url: `/uploads/${campaignId}/${filename}`,
       sizeBytes: buffer.byteLength,
+      mimeType: type,
     };
   }
 

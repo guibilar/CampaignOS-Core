@@ -26,17 +26,25 @@ export type ParseRollCommandResult =
 // flat-number fallback so "3d10" isn't parsed as the number 3 followed by a
 // dangling "d10".
 const TERM = "(?:\\d*d\\d+|\\d+)";
-const SIGNED_TERM = new RegExp(`([+-]?)\\s*(${TERM})`, "gi");
+// Phones and word processors type a dash or a true minus for "-". An em dash
+// is left out: people write it before a label.
+const SIGN = "[+\\-\u2010-\u2013\u2212]";
+const SIGNED_TERM = new RegExp(`(${SIGN}?)\\s*(${TERM})`, "gi");
 // The leading run of terms, each after the first joined by a sign that may
 // have spaces around it ("1d20 + 5"). It must end at whitespace or at the end
 // of the input, so a malformed expression ("6d10x", "1d20+") fails fast
 // instead of silently dropping tokens, while a label that merely starts with
 // a sign and a number ("1d20 +2nd attack") stays a label.
 const LEADING_EXPRESSION = new RegExp(
-  `^[+-]?\\s*${TERM}(?:\\s*[+-]\\s*${TERM}(?=[\\s+-]|$))*(?=\\s|$)`,
+  `^${SIGN}?\\s*${TERM}(?:\\s*${SIGN}\\s*${TERM}(?=\\s|${SIGN}|$))*(?=\\s|$)`,
   "i",
 );
 const DICE_TERM = /^(\d*)d(\d+)$/i;
+
+const UNREAD_ARITHMETIC = new RegExp(
+  `^(?:(?:${SIGN}|\\s)+|(?:${SIGN}|[*/x\u00d7\u00f7\\s])+\\d+(?=\\s|$).*)$`,
+  "i",
+);
 
 const USAGE_ERROR = 'Try something like "6d10+2 Perception check".';
 
@@ -55,9 +63,10 @@ export function parseRollCommand(input: string): ParseRollCommandResult {
 
   const label = trimmed.slice(expression.length).trim() || null;
 
-  // A sign left over with nothing after it is an unfinished modifier, not a
-  // label worth logging the roll under.
-  if (label && /^[+-]+$/.test(label)) {
+  // A sign left over with nothing after it is an unfinished modifier, and an
+  // operator before a number ("2d6 * 2") is arithmetic this can't do. As a
+  // label, either would log a roll that looks as if it had counted.
+  if (label && UNREAD_ARITHMETIC.test(label)) {
     return { ok: false, error: USAGE_ERROR };
   }
 
@@ -65,7 +74,7 @@ export function parseRollCommand(input: string): ParseRollCommandResult {
   let modifier = 0;
 
   for (const match of expression.matchAll(SIGNED_TERM)) {
-    const sign: RollTermSign = match[1] === "-" ? -1 : 1;
+    const sign: RollTermSign = match[1] === "" || match[1] === "+" ? 1 : -1;
     const token = match[2];
     const diceMatch = token.match(DICE_TERM);
 

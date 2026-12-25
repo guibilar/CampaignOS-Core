@@ -44,6 +44,7 @@ function makeFileStore(): AudioFileStore {
     save: vi.fn().mockResolvedValue({
       url: "/uploads/campaign-1/stored.mp3",
       sizeBytes: 1_000_000,
+      mimeType: "audio/mpeg",
     }),
     // Resolved, not a bare vi.fn(): the upload path chains .catch() onto this
     // so a cleanup failure cannot mask the original error, and a stub
@@ -275,6 +276,7 @@ describe("AudioTrackService", () => {
         vi.mocked(fileStore.save).mockResolvedValueOnce({
           url: "/uploads/campaign-1/stored.mp3",
           sizeBytes: 4_000_000,
+          mimeType: "audio/mpeg",
         });
 
         await service.uploadTrack({
@@ -296,6 +298,7 @@ describe("AudioTrackService", () => {
         vi.mocked(fileStore.save).mockResolvedValueOnce({
           url: "/uploads/campaign-1/stored.mp3",
           sizeBytes: 5_000_000,
+          mimeType: "audio/mpeg",
         });
 
         await expect(
