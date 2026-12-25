@@ -21,3 +21,15 @@ export function failQuery(document: unknown, data?: unknown) {
       : answer(args as never)) as never);
   return reexecute;
 }
+
+/**
+ * As `failQuery`, for a refresh rather than a first load: the document keeps
+ * the data the mock was already answering with (what lastGoodDataExchange does
+ * for a transient failure).
+ */
+export function failRefresh(document: unknown) {
+  const answer = vi.mocked(useQuery).getMockImplementation()! as unknown as (
+    args: unknown,
+  ) => [{ data: unknown }];
+  return failQuery(document, answer({ query: document })[0].data);
+}

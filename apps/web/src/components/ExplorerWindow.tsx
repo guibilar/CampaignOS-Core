@@ -842,7 +842,12 @@ export function ExplorerWindow() {
   // Entities are the spine of this window — without them there is no tree to
   // put a message inside, so that one failure does replace the window. The
   // other two are branch-shaped and handled below.
-  const gate = windowQueryGate({ fetching: false, error, noun: "entities" });
+  const gate = windowQueryGate({
+    fetching: false,
+    error,
+    loaded: Boolean(data),
+    noun: "entities",
+  });
   if (gate) {
     return gate;
   }
@@ -853,13 +858,21 @@ export function ExplorerWindow() {
   // Notes folder, both indistinguishable from a campaign that really is
   // empty. Only the source currently feeding the pane is reported, so a
   // broken notes query doesn't shout while you are browsing entities.
+  //
+  // Only while that source has nothing to show: a failed refresh keeps the rows
+  // it already had, and says so in the notice line instead.
   const paneError = isSearching
-    ? resultsCurrent
+    ? resultsCurrent && !searchData
       ? searchError
       : undefined
-    : inNotes
+    : inNotes && !notesData
       ? notesError
       : undefined;
+  const refreshFailed = isSearching
+    ? resultsCurrent && Boolean(searchError && searchData)
+    : inNotes
+      ? Boolean(notesError && notesData)
+      : Boolean(error);
   const paneErrorMessage = paneError
     ? (formatGraphQLError(paneError) ??
       `Unable to load ${isSearching ? "search results" : "notes"}.`)
@@ -949,7 +962,12 @@ export function ExplorerWindow() {
             : (fetching && !data) || (notesFetching && !notesData)
         }
         errorMessage={paneErrorMessage}
-        notice={actionError}
+        notice={
+          actionError ??
+          (refreshFailed
+            ? "Couldn't refresh this list. What you see may be out of date."
+            : null)
+        }
         loadingMessage={isSearching ? "Searching…" : "Loading campaign…"}
         emptyMessage={
           isSearching

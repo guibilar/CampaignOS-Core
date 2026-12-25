@@ -44,6 +44,8 @@ export interface UseCampaignTimersResult {
   anchored: boolean;
   fetching: boolean;
   error?: CombinedError;
+  /** Whether the list has been read at all, so an `error` is a failed refresh. */
+  loaded: boolean;
   refetch: () => void;
 }
 
@@ -264,6 +266,7 @@ export function useCampaignTimers(
     anchored,
     fetching,
     error,
+    loaded: Boolean(data),
     refetch,
   };
 }

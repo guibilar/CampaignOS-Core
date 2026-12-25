@@ -267,3 +267,45 @@ test("one player's socket drops while the server stays up: missed events are re-
   expect(realErrors(bob)).toEqual([]);
   await bob.context.close();
 });
+
+test("a refresh that fails once leaves the window's content up, with a retry", async () => {
+  const { page } = alice;
+  await g(
+    `mutation($i: CreateSessionInput!) { createSession(input: $i) { id } }`,
+    {
+      i: {
+        campaignId,
+        date: "2026-06-01T00:00:00.000Z",
+        summary: "The bridge fell.",
+      },
+    },
+  );
+  await openWindow(page, "Sessions");
+  const sessions = windowNamed(page, "Sessions");
+  await expect(sessions.getByText("The bridge fell.")).toBeVisible();
+
+  const isSessionsRead = (url: string, body: string | null) =>
+    /query Sessions\b/.test(decodeURIComponent(url.replaceAll("+", " "))) ||
+    /query Sessions\b/.test(body ?? "");
+  let failed = 0;
+  await page.route("**/graphql**", (route) => {
+    const request = route.request();
+    if (!isSessionsRead(request.url(), request.postData())) {
+      return route.fallback();
+    }
+    failed += 1;
+    return route.fulfill({ status: 502, body: "Bad gateway" });
+  });
+  await sessions.getByRole("button", { name: /refresh/i }).click();
+
+  await expect(
+    sessions.getByText(/couldn't refresh the sessions/i),
+  ).toBeVisible();
+  await expect(sessions.getByText("The bridge fell.")).toBeVisible();
+  expect(failed).toBeGreaterThan(0);
+
+  await page.unroute("**/graphql**");
+  await sessions.getByRole("button", { name: "Try again" }).click();
+  await expect(sessions.getByText(/couldn't refresh/i)).toHaveCount(0);
+  await expect(sessions.getByText("The bridge fell.")).toBeVisible();
+});

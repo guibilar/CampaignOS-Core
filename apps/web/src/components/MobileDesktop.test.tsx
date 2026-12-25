@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useMutation, useQuery, useSubscription } from "urql";
 
+import { leaveBackGuard } from "../lib/mobileBackGuard";
 import { MobileDesktop } from "./MobileDesktop";
 import type { MobileSheet } from "./MobileDesktop";
 import { useDesktopWindows } from "../lib/DesktopWindowsContext";
@@ -502,8 +503,10 @@ describe("MobileDesktop", () => {
     }
     beforeEach(async () => {
       // Let the previous test's unmount step off its guard (a real, async
-      // history.back) before this one starts dispatching pops of its own.
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      // history.back) before this one starts dispatching pops of its own. The
+      // extra turn is when the guard forgets that pop, and stops ignoring one.
+      await new Promise<void>((resolve) => leaveBackGuard(resolve));
+      await new Promise((resolve) => setTimeout(resolve, 0));
       window.history.replaceState({}, "");
     });
     afterEach(() => {

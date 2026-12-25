@@ -36,6 +36,7 @@ import type { EventRow } from "./EventFormWindow";
 import { formatGraphQLError } from "../lib/graphqlError";
 import { useWindowChromeSync } from "../lib/WindowChromeContext";
 import { windowQueryGate } from "./WindowQueryGate";
+import { StaleNotice } from "./StaleNotice";
 import styles from "./TimelineWindow.module.css";
 
 // Events with a long cast would otherwise wrap into several rows of chips
@@ -260,6 +261,7 @@ export function TimelineWindow() {
   const gate = windowQueryGate({
     fetching: fetching && !eventsData,
     error,
+    loaded: Boolean(eventsData),
     noun: "timeline",
   });
   if (gate) {
@@ -270,6 +272,7 @@ export function TimelineWindow() {
 
   return (
     <div className={styles.wrap}>
+      <StaleNotice error={error} noun="timeline" onRetry={refetch} />
       <div className={styles.filters}>
         <SearchInput
           className={styles.searchInput}

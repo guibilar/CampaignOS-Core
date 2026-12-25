@@ -13,6 +13,7 @@ import {
 } from "../gql/graphql";
 import { WindowChromeContext } from "../lib/WindowChromeContext";
 import type { WindowChromeApi } from "../lib/WindowChromeContext";
+import { failRefresh } from "../lib/failQueryStub";
 
 vi.mock("urql", async (importOriginal) => {
   const actual = await importOriginal<typeof import("urql")>();
@@ -265,5 +266,19 @@ describe("SheetApprovalsWindow", () => {
       }),
     );
     expect(mutations.approve).not.toHaveBeenCalled();
+  });
+
+  it("stays up, and offers a retry, when only a refresh failed", async () => {
+    setupMocks();
+    const reexecute = failRefresh(SheetChangeRequestsDocument);
+    renderWindow();
+
+    expect(screen.getByText("Ines Calloway")).toBeInTheDocument();
+    expect(
+      screen.getByText(/couldn't refresh the sheet approvals/i),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(reexecute).toHaveBeenCalledWith({ requestPolicy: "network-only" });
   });
 });

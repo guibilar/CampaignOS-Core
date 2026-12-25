@@ -1,14 +1,14 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { useMutation } from "urql";
+import { useMutation, useQuery } from "urql";
 
 import { MapExportImportModal } from "./MapExportImportModal";
 import { CreateMarkerDocument, CreateTerritoryDocument } from "../gql/graphql";
 
 vi.mock("urql", async (importOriginal) => {
   const actual = await importOriginal<typeof import("urql")>();
-  return { ...actual, useMutation: vi.fn() };
+  return { ...actual, useMutation: vi.fn(), useQuery: vi.fn() };
 });
 
 const markers = [
@@ -32,7 +32,12 @@ function setupMocks({
   createTerritory = vi
     .fn()
     .mockResolvedValue({ data: { createTerritory: { id: "new-territory" } } }),
+  entities = [] as { id: string; category: string }[],
 } = {}) {
+  vi.mocked(useQuery).mockReturnValue([
+    { data: { entities }, fetching: false, stale: false },
+    vi.fn(),
+  ] as never);
   vi.mocked(useMutation).mockImplementation(((document: unknown) => {
     if (document === CreateMarkerDocument) {
       return [
@@ -119,6 +124,7 @@ describe("MapExportImportModal", () => {
         lng: 2,
         description: null,
         visibility: "PUBLIC",
+        entityId: null,
       },
     ]);
     expect(payload.territories).toEqual([
@@ -128,6 +134,7 @@ describe("MapExportImportModal", () => {
         geometry: { type: "Polygon", coordinates: [] },
         description: "A dense forest.",
         visibility: "PUBLIC",
+        entityId: null,
       },
     ]);
   });
@@ -178,6 +185,7 @@ describe("MapExportImportModal", () => {
         description: "x",
         // An older file carries no visibility and imports public.
         visibility: "PUBLIC",
+        entityId: null,
       },
     });
     expect(createTerritory).toHaveBeenCalledWith({
@@ -189,6 +197,7 @@ describe("MapExportImportModal", () => {
         geometry: JSON.stringify({ type: "Polygon", coordinates: [[[0, 0]]] }),
         description: null,
         visibility: "PUBLIC",
+        entityId: null,
       },
     });
     expect(
@@ -214,6 +223,7 @@ describe("MapExportImportModal", () => {
               lng: 1,
               description: null,
               visibility: "STORYTELLER",
+              entityId: null,
             },
           ],
           territories: [
@@ -515,5 +525,56 @@ describe("MapExportImportModal", () => {
     await user.click(screen.getByRole("button", { name: "Close" }));
 
     expect(onClose).toHaveBeenCalled();
+  });
+
+  describe("entity links", () => {
+    const linked = {
+      markers: [{ ...markers[0], entityId: "loc-1" }],
+      territories: [{ ...territories[0], entityId: "org-1" }],
+    };
+
+    async function exportAndImport(
+      entities: { id: string; category: string }[],
+    ) {
+      const mocks = setupMocks({ entities });
+      const user = userEvent.setup();
+      renderModal(linked);
+      await user.click(
+        screen.getByRole("button", { name: "Download as JSON" }),
+      );
+      const blob = createObjectURL.mock.calls[0][0] as Blob;
+      await user.upload(
+        document.querySelector('input[type="file"]') as HTMLInputElement,
+        new File([await blob.text()], "export.json", {
+          type: "application/json",
+        }),
+      );
+      await screen.findByText(/Imported 1 marker and 1 territory/);
+      return mocks;
+    }
+
+    it("survive an export and import within the campaign", async () => {
+      const { createMarker, createTerritory } = await exportAndImport([
+        { id: "loc-1", category: "LOCATION" },
+        { id: "org-1", category: "ORGANIZATION" },
+      ]);
+
+      expect(createMarker.mock.calls[0][0].input.entityId).toBe("loc-1");
+      expect(createTerritory.mock.calls[0][0].input.entityId).toBe("org-1");
+      expect(screen.queryByText(/entity link,/)).not.toBeInTheDocument();
+    });
+
+    it("are dropped, and reported, when the entity isn't in the campaign", async () => {
+      const { createMarker, createTerritory } = await exportAndImport([
+        // No longer a category a marker may link to.
+        { id: "loc-1", category: "ORGANIZATION" },
+      ]);
+
+      expect(createMarker.mock.calls[0][0].input.entityId).toBeNull();
+      expect(createTerritory.mock.calls[0][0].input.entityId).toBeNull();
+      expect(
+        screen.getByText(/2 items lost their entity link/),
+      ).toBeInTheDocument();
+    });
   });
 });

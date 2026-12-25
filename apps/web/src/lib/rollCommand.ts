@@ -21,39 +21,44 @@ export interface ParsedRollCommand {
 export type ParseRollCommandResult =
   { ok: true; value: ParsedRollCommand } | { ok: false; error: string };
 
-// A single `NdM` dice term or a flat integer term, each optionally preceded
-// by a sign. `\d+d\d+` is tried before the flat-number fallback so "3d10"
-// isn't parsed as the number 3 followed by a dangling "d10".
-const TERM_TOKEN = /\d+d\d+|\d+/i;
-const SIGNED_TERM = new RegExp(`([+-]?)(${TERM_TOKEN.source})`, "gi");
-// The whole expression must be a run of signed terms with no gaps — this
-// mirrors SIGNED_TERM but anchored, so a malformed expression (stray
-// characters, a missing sign between terms) fails fast instead of silently
-// dropping tokens.
-const FULL_EXPRESSION = new RegExp(
-  `^[+-]?(?:${TERM_TOKEN.source})(?:[+-](?:${TERM_TOKEN.source}))*$`,
+// A single `NdM` dice term or a flat integer term. The count is optional
+// ("d20" is one die, the way everybody writes it). Dice are tried before the
+// flat-number fallback so "3d10" isn't parsed as the number 3 followed by a
+// dangling "d10".
+const TERM = "(?:\\d*d\\d+|\\d+)";
+const SIGNED_TERM = new RegExp(`([+-]?)\\s*(${TERM})`, "gi");
+// The leading run of terms, each after the first joined by a sign that may
+// have spaces around it ("1d20 + 5"). It must end at whitespace or at the end
+// of the input, so a malformed expression ("6d10x", "1d20+") fails fast
+// instead of silently dropping tokens, while a label that merely starts with
+// a sign and a number ("1d20 +2nd attack") stays a label.
+const LEADING_EXPRESSION = new RegExp(
+  `^[+-]?\\s*${TERM}(?:\\s*[+-]\\s*${TERM}(?=[\\s+-]|$))*(?=\\s|$)`,
   "i",
 );
-const DICE_TERM = /^(\d+)d(\d+)$/i;
+const DICE_TERM = /^(\d*)d(\d+)$/i;
 
-// "3d10+1-2+7-2d6 Perception check" -> groups=[{count:3,sides:10,sign:1},
+const USAGE_ERROR = 'Try something like "6d10+2 Perception check".';
+
+// "3d10 + 1-2+7-2d6 Perception check" -> groups=[{count:3,sides:10,sign:1},
 // {count:2,sides:6,sign:-1}], modifier=6 (the flat terms +1-2+7 summed,
 // since addition is commutative and display order doesn't need to survive
 // the round trip), label="Perception check". Modifier terms and label are
-// both optional; label is everything after the first run of whitespace,
-// verbatim.
+// both optional; label is everything after the last term, verbatim.
 export function parseRollCommand(input: string): ParseRollCommandResult {
   const trimmed = input.trim();
-  const firstSpace = trimmed.search(/\s/);
-  const expression = firstSpace === -1 ? trimmed : trimmed.slice(0, firstSpace);
-  const label =
-    firstSpace === -1 ? null : trimmed.slice(firstSpace).trim() || null;
+  const expression = trimmed.match(LEADING_EXPRESSION)?.[0];
 
-  if (!expression || !FULL_EXPRESSION.test(expression)) {
-    return {
-      ok: false,
-      error: 'Try something like "6d10+2 Perception check".',
-    };
+  if (!expression) {
+    return { ok: false, error: USAGE_ERROR };
+  }
+
+  const label = trimmed.slice(expression.length).trim() || null;
+
+  // A sign left over with nothing after it is an unfinished modifier, not a
+  // label worth logging the roll under.
+  if (label && /^[+-]+$/.test(label)) {
+    return { ok: false, error: USAGE_ERROR };
   }
 
   const groups: ParsedRollGroup[] = [];
@@ -66,7 +71,7 @@ export function parseRollCommand(input: string): ParseRollCommandResult {
 
     if (diceMatch) {
       groups.push({
-        count: Number(diceMatch[1]),
+        count: diceMatch[1] === "" ? 1 : Number(diceMatch[1]),
         sides: Number(diceMatch[2]),
         sign,
       });
@@ -76,10 +81,7 @@ export function parseRollCommand(input: string): ParseRollCommandResult {
   }
 
   if (groups.length < 1) {
-    return {
-      ok: false,
-      error: 'Try something like "6d10+2 Perception check".',
-    };
+    return { ok: false, error: USAGE_ERROR };
   }
 
   if (groups.length > MAX_DICE_GROUPS) {

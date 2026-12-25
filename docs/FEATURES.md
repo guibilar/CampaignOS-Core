@@ -1264,7 +1264,8 @@ DiceRoll.ts`: each `NdM` term is a group (`sides`/`count`/`sign`/
       flat (non-dice) term collapses into one signed `modifier` rather than
       preserving its position, since addition is commutative.
       `apps/web/src/lib/rollCommand.ts` parses the free-text notation into
-      groups/modifier/label. Every surface that rolls goes through one
+      groups/modifier/label; spaces around a sign are allowed ("1d20 + 5"),
+      and a missing count is one die ("d20+3"). Every surface that rolls goes through one
       `useDiceRoller` hook (`apps/web/src/hooks/`), which owns the active
       session, the gesture-time audio unlock and the error wording — the
       four call sites used to build the mutation by hand and had drifted, so
@@ -1401,6 +1402,8 @@ exportedAt, campaignName, markers, territories}`), downloaded as
       bad rows individually rather than rejecting the whole file), and
       replays them through the existing `createMarker`/`createTerritory`
       mutations sequentially — no new GraphQL surface was added for this.
+      Entity links travel as `entityId` and are restored when the entity is
+      in the importing campaign; the summary counts the ones that were not.
       `MapsWindow`'s once-crowded action bar now tucks map-image
       upload/replace/remove and the viewport-sync target/trigger into a
       single "More map actions" `OverflowMenu` (opens upward — the bar sits
@@ -1612,7 +1615,10 @@ The reference plugin (`packages/lantern-plugin`), an original game. Its
       chat messages, grouped by type. Postgres full text over STORED
       generated `tsvector` columns with a GIN index per table (migration
       `20260815000000_add_search_vectors`), `'simple'` config with the last
-      query token prefix-matched so as-you-type works.
+      query token prefix-matched so as-you-type works. Words joined by `/`,
+      `-` or `+` are found on their own as well as joined ("human" finds
+      "Elf/Human", "5" finds "Room-5"; migration
+      `20261225100000_search_split_compounds`).
 - [x] Visibility filtering reuses the domain predicates (KAN-280) —
       `canViewEntity` (PC ownership included), `canViewNote`,
       `canViewEventVisibility`, `canViewSession`, `canViewChatMessage`. A
@@ -1814,6 +1820,8 @@ The reference plugin (`packages/lantern-plugin`), an original game. Its
       false→true edge of `isExpired` per timer, mounted once per campaign in
       `CampaignDesktopPage` so a countdown rings with the Timers window closed,
       with plugin-contributed chimes in `packages/lantern-plugin/src/presentation/timerSounds`.
+      A clock that already stands past zero does not ring (or move the turn)
+      again when it is paused and resumed; only a reset or restart re-arms it.
       **Auto-advance at zero** (KAN-275) is the opt-in
       `CampaignTimer.autoAdvanceTurn`, ROUND mode only and false by default —
       an auto-advancing clock is a strong opinion about how a table plays, and

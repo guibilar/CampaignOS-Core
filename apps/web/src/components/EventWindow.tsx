@@ -29,6 +29,7 @@ import { resolveUploadUrl } from "../lib/apiOrigin";
 import { formatGraphQLError } from "../lib/graphqlError";
 import { useLiveRefresh } from "../lib/LiveUpdatesContext";
 import { windowQueryGate } from "./WindowQueryGate";
+import { StaleNotice } from "./StaleNotice";
 import { ACCEPTED_IMAGE_TYPES } from "../lib/imageUploads";
 import {
   useWindowChromeSync,
@@ -37,6 +38,7 @@ import {
 import { EventFormWindow } from "./EventFormWindow";
 import { ForceOpenEventAction } from "./ForceOpenEventAction";
 import type { EventRow } from "./EventFormWindow";
+import { useLatestError } from "../hooks/useLatestError";
 import styles from "./EventWindow.module.css";
 
 // Wide by default, unlike the entity portrait's 1:1 — an event illustration is
@@ -183,6 +185,12 @@ export function EventWindow({ eventId, campaignId }: EventWindowProps) {
     );
   }
 
+  const uploadError = useLatestError(
+    sceneUpload.error ?? undefined,
+    formatGraphQLError(uploadState.error),
+    formatGraphQLError(removeState.error),
+  );
+
   // The error case is reachable in normal use, not just on a network fault:
   // Query.event throws FORBIDDEN for a Player on a STORYTELLER event, so a
   // window restored from before the Storyteller hid it lands here on the next
@@ -190,6 +198,7 @@ export function EventWindow({ eventId, campaignId }: EventWindowProps) {
   const gate = windowQueryGate({
     fetching: fetching && !data,
     error,
+    loaded: Boolean(data),
     noun: "event",
     errorFallback: "You can no longer view this event.",
   });
@@ -201,13 +210,9 @@ export function EventWindow({ eventId, campaignId }: EventWindowProps) {
     return <EmptyState>This event is no longer available.</EmptyState>;
   }
 
-  const uploadError =
-    sceneUpload.error ??
-    formatGraphQLError(uploadState.error) ??
-    formatGraphQLError(removeState.error);
-
   return (
     <div className={styles.wrap}>
+      <StaleNotice error={error} noun="event" onRetry={refetch} />
       {event.image ? (
         <div className={styles.imageWrap}>
           {/* Click to open it full size, the same way an entity's portrait

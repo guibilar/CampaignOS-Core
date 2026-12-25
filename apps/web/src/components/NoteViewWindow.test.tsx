@@ -19,6 +19,7 @@ import {
 } from "../gql/graphql";
 import { createDesktopWindowsStub } from "../lib/desktopWindowsStub";
 import { useChromeApiState } from "../hooks/useChromeApiState";
+import { failRefresh } from "../lib/failQueryStub";
 
 vi.mock("urql", async (importOriginal) => {
   const actual = await importOriginal<typeof import("urql")>();
@@ -217,6 +218,19 @@ function renderWindow() {
 }
 
 describe("NoteViewWindow", () => {
+  it("stays up, and offers a retry, when only a refresh failed", async () => {
+    setupMocks();
+    setupDesktopWindows();
+    const reexecute = failRefresh(NoteDocument);
+    renderWindow();
+
+    expect(screen.getByText("map.png")).toBeInTheDocument();
+    expect(screen.getByText(/couldn't refresh the note/i)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(reexecute).toHaveBeenCalledWith({ requestPolicy: "network-only" });
+  });
+
   it("keeps the note on screen while it re-reads in the background", () => {
     setupMocks({ noteFetching: true });
     setupDesktopWindows();

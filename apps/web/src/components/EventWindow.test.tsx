@@ -19,6 +19,7 @@ import {
   UploadEventImageDocument,
 } from "../gql/graphql";
 import { createDesktopWindowsStub } from "../lib/desktopWindowsStub";
+import { failRefresh } from "../lib/failQueryStub";
 
 vi.mock("urql", async (importOriginal) => {
   const actual = await importOriginal<typeof import("urql")>();
@@ -407,7 +408,12 @@ describe("EventWindow", () => {
     setupMocks({
       eventData: undefined,
       error: new CombinedError({
-        graphQLErrors: [{ message: "You cannot view this event." }],
+        graphQLErrors: [
+          {
+            message: "You cannot view this event.",
+            extensions: { code: "FORBIDDEN" },
+          },
+        ],
       }),
     });
     setupDesktopWindows();
@@ -505,5 +511,20 @@ describe("EventWindow force-open (titlebar action)", () => {
     );
 
     expect(screen.queryByText(/makes it public/i)).not.toBeInTheDocument();
+  });
+
+  it("stays up, and offers a retry, when only a refresh failed", async () => {
+    setupMocks();
+    setupDesktopWindows();
+    const reexecute = failRefresh(EventDocument);
+    renderWindow();
+
+    expect(
+      screen.getByText("Coterie forms an uneasy alliance"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/couldn't refresh the event/i)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(reexecute).toHaveBeenCalledWith({ requestPolicy: "network-only" });
   });
 });

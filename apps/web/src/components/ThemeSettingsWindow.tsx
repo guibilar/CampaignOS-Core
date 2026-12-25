@@ -30,6 +30,8 @@ import { previewTimerCompleteSound } from "../lib/timerSound";
 import { timerSoundStylesForSystem } from "../lib/timerSoundStyles";
 import { useWindowChromeSync } from "../lib/WindowChromeContext";
 import { windowQueryGate } from "./WindowQueryGate";
+import { StaleNotice } from "./StaleNotice";
+import { useLatestError } from "../hooks/useLatestError";
 import styles from "./ThemeSettingsWindow.module.css";
 
 // This one fills a desktop viewport, so widescreen is the shape that isn't
@@ -177,10 +179,18 @@ export function ThemeSettingsWindow() {
       refetchTheme();
     }
   }
+  const actionError = useLatestError(
+    backgroundUpload.error ?? undefined,
+    formatGraphQLError(setPresetState.error),
+    formatGraphQLError(setTimerSoundState.error),
+    formatGraphQLError(uploadState.error),
+    formatGraphQLError(deleteState.error),
+  );
 
   const gate = windowQueryGate({
     fetching: fetching && !data,
     error,
+    loaded: Boolean(data),
     noun: "theme",
     errorNoun: "the theme",
   });
@@ -188,15 +198,9 @@ export function ThemeSettingsWindow() {
     return gate;
   }
 
-  const actionError =
-    backgroundUpload.error ??
-    formatGraphQLError(setPresetState.error) ??
-    formatGraphQLError(setTimerSoundState.error) ??
-    formatGraphQLError(uploadState.error) ??
-    formatGraphQLError(deleteState.error);
-
   return (
     <div className={styles.wrap}>
+      <StaleNotice error={error} noun="theme" onRetry={refetchTheme} />
       <section className={styles.section}>
         <h3 className={styles.sectionTitle}>Color preset</h3>
         <p className={styles.sectionHint}>

@@ -7,6 +7,7 @@ import { useLatestDiceRoll } from "../../hooks/useLatestDiceRoll";
 import { useLiveRefresh } from "../../lib/LiveUpdatesContext";
 import { formatRollNotation } from "../../lib/diceRollFormat";
 import { windowQueryGate } from "../WindowQueryGate";
+import { StaleNotice } from "../StaleNotice";
 import { formatRelativeTimestamp } from "../../lib/timestamps";
 import { useReportTabChrome } from "./tabChromeSync";
 import type { ReportTabChrome } from "./tabChromeSync";
@@ -88,21 +89,32 @@ export function RollsTab({
   const gate = windowQueryGate({
     fetching: fetching && !data,
     error,
+    loaded: Boolean(data),
     noun: "rolls",
   });
   if (gate) {
     return gate;
   }
 
+  const staleNotice = (
+    <StaleNotice error={error} noun="rolls" onRetry={refetch} />
+  );
+
   const page = data?.campaignDiceRolls;
   const rolls = page?.rolls ?? [];
 
   if (rolls.length === 0) {
-    return <EmptyState>No dice have been rolled for this entity.</EmptyState>;
+    return (
+      <>
+        {staleNotice}
+        <EmptyState>No dice have been rolled for this entity.</EmptyState>
+      </>
+    );
   }
 
   return (
     <div className={styles.rollsTab}>
+      {staleNotice}
       <ul className={styles.rollList}>
         {rolls.map((roll) => (
           <li key={roll.id} className={styles.rollRow}>

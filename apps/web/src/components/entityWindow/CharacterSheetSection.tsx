@@ -160,6 +160,7 @@ export function CharacterSheetSection({
   const gate = windowQueryGate({
     fetching: detailsFetching && !details,
     error: detailsError,
+    loaded: Boolean(details),
     noun: "sheet",
   });
   if (gate) {

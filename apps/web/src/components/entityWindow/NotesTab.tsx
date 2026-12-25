@@ -14,6 +14,7 @@ import { useCampaignRole } from "../../hooks/useCampaignRole";
 import { useOpenNoteWindow } from "../../hooks/useOpenNoteWindow";
 import { scoreMatch } from "../../lib/commandScore";
 import { windowQueryGate } from "../WindowQueryGate";
+import { StaleNotice } from "../StaleNotice";
 import { notePreview, wikiLinkFor } from "../../lib/noteLinks";
 import { defaultNoteVisibility } from "../../lib/noteVisibility";
 import { formatRelativeTimestamp } from "../../lib/timestamps";
@@ -107,6 +108,7 @@ export function NotesTab({
     // position all survive it — same gate as the Rolls and Timeline tabs.
     fetching: fetching && !data,
     error,
+    loaded: Boolean(data),
     noun: "notes",
   });
   if (gate) {
@@ -135,6 +137,7 @@ export function NotesTab({
 
   return (
     <div className={styles.notesTab}>
+      <StaleNotice error={error} noun="notes" onRetry={refetch} />
       {showFilter ? (
         <SearchInput
           size="sm"

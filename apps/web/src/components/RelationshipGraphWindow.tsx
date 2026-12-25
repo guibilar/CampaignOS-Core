@@ -49,6 +49,7 @@ import {
 import { suggestRelationshipTypes } from "../lib/relationshipTypeSuggestions";
 import { useWindowChromeSync } from "../lib/WindowChromeContext";
 import { windowQueryGate } from "./WindowQueryGate";
+import { StaleNotice } from "./StaleNotice";
 import { RelationshipFormWindow } from "./RelationshipFormWindow";
 import type { RelationshipRow } from "./RelationshipFormWindow";
 import {
@@ -1232,11 +1233,13 @@ export function RelationshipGraphWindow() {
   // Only the first load blocks (see CountersWindow): a re-read — one per
   // ENTITY or RELATIONSHIP ping anywhere in the campaign — used to swap the
   // canvas for "Loading…", unmounting React Flow and losing pan and zoom.
+  const readError = entitiesError ?? relationshipsError;
   const gate = windowQueryGate({
     fetching:
       (entitiesFetching && !entitiesData) ||
       (relationshipsFetching && !relationshipsData),
-    error: entitiesError ?? relationshipsError,
+    error: readError,
+    loaded: Boolean(entitiesData && relationshipsData),
     noun: "relationship graph",
     errorNoun: "the relationship graph",
   });
@@ -1244,12 +1247,26 @@ export function RelationshipGraphWindow() {
     return gate;
   }
 
+  const staleNotice = (
+    <StaleNotice
+      error={readError}
+      noun="relationship graph"
+      onRetry={refetch}
+    />
+  );
+
   if (entities.length === 0) {
-    return <p>No entities yet — add some NPCs to see the graph.</p>;
+    return (
+      <>
+        {staleNotice}
+        <p>No entities yet — add some NPCs to see the graph.</p>
+      </>
+    );
   }
 
   return (
     <div className={styles.wrap}>
+      {staleNotice}
       {/* The class is what makes EntityGraphNode's routing handles visible and
           grabbable — they're 1px and pointer-events:none the rest of the time,
           since they exist to anchor edges, not to be clicked. */}

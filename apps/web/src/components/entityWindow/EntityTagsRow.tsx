@@ -10,6 +10,7 @@ import {
   RemoveTagFromEntityDocument,
 } from "../../gql/graphql";
 import { formatGraphQLError } from "../../lib/graphqlError";
+import { useLatestError } from "../../hooks/useLatestError";
 import styles from "../EntityWindow.module.css";
 
 export interface EntityTag {
@@ -111,8 +112,9 @@ export function EntityTagsRow({
     }
   }
 
-  const actionError =
-    formatGraphQLError(addState.error) ?? formatGraphQLError(removeState.error);
+  const actionError = formatGraphQLError(
+    useLatestError(addState.error, removeState.error),
+  );
 
   if (!isWriter && tags.length === 0) {
     return null;

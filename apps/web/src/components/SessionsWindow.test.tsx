@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
-import { useMutation, useQuery } from "urql";
+import { CombinedError, useMutation, useQuery } from "urql";
 
 import { SessionsWindow } from "./SessionsWindow";
 import { useDesktopWindows } from "../lib/DesktopWindowsContext";
@@ -18,6 +18,7 @@ import {
   StartSessionDocument,
 } from "../gql/graphql";
 import { createDesktopWindowsStub } from "../lib/desktopWindowsStub";
+import { failRefresh } from "../lib/failQueryStub";
 
 vi.mock("urql", async (importOriginal) => {
   const actual = await importOriginal<typeof import("urql")>();
@@ -521,4 +522,48 @@ describe("SessionsWindow", () => {
       expect(finalizeSession).toHaveBeenCalledWith({ id: "sess-1" });
     },
   );
+
+  it("stays up, and offers a retry, when only a refresh failed", async () => {
+    setupMocks();
+    setupDesktopWindows();
+    const reexecute = failRefresh(SessionsDocument);
+    renderWindow();
+
+    expect(screen.getByText("The party arrived in town.")).toBeInTheDocument();
+    expect(
+      screen.getByText(/couldn't refresh the sessions/i),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(reexecute).toHaveBeenCalledWith({ requestPolicy: "network-only" });
+  });
+
+  it("shows the newest of its actions' errors, not the first in line", () => {
+    setupMocks();
+    setupDesktopWindows();
+    const answer = vi.mocked(useMutation).getMockImplementation()!;
+    const failing = new Map<unknown, CombinedError>();
+    const fail = (document: unknown, message: string) =>
+      failing.set(
+        document,
+        new CombinedError({ graphQLErrors: [{ message }] as never }),
+      );
+    vi.mocked(useMutation).mockImplementation(((document: never) => {
+      const [state, run] = answer(document) as unknown as [object, unknown];
+      return [{ ...state, error: failing.get(document) }, run];
+    }) as never);
+    const tree = () => (
+      <MemoryRouter>
+        <SessionsWindow />
+      </MemoryRouter>
+    );
+
+    fail(StartSessionDocument, "Couldn't start.");
+    const view = render(tree());
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't start.");
+
+    fail(PauseSessionDocument, "Couldn't pause.");
+    view.rerender(tree());
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't pause.");
+  });
 });

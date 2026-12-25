@@ -30,6 +30,7 @@ import { formatBytes } from "../lib/formatBytes";
 import { formatGraphQLError } from "../lib/graphqlError";
 import { defaultNoteVisibility } from "../lib/noteVisibility";
 import { windowQueryGate } from "./WindowQueryGate";
+import { StaleNotice } from "./StaleNotice";
 import {
   ACCEPTED_IMAGE_TYPES,
   MAX_IMAGE_UPLOAD_BYTES,
@@ -45,6 +46,7 @@ import { NoteContent } from "./NoteContent";
 import { NoteFormWindow } from "./NoteFormWindow";
 import type { NoteRow } from "./NoteFormWindow";
 import { SectionLabel } from "./SectionLabel";
+import { useLatestError } from "../hooks/useLatestError";
 import styles from "./NoteViewWindow.module.css";
 
 // How long a burst of live changes is coalesced before one re-read.
@@ -285,6 +287,11 @@ export function NoteViewWindow({ noteId, campaignId }: NoteViewWindowProps) {
       refetch();
     }
   }
+  const attachmentError = useLatestError(
+    validationError ?? undefined,
+    formatGraphQLError(uploadState.error),
+    formatGraphQLError(deleteAttachmentState.error),
+  );
 
   const gate = windowQueryGate({
     // Only the first load blanks the note. A re-read after an attachment
@@ -292,6 +299,7 @@ export function NoteViewWindow({ noteId, campaignId }: NoteViewWindowProps) {
     // than jumping a long note back to the top.
     fetching: fetching && !data,
     error,
+    loaded: Boolean(data),
     noun: "note",
     errorNoun: "this note",
   });
@@ -303,13 +311,9 @@ export function NoteViewWindow({ noteId, campaignId }: NoteViewWindowProps) {
     return <EmptyState>This note is no longer available.</EmptyState>;
   }
 
-  const attachmentError =
-    validationError ??
-    formatGraphQLError(uploadState.error) ??
-    formatGraphQLError(deleteAttachmentState.error);
-
   return (
     <article className={styles.wrap}>
+      <StaleNotice error={error} noun="note" onRetry={refetch} />
       <header className={styles.header}>
         <h2 className={styles.title}>{note.title}</h2>
         <div className={styles.meta}>

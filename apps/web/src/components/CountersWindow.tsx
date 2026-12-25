@@ -29,8 +29,10 @@ import { progressForSegmentClick } from "../lib/counters";
 import { formatGraphQLError } from "../lib/graphqlError";
 import { useWindowChromeSync } from "../lib/WindowChromeContext";
 import { windowQueryGate } from "./WindowQueryGate";
+import { StaleNotice } from "./StaleNotice";
 import { CounterFormWindow } from "./CounterFormWindow";
 import type { CounterRow } from "./CounterFormWindow";
+import { useLatestError } from "../hooks/useLatestError";
 import styles from "./CountersWindow.module.css";
 
 function segmentLabel(
@@ -173,6 +175,13 @@ export function CountersWindow() {
 
   useWindowChromeSync(fetching, refetch);
 
+  const mutationError = useLatestError(
+    deleteState.error,
+    advanceState.error,
+    regressState.error,
+    progressState.error,
+  );
+
   // Only the first load blocks. Every tick fires a network-only refetch, and
   // swapping the list out for "Loading counters…" unmounts the scroll area:
   // the window came back scrolled to the top — on mobile, the whole screen
@@ -182,18 +191,13 @@ export function CountersWindow() {
   const gate = windowQueryGate({
     fetching: fetching && !data,
     error,
+    loaded: Boolean(data),
     noun: "counters",
   });
   if (gate) {
     return gate;
   }
 
-  const mutationError = formatGraphQLError(
-    deleteState.error ??
-      advanceState.error ??
-      regressState.error ??
-      progressState.error,
-  );
   const ticking =
     advanceState.fetching || regressState.fetching || progressState.fetching;
   // A segment click is computed from the counter's CURRENT fill (it toggles
@@ -205,7 +209,8 @@ export function CountersWindow() {
 
   return (
     <div className={styles.wrap}>
-      {mutationError ? <FormError>{mutationError}</FormError> : null}
+      <StaleNotice error={error} noun="counters" onRetry={refetch} />
+      <FormError>{formatGraphQLError(mutationError)}</FormError>
 
       <div className={styles.scrollArea}>
         <ul className={styles.list}>

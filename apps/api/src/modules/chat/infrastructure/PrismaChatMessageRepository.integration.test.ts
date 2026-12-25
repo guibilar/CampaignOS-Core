@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { randomUUID } from "node:crypto";
 import {
   ChatMessage,
@@ -505,6 +505,9 @@ describe("PrismaChatMessageRepository.findByCampaignRevisedSince", () => {
     const before = new Date();
     edited.edit("edited once");
     await repository.update(edited);
+    // Two revisions in one millisecond are ordered by id, which is random here.
+    const editedAt = Date.now();
+    await vi.waitUntil(() => Date.now() > editedAt, { interval: 1 });
     retracted.delete();
     await repository.update(retracted);
 

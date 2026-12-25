@@ -96,6 +96,50 @@ describe("parseRollCommand", () => {
     expect(parseRollCommand("1D100").ok).toBe(true);
   });
 
+  it.each([
+    ["1d20 + 5", 5, null],
+    ["1d20 +5", 5, null],
+    ["1d20+ 5", 5, null],
+    ["1d20 - 2 Stealth", -2, "Stealth"],
+    ["1d20 +5 Attack", 5, "Attack"],
+    ["1d20 5 goblins", 0, "5 goblins"],
+    ["1d20 +2nd attack", 0, "+2nd attack"],
+    ["1d20 - perception", 0, "- perception"],
+  ])("reads %j as modifier %d, label %j", (input, modifier, label) => {
+    expect(parseRollCommand(input)).toEqual({
+      ok: true,
+      value: { groups: [{ count: 1, sides: 20, sign: 1 }], modifier, label },
+    });
+  });
+
+  it("allows spaces between dice groups", () => {
+    expect(parseRollCommand("2d6 + 1d4 fire")).toEqual({
+      ok: true,
+      value: {
+        groups: [
+          { count: 2, sides: 6, sign: 1 },
+          { count: 1, sides: 4, sign: 1 },
+        ],
+        modifier: 0,
+        label: "fire",
+      },
+    });
+  });
+
+  it.each([
+    ["d20", 0],
+    ["D20+3", 3],
+  ])("reads a missing count as one die in %j", (input, modifier) => {
+    expect(parseRollCommand(input)).toEqual({
+      ok: true,
+      value: {
+        groups: [{ count: 1, sides: 20, sign: 1 }],
+        modifier,
+        label: null,
+      },
+    });
+  });
+
   it("trims surrounding whitespace", () => {
     const result = parseRollCommand("  6d10  ");
     expect(result).toEqual({
@@ -108,13 +152,22 @@ describe("parseRollCommand", () => {
     });
   });
 
-  it.each(["", "d10", "6d", "6x10", "not a roll", "+5", "5+3"])(
-    "rejects a malformed or dice-less command %j",
-    (input) => {
-      const result = parseRollCommand(input);
-      expect(result.ok).toBe(false);
-    },
-  );
+  it.each([
+    "",
+    "6d",
+    "6x10",
+    "not a roll",
+    "+5",
+    "5+3",
+    "d",
+    "6d10+",
+    "6d10 +",
+    "6d10+x",
+    "6d10x label",
+  ])("rejects a malformed or dice-less command %j", (input) => {
+    const result = parseRollCommand(input);
+    expect(result.ok).toBe(false);
+  });
 
   it("rejects a dice count out of bounds", () => {
     const result = parseRollCommand("0d10");

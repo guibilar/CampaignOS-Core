@@ -221,4 +221,51 @@ describe("TimerCompletionListener", () => {
     fireEvent.pointerDown(document.body);
     expect(primeTimerCompleteAudio).not.toHaveBeenCalled();
   });
+
+  it("does not chime again when an expired timer is paused and resumed", () => {
+    const at = (state: "RUNNING" | "PAUSED", elapsed: number, now: number) =>
+      setTimers(
+        [
+          timer({
+            state,
+            elapsedSeconds: elapsed,
+            startedAt:
+              state === "RUNNING"
+                ? new Date(NOW + elapsed * 1000).toISOString()
+                : null,
+          }),
+        ],
+        NOW + now * 1000,
+      );
+    const tree = () => <TimerCompletionListener campaignId="camp-1" />;
+
+    at("RUNNING", 0, 50);
+    const { rerender } = render(tree());
+    at("RUNNING", 0, 61);
+    rerender(tree());
+    expect(playTimerCompleteSound).toHaveBeenCalledTimes(1);
+
+    at("PAUSED", 65, 66);
+    rerender(tree());
+    at("RUNNING", 65, 66);
+    rerender(tree());
+    expect(playTimerCompleteSound).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays silent when a paused timer shortened below its elapsed time is started", () => {
+    const paused = { state: "PAUSED" as const, startedAt: null };
+    const tree = () => <TimerCompletionListener campaignId="camp-1" />;
+
+    setTimers([timer({ ...paused, elapsedSeconds: 30 })], NOW);
+    const { rerender } = render(tree());
+    setTimers(
+      [timer({ ...paused, elapsedSeconds: 30, durationSeconds: 20 })],
+      NOW,
+    );
+    rerender(tree());
+    setTimers([timer({ elapsedSeconds: 30, durationSeconds: 20 })], NOW + 1000);
+    rerender(tree());
+
+    expect(playTimerCompleteSound).not.toHaveBeenCalled();
+  });
 });

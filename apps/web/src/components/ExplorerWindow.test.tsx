@@ -28,6 +28,7 @@ import {
   NotesDocument,
   SearchCampaignDocument,
 } from "../gql/graphql";
+import { failRefresh } from "../lib/failQueryStub";
 
 vi.mock("urql", async (importOriginal) => {
   const actual = await importOriginal<typeof import("urql")>();
@@ -2035,5 +2036,17 @@ describe("ExplorerWindow search lifecycle", () => {
       await screen.findByRole("button", { name: /^Wren Ashgrave/ }),
     ).toBeInTheDocument();
     expect(storedPreferences().nodeId).toBe("entities:CHARACTER");
+  });
+
+  it("keeps the tree, and says so, when only a refresh failed", () => {
+    mockQueries();
+    mockMutations();
+    failRefresh(EntitiesDocument);
+    renderExplorer();
+
+    expect(screen.getByRole("tree")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Couldn't refresh this list.",
+    );
   });
 });

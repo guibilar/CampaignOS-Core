@@ -248,6 +248,31 @@ describe("RoundClockAutoAdvance", () => {
     expect(mutatePluginState).not.toHaveBeenCalled();
   });
 
+  it("does not end a second turn when an expired clock is paused and resumed", async () => {
+    const { mutatePluginState } = setup();
+    const view = crossZero();
+    await waitFor(() => expect(mutatePluginState).toHaveBeenCalledTimes(1));
+
+    for (const state of ["PAUSED", "RUNNING"] as const) {
+      setTimers(
+        [
+          roundTimer({
+            state,
+            elapsedSeconds: 35,
+            startedAt:
+              state === "RUNNING" ? new Date(NOW + 40_000).toISOString() : null,
+          }),
+        ],
+        NOW + 40_000,
+      );
+      view.rerender(
+        <RoundClockAutoAdvance campaignId="camp-1" systemId="lanternfall" />,
+      );
+    }
+
+    expect(mutatePluginState).toHaveBeenCalledTimes(1);
+  });
+
   // A core-only campaign has no combat system, so the server refuses every
   // plugin-state call for it — expiry must not send one.
   it("does nothing in a campaign whose system has no combat", async () => {

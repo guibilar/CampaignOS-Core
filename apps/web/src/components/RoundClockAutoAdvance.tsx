@@ -137,10 +137,14 @@ export function RoundClockAutoAdvance({
     }
 
     // Only a moving clock can newly run out — see TimerCompletionListener's
-    // note on why `isExpired` alone is not enough.
-    const expired =
-      roundTimer.state === "RUNNING" && isExpired(roundTimer, serverNowMs);
-    const crossedZero = lastExpiredRef.current === false && expired;
+    // note on why `isExpired` alone is not enough. The expiry itself is
+    // recorded while paused too: resuming a clock that already ran out must
+    // not end a second turn.
+    const expired = isExpired(roundTimer, serverNowMs);
+    const crossedZero =
+      roundTimer.state === "RUNNING" &&
+      lastExpiredRef.current === false &&
+      expired;
 
     lastExpiredRef.current = expired;
 

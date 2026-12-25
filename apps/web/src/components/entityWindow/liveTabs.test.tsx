@@ -1,6 +1,6 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useQuery } from "urql";
+import { CombinedError, useQuery } from "urql";
 
 import { LiveUpdatesContext } from "../../lib/LiveUpdatesContext";
 import type {
@@ -200,5 +200,31 @@ describe("entity window tabs that watch other resources", () => {
     expect(report).toHaveBeenLastCalledWith(
       expect.objectContaining({ fetching: true }),
     );
+  });
+
+  // Even an empty tab: "no rolls" under a failed read is only as good as the
+  // read before it.
+  it.each([
+    ["the rolls tab", RollsTab, "rolls"],
+    ["the timeline tab", TimelineTab, "events"],
+  ])("%s keeps its content when a refresh fails", (_label, Tab, noun) => {
+    const [answer, run] = vi.mocked(useQuery)({} as never);
+    vi.mocked(useQuery).mockReturnValue([
+      {
+        ...answer,
+        error: new CombinedError({ networkError: new Error("offline") }),
+      },
+      run,
+    ] as never);
+    render(
+      <Tab campaignId="camp-1" entity={entity} onReportChrome={vi.fn()} />,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      `Couldn't refresh the ${noun}.`,
+    );
+    expect(
+      screen.getByText(/no dice have been rolled|takes part in no recorded/i),
+    ).toBeInTheDocument();
   });
 });

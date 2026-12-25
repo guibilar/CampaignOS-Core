@@ -37,6 +37,10 @@ export interface CommandPaletteProps {
   ariaLabel?: string;
   inputAriaLabel?: string;
   placeholder?: string;
+  // Something the reader has to know about the list itself, above it — a
+  // search that failed, say. Replaces "No matches" when nothing is listed,
+  // since that would claim the search ran.
+  notice?: string;
   className?: string;
 }
 
@@ -53,6 +57,7 @@ export function CommandPalette({
   ariaLabel = "Command palette",
   inputAriaLabel = "Search commands and campaign content",
   placeholder = "Type a command or search…",
+  notice,
   className,
 }: CommandPaletteProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -260,8 +265,16 @@ export function CommandPalette({
           />
         </div>
 
+        {notice ? (
+          <p className={styles.notice} role="alert">
+            {notice}
+          </p>
+        ) : null}
+
         {isEmpty ? (
-          <p className={styles.empty}>No matches</p>
+          notice ? null : (
+            <p className={styles.empty}>No matches</p>
+          )
         ) : (
           <div className={styles.list} id={listId} role="listbox">
             {sections.map((section, sectionIndex) => (

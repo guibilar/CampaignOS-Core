@@ -78,15 +78,18 @@ export function TimerCompletionListener({
 
     for (const timer of timers) {
       seen.add(timer.id);
-      // The RUNNING guard does real work on top of isExpired: isExpired
-      // reads banked elapsed time too, so a PAUSED timer whose duration was
-      // edited below its elapsed would otherwise "expire" without ever
-      // ticking, and a paused-at-negative timer would re-fire on unpause of
-      // a sibling. Only a moving clock can newly run out.
-      const expired =
-        timer.state === "RUNNING" && isExpired(timer, serverNowMs);
+      const expired = isExpired(timer, serverNowMs);
 
-      if (last.get(timer.id) === false && expired) {
+      // Only a moving clock can newly run out, hence the RUNNING guard: a
+      // PAUSED timer whose duration was edited below its elapsed is past zero
+      // without ever having ticked there. The state is recorded whether or
+      // not the timer runs, so starting a clock that already stands past zero
+      // is not a second crossing.
+      if (
+        timer.state === "RUNNING" &&
+        last.get(timer.id) === false &&
+        expired
+      ) {
         crossedZero = true;
       }
       last.set(timer.id, expired);

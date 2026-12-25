@@ -11,7 +11,9 @@ import {
 } from "@campaignos/ui";
 
 import { CreateMarkerDocument, CreateTerritoryDocument } from "../gql/graphql";
-import type { MapVisibility } from "../gql/graphql";
+import { useAllEntities } from "../hooks/useAllEntities";
+import { MAP_LINKABLE_CATEGORIES } from "../lib/entityLabels";
+import type { EntityCategory, MapVisibility } from "../gql/graphql";
 import type { MarkerRow } from "./MarkerFormWindow";
 import type { TerritoryRow } from "./TerritoryFormWindow";
 import styles from "./MapExportImportModal.module.css";
@@ -25,6 +27,7 @@ interface ExportedMarker {
   lng: number;
   description: string | null;
   visibility: MapVisibility;
+  entityId: string | null;
 }
 
 interface ExportedTerritory {
@@ -33,6 +36,7 @@ interface ExportedTerritory {
   geometry: Record<string, unknown>;
   description: string | null;
   visibility: MapVisibility;
+  entityId: string | null;
 }
 
 export interface MapExportImportModalProps {
@@ -56,7 +60,14 @@ interface ImportSummary {
   // coordinate, a geometry that isn't a shape) — dropped before anything was
   // sent, so the server never saw them and `failed` doesn't count them.
   skipped: number;
+  // Created, but without the entity link the file carried: that entity isn't
+  // in this campaign (another campaign's export, or deleted since).
+  unlinked: number;
 }
+
+// What the server lets each kind link to (MarkerService, TerritoryService).
+const MARKER_CATEGORIES: EntityCategory[] = ["LOCATION"];
+const TERRITORY_CATEGORIES = MAP_LINKABLE_CATEGORIES;
 
 function slugifyFileName(name: string): string {
   const slug = name
@@ -75,6 +86,11 @@ function parseVisibility(value: unknown): MapVisibility {
     return "PUBLIC";
   }
   return "STORYTELLER";
+}
+
+// Additive within version 1 like `visibility`: older files carry no link.
+function parseEntityId(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
 // Skips a territory whose geometry isn't valid JSON rather than failing the
@@ -184,6 +200,7 @@ function parseImportFile(raw: string): {
           ? candidate.description
           : null,
       visibility: parseVisibility(candidate.visibility),
+      entityId: parseEntityId(candidate.entityId),
     });
   }
 
@@ -212,6 +229,7 @@ function parseImportFile(raw: string): {
           ? candidate.description
           : null,
       visibility: parseVisibility(candidate.visibility),
+      entityId: parseEntityId(candidate.entityId),
     });
   }
 
@@ -257,6 +275,24 @@ export function MapExportImportModal({
     null,
   );
 
+  // The server refuses a row that links an entity of another campaign, so a
+  // link is only sent when it will hold.
+  const [
+    { data: entitiesData, fetching: entitiesFetching, error: entitiesError },
+    reexecuteEntities,
+  ] = useAllEntities({ campaignId });
+
+  function linkFor(
+    row: { entityId: string | null },
+    categories: EntityCategory[],
+  ): string | null {
+    const linked = entitiesData?.entities.some(
+      (entity) =>
+        entity.id === row.entityId && categories.includes(entity.category),
+    );
+    return linked ? row.entityId : null;
+  }
+
   const hasData = markers.length > 0 || territories.length > 0;
 
   function handleExport() {
@@ -272,6 +308,7 @@ export function MapExportImportModal({
         geometry,
         description: territory.description ?? null,
         visibility: territory.visibility ?? "PUBLIC",
+        entityId: territory.entityId ?? null,
       });
     }
 
@@ -286,6 +323,7 @@ export function MapExportImportModal({
         lng: marker.lng,
         description: marker.description ?? null,
         visibility: marker.visibility ?? "PUBLIC",
+        entityId: marker.entityId ?? null,
       })),
       territories: exportedTerritories,
     };
@@ -323,6 +361,7 @@ export function MapExportImportModal({
       let markersCreated = 0;
       let territoriesCreated = 0;
       let failed = 0;
+      let unlinked = 0;
 
       // Sequential, not Promise.all: keeps a huge import from firing
       // hundreds of mutations at once against the API.
@@ -330,6 +369,7 @@ export function MapExportImportModal({
         if (unmountedRef.current) {
           return;
         }
+        const entityId = linkFor(marker, MARKER_CATEGORIES);
         const result = await createMarker({
           input: {
             campaignId,
@@ -339,10 +379,12 @@ export function MapExportImportModal({
             lng: marker.lng,
             description: marker.description,
             visibility: marker.visibility,
+            entityId,
           },
         });
         if (result.data?.createMarker) {
           markersCreated += 1;
+          unlinked += marker.entityId && !entityId ? 1 : 0;
         } else {
           failed += 1;
         }
@@ -352,6 +394,7 @@ export function MapExportImportModal({
         if (unmountedRef.current) {
           return;
         }
+        const entityId = linkFor(territory, TERRITORY_CATEGORIES);
         const result = await createTerritory({
           input: {
             campaignId,
@@ -361,10 +404,12 @@ export function MapExportImportModal({
             geometry: JSON.stringify(territory.geometry),
             description: territory.description,
             visibility: territory.visibility,
+            entityId,
           },
         });
         if (result.data?.createTerritory) {
           territoriesCreated += 1;
+          unlinked += territory.entityId && !entityId ? 1 : 0;
         } else {
           failed += 1;
         }
@@ -378,6 +423,7 @@ export function MapExportImportModal({
         territories: territoriesCreated,
         failed,
         skipped,
+        unlinked,
       });
       if (markersCreated > 0 || territoriesCreated > 0) {
         onImported();
@@ -429,8 +475,24 @@ export function MapExportImportModal({
         <h3>Import</h3>
         <p className={styles.hint}>
           Adds markers and territories from a file to this map. Existing items
-          aren&apos;t changed or removed.
+          aren&apos;t changed or removed. A link to an entity is restored when
+          that entity is in this campaign.
         </p>
+        {entitiesError && !entitiesData ? (
+          <FormError>
+            Couldn&apos;t load this campaign&apos;s entities, which an import
+            needs to restore entity links.{" "}
+            <Button
+              type="button"
+              variant="text"
+              onClick={() =>
+                reexecuteEntities({ requestPolicy: "network-only" })
+              }
+            >
+              Try again
+            </Button>
+          </FormError>
+        ) : null}
         {importError ? <FormError>{importError}</FormError> : null}
         {importSummary ? (
           <p className={styles.summary}>
@@ -450,13 +512,21 @@ export function MapExportImportModal({
                   importSummary.skipped === 1 ? "was" : "were"
                 } skipped.`
               : ""}
+            {importSummary.unlinked > 0
+              ? ` ${importSummary.unlinked} item${
+                  importSummary.unlinked === 1 ? "" : "s"
+                } lost ${
+                  importSummary.unlinked === 1 ? "its" : "their"
+                } entity link, because the linked entity isn't in this campaign.`
+              : ""}
           </p>
         ) : null}
 
         <FilePickerButton
           accept="application/json"
           onFileSelected={handleFileSelected}
-          disabled={importing}
+          // Every link would count as lost before the entities are read.
+          disabled={importing || entitiesFetching || !entitiesData}
         >
           <Icon icon={Upload} size={15} aria-hidden="true" />
           {importing ? "Importing…" : "Choose file to import"}

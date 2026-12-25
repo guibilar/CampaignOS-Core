@@ -3,10 +3,17 @@ import type { CombinedError } from "urql";
 import { EmptyState } from "@campaignos/ui";
 
 import { formatGraphQLError } from "../lib/graphqlError";
+import { isTransientError } from "../lib/lastGoodData";
 
 export interface WindowQueryGateOptions {
   fetching: boolean;
   error: CombinedError | undefined;
+  // Whether the window already holds something to draw. A re-read that fails
+  // for a transient reason keeps its last good data (see lib/lastGoodData.ts),
+  // so it must not replace what is on screen: the window stays, and reports
+  // the failure with a StaleNotice instead. A refusal still takes the window
+  // away, whatever partial data came with it.
+  loaded: boolean;
   // Fills "Loading {noun}…" — e.g. "notes", "timeline".
   noun: string;
   // Fills "Unable to load {errorNoun}." when the noun reads differently with
@@ -28,11 +35,20 @@ export interface WindowQueryGateOptions {
 // order:
 //
 //   useWindowChromeSync(fetching, refetch);
-//   const gate = windowQueryGate({ fetching, error, noun: "notes" });
+//   const gate = windowQueryGate({
+//     fetching: fetching && !data,
+//     error,
+//     loaded: Boolean(data),
+//     noun: "notes",
+//   });
 //   if (gate) return gate;
+//
+// Past the gate an `error` can only be a failed refresh of data that is still
+// on screen, so render <StaleNotice error={error} noun="notes" ... /> above it.
 export function windowQueryGate({
   fetching,
   error,
+  loaded,
   noun,
   errorNoun = noun,
   errorFallback = `Unable to load ${errorNoun}.`,
@@ -45,7 +61,7 @@ export function windowQueryGate({
     );
   }
 
-  if (error) {
+  if (error && !(loaded && isTransientError(error))) {
     return (
       <EmptyState>{formatGraphQLError(error) ?? errorFallback}</EmptyState>
     );

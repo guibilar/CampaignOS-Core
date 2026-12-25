@@ -57,8 +57,10 @@ import {
 } from "../lib/timerSound";
 import { useWindowChromeSync } from "../lib/WindowChromeContext";
 import { windowQueryGate } from "./WindowQueryGate";
+import { StaleNotice } from "./StaleNotice";
 import { TimerFormWindow } from "./TimerFormWindow";
 import type { TimerRow } from "./TimerFormWindow";
+import { useLatestError } from "../hooks/useLatestError";
 import styles from "./TimersWindow.module.css";
 
 const MODE_LABEL = {
@@ -82,7 +84,7 @@ function toRow(timer: CampaignTimerView): TimerRow {
 
 export function TimersWindow() {
   const { campaignId, isWriter, isScenario } = useCampaignContext();
-  const { timers, serverNowMs, fetching, error, refetch } =
+  const { timers, serverNowMs, fetching, error, loaded, refetch } =
     useCampaignTimers(campaignId);
 
   const [startState, startTimer] = useMutation(StartCampaignTimerDocument);
@@ -170,23 +172,24 @@ export function TimersWindow() {
   // publishes on campaignTimerChanged, and this client is subscribed, so the
   // new state arrives on its own. Refetching would just race it.
   useWindowChromeSync(fetching, refetch);
+  const mutationError = useLatestError(
+    startState.error,
+    pauseState.error,
+    resetState.error,
+    advanceState.error,
+    deleteState.error,
+  );
 
   const gate = windowQueryGate({
     fetching: fetching && timers.length === 0,
     error,
+    loaded,
     noun: "timers",
   });
   if (gate) {
     return gate;
   }
 
-  const mutationError = formatGraphQLError(
-    startState.error ??
-      pauseState.error ??
-      resetState.error ??
-      advanceState.error ??
-      deleteState.error,
-  );
   const busy =
     startState.fetching ||
     pauseState.fetching ||
@@ -195,7 +198,8 @@ export function TimersWindow() {
 
   return (
     <div className={styles.wrap}>
-      {mutationError ? <FormError>{mutationError}</FormError> : null}
+      <StaleNotice error={error} noun="timers" onRetry={refetch} />
+      <FormError>{formatGraphQLError(mutationError)}</FormError>
 
       <div className={styles.scrollArea}>
         <ul className={styles.list}>
