@@ -13,6 +13,9 @@ import { formatGraphQLError } from "../lib/graphqlError";
 import { findEntityExtension } from "../lib/pluginUI";
 import { formatTimestamp } from "../lib/timestamps";
 import { useWindowChromeSync } from "../lib/WindowChromeContext";
+import { useLatestError } from "../hooks/useLatestError";
+import { StaleNotice } from "./StaleNotice";
+import { windowQueryGate } from "./WindowQueryGate";
 import styles from "./SheetApprovalsWindow.module.css";
 
 type RequestRow = SheetChangeRequestsQuery["sheetChangeRequests"][number];
@@ -174,6 +177,7 @@ function RequestCard({
   );
   const [rejectState, reject] = useMutation(RejectSheetChangeRequestDocument);
   const busy = approveState.fetching || rejectState.fetching;
+  const reviewError = useLatestError(approveState.error, rejectState.error);
 
   const entity = request.entity;
   const changes = entity
@@ -239,10 +243,7 @@ function RequestCard({
       ) : (
         <p className={styles.meta}>No differences from the current sheet.</p>
       )}
-      <FormError>
-        {formatGraphQLError(approveState.error) ??
-          formatGraphQLError(rejectState.error)}
-      </FormError>
+      <FormError>{formatGraphQLError(reviewError)}</FormError>
       <div className={styles.actions}>
         <Button
           type="button"
@@ -280,24 +281,35 @@ export function SheetApprovalsWindow() {
 
   const requests = data?.sheetChangeRequests ?? [];
 
-  if (error) {
-    return <EmptyState>{formatGraphQLError(error)}</EmptyState>;
-  }
-
-  if (!fetching && requests.length === 0) {
-    return (
-      <EmptyState>
-        No sheet changes waiting for approval. Player submissions land here when
-        the campaign requires approval.
-      </EmptyState>
-    );
+  const gate = windowQueryGate({
+    fetching: fetching && !data,
+    error,
+    loaded: Boolean(data),
+    noun: "sheet approvals",
+  });
+  if (gate) {
+    return gate;
   }
 
   return (
-    <ul className={styles.list}>
-      {requests.map((request) => (
-        <RequestCard key={request.id} request={request} onReviewed={refresh} />
-      ))}
-    </ul>
+    <>
+      <StaleNotice error={error} noun="sheet approvals" onRetry={refresh} />
+      {requests.length === 0 ? (
+        <EmptyState>
+          No sheet changes waiting for approval. Player submissions land here
+          when the campaign requires approval.
+        </EmptyState>
+      ) : (
+        <ul className={styles.list}>
+          {requests.map((request) => (
+            <RequestCard
+              key={request.id}
+              request={request}
+              onReviewed={refresh}
+            />
+          ))}
+        </ul>
+      )}
+    </>
   );
 }

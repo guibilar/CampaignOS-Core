@@ -42,14 +42,18 @@ export function isTransientError(error: CombinedError | undefined): boolean {
  * controls, and showed a running fight as "No active combat". The error is
  * still delivered, so a surface that reports it still does.
  *
- * Held only while the query has a reader: the teardown drops it, so nothing
- * outlives the screen it was on. Sits outside `cacheExchange`, to see cached
+ * Held only while the query has a reader, so nothing outlives the screen it was
+ * on. A teardown alone doesn't mean the reader left: a window's own refresh
+ * makes `useQuery` drop its subscription and take a new one in the same React
+ * commit, so the answer goes only if nobody asked again by the next microtask.
+ * Sits outside `cacheExchange`, to see cached
  * answers too.
  */
 export function lastGoodDataExchange(): Exchange {
   return ({ forward }) =>
     (operations$) => {
       const lastGood = new Map<number, unknown>();
+      const tornDown = new Set<number>();
 
       function withLastGood(result: OperationResult): OperationResult {
         const { operation, data, error } = result;
@@ -72,9 +76,17 @@ export function lastGoodDataExchange(): Exchange {
         operations$,
         // Not mapExchange, whose onOperation is never told about teardowns.
         tap((operation) => {
-          if (operation.kind === "teardown") {
-            lastGood.delete(operation.key);
+          const { key, kind } = operation;
+          if (kind !== "teardown") {
+            tornDown.delete(key);
+            return;
           }
+          tornDown.add(key);
+          queueMicrotask(() => {
+            if (tornDown.delete(key)) {
+              lastGood.delete(key);
+            }
+          });
         }),
         forward,
         map(withLastGood),

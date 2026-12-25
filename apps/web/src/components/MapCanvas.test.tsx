@@ -492,6 +492,36 @@ describe("MapCanvas", () => {
       expect(ring[2][1]).toBeLessThan(ring[1][1]);
     });
 
+    // Wrapping each corner on its own sent the ones past 180° to the far side
+    // of the world, and the outline with them.
+    it.each([
+      ["across the 180° line", 150],
+      ["on a repeated copy of the world", 510],
+    ])("keeps a territory drawn %s in one piece", (_label, lng) => {
+      const onCompleteTerritory = vi.fn();
+      const { container } = render(
+        <MapCanvas
+          center={{ lat: 0, lng }}
+          zoom={2}
+          drawMode="territory"
+          onDrawModeChange={vi.fn()}
+          onCompleteTerritory={onCompleteTerritory}
+        />,
+      );
+      const map = drawTerritory(container, [
+        [50, 80],
+        [200, 80],
+        [200, 180],
+      ]);
+      fireEvent.dblClick(map, { clientX: 200, clientY: 180 });
+
+      const lngs = onCompleteTerritory.mock.calls[0][0].coordinates[0].map(
+        (position: number[]) => position[0],
+      );
+      expect(lngs[0]).toBeCloseTo(167.7, 1);
+      expect(lngs[1]).toBeCloseTo(220.4, 1);
+    });
+
     it("does not duplicate vertices when a real double-click closes the ring", () => {
       const onCompleteTerritory = vi.fn();
       const { container } = render(

@@ -435,6 +435,31 @@ function normalizedPosition(
   return imageExtent ? clampToImage(imageExtent, position) : position;
 }
 
+// Where a territory corner is, for a ring still being edited. Unlike a pin it
+// is not wrapped: wrapping each corner on its own turned an edge across the
+// 180° line (178, 185) into one round the world (178, -175). The finished ring
+// is moved back as a whole instead — see ringOnMainWorld.
+function cornerPosition(
+  map: L.Map,
+  latlng: L.LatLng,
+  imageExtent: ImageExtent | null,
+): MapPosition {
+  return map.options.crs === L.CRS.Simple
+    ? normalizedPosition(map, latlng, imageExtent)
+    : { lat: latlng.lat, lng: latlng.lng };
+}
+
+// A ring drawn on a repeated copy of the tile map, shifted by whole worlds so
+// that its first corner is on the copy everyone else looks at. Every corner
+// moves together, so the shape survives; one that crosses the 180° line keeps
+// corners past it, which is how GeoJSON on an unwrapped map expresses it.
+function ringOnMainWorld(ring: MapPosition[]): MapPosition[] {
+  const shift = L.latLng(ring[0]).wrap().lng - ring[0].lng;
+  return shift === 0
+    ? ring
+    : ring.map(({ lat, lng }) => ({ lat, lng: lng + shift }));
+}
+
 type ImageExtent = { width: number; height: number };
 
 // The custom map image's pixel size, or null on the tile map. Context rather
@@ -912,14 +937,16 @@ function MapDrawLayer({
       return;
     }
     setRing([]);
-    onCompleteTerritory?.(polygonFrom(ring));
+    onCompleteTerritory?.(
+      polygonFrom(
+        map.options.crs === L.CRS.Simple ? ring : ringOnMainWorld(ring),
+      ),
+    );
   }
 
   const imageExtent = useContext(ImageExtentContext);
   const map = useMapEvents({
     click(event) {
-      const position = normalizedPosition(map, event.latlng, imageExtent);
-
       if (drawMode === "marker") {
         // A pin is one deliberate point: a click on the margin around an
         // image is a miss, not a request for a pin on the image's edge. (A
@@ -935,12 +962,15 @@ function MapDrawLayer({
         ) {
           return;
         }
-        onPlaceMarker?.(position);
+        onPlaceMarker?.(normalizedPosition(map, event.latlng, imageExtent));
         return;
       }
 
       if (drawMode === "territory") {
-        setRing([...verticesRef.current, position]);
+        setRing([
+          ...verticesRef.current,
+          cornerPosition(map, event.latlng, imageExtent),
+        ]);
       }
     },
     dblclick() {
@@ -1104,7 +1134,7 @@ function EditableRing({
               // coexist safely.
               drag: (event) => {
                 const next = ring.slice();
-                next[index] = normalizedPosition(
+                next[index] = cornerPosition(
                   map,
                   (event.target as L.Marker).getLatLng(),
                   imageExtent,
@@ -1114,7 +1144,7 @@ function EditableRing({
               dragend: (event) => {
                 const handle = event.target as L.Marker;
                 const next = ring.slice();
-                next[index] = normalizedPosition(
+                next[index] = cornerPosition(
                   map,
                   handle.getLatLng(),
                   imageExtent,

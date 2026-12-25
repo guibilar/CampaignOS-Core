@@ -23,6 +23,7 @@ import { useOpenEntityWindow } from "../../hooks/useOpenEntityWindow";
 import { scoreMatch } from "../../lib/commandScore";
 import { formatGraphQLError } from "../../lib/graphqlError";
 import { windowQueryGate } from "../WindowQueryGate";
+import { StaleNotice } from "../StaleNotice";
 import {
   pluginRelationshipInverses,
   pluginRelationshipLabels,
@@ -162,6 +163,7 @@ export function RelationshipsTab({
     // position all survive it — same gate as the Rolls and Timeline tabs.
     fetching: relationshipsFetching && !relationshipsData,
     error,
+    loaded: Boolean(relationshipsData),
     noun: "relationships",
   });
   if (gate) {
@@ -309,6 +311,11 @@ export function RelationshipsTab({
 
   return (
     <div className={styles.relationshipsTab}>
+      <StaleNotice
+        error={error}
+        noun="relationships"
+        onRetry={refetchRelationships}
+      />
       {showFilter ? (
         <SearchInput
           size="sm"

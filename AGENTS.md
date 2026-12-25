@@ -513,7 +513,12 @@ and campaigns are not all written in one language. `schema.prisma` declares
 them as `Unsupported("tsvector")? @default(dbgenerated(...))` purely so
 `prisma migrate diff` reports no drift — the migration is the definition, and
 the header comment on each field says so. Only `apps/api`'s search module
-reads them, through raw SQL.
+reads them, through raw SQL. Migration `20261225100000_search_split_compounds`
+is the current definition: Postgres's parser reads "Elf/Human" as one file path
+and the 5 of "Room-5" as -5, so each column is indexed with `/`, `-` and `+` as
+spaces (weighted, for ranking) and again as written (lexemes only, so a pasted
+path or URL still matches). `PrismaSearchRepository`'s `headline` makes the
+matching split for the excerpt.
 
 This package has its own `test`/`test:unit`/`test:integration` scripts and
 vitest configs, mirroring `apps/api`'s unit/integration split (see Testing
@@ -1261,7 +1266,8 @@ busy?, onCancel, onCropped, onUseOriginal}`). Wraps `react-easy-crop`
   by `EntityWindow`'s Overview/Relationships/Notes tabs.
 - `CommandPalette` — presentational ⌘K-style palette: sectioned, scored
   results (`sections: {label, items: {id, icon?, label, sublabel?}[]}`),
-  arrow-key navigation, `onCommit`/`onClose`. Owns none of the actual
+  arrow-key navigation, `onCommit`/`onClose`, and an optional `notice` above
+  the list (a failed search). Owns none of the actual
   search/matching logic or the keyboard shortcut to open it — `apps/web`'s
   `AppCommandPalette` (see apps/web section) supplies the query scoring,
   data sources, and global ⌘K/Ctrl+K listener on top of this shell.
@@ -1859,6 +1865,15 @@ auth flow, and the campaign desktop shell are all wired:
   out of date", and only an answer without a transient error may be read as
   "not there" — `isTransientError` tells the two apart. `RequireAuth` follows
   the same rule: a verified page stays mounted until `me` answers null.
+  A data window follows it through `windowQueryGate`
+  (`src/components/WindowQueryGate.tsx`), whose required `loaded` flag says
+  whether there is anything to keep: the gate replaces the window only on a
+  first load, or on a refusal. Past the gate, render
+  `<StaleNotice error={error} noun="…" onRetry={refetch} />`, which says the
+  refresh failed and offers a retry. A window with several mutations on one
+  error line picks the error with `useLatestError` (`src/hooks/`), never
+  `a.error ?? b.error`: urql keeps each error until that same mutation runs
+  again, so the first in line would mask every later failure.
 - `LoginPage`/`RegisterPage` (`src/pages/`) — built on `@campaignos/ui`
   (KAN-75): `Form`/`FormField`/`Input`/`Button`/`Link`. Fully wired to the
   `login`/`registerUser` mutations; on success, `navigate("/dashboard")`.
@@ -2380,7 +2395,10 @@ disabledWindows, isMobile)` lets a catalog entry opt out on mobile via
       never the map image), and imports one additively — bad rows are
       dropped individually rather than rejecting the whole file, and the
       rows replay through the existing `createMarker`/`createTerritory`
-      mutations sequentially (no new GraphQL surface for this feature).
+      mutations sequentially (no new GraphQL surface for this feature). A row
+      carries its `entityId`; the import restores the link when that entity is
+      in the campaign and of a category the row may link to, and otherwise
+      creates the row unlinked and counts it in the summary.
       Map-image upload/replace/remove and the viewport-sync target picker +
       trigger now live inside a single "More map actions" `OverflowMenu`
       (opens upward, since the actions bar sits at the bottom of the

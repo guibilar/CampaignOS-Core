@@ -18,6 +18,7 @@ import {
   UpdateCampaignMemberRoleDocument,
   UserByCampaignOsNumberDocument,
 } from "../gql/graphql";
+import { failRefresh } from "../lib/failQueryStub";
 
 vi.mock("urql", async (importOriginal) => {
   const actual = await importOriginal<typeof import("urql")>();
@@ -581,5 +582,19 @@ describe("MembersWindow", () => {
     expect(reexecuteCampaign).toHaveBeenCalledWith({
       requestPolicy: "network-only",
     });
+  });
+
+  it("stays up, and offers a retry, when only a refresh failed", async () => {
+    setupMocks();
+    const reexecute = failRefresh(CampaignDocument);
+    renderWindow();
+
+    expect(screen.getByText("player")).toBeInTheDocument();
+    expect(
+      screen.getByText(/couldn't refresh the members/i),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(reexecute).toHaveBeenCalledWith({ requestPolicy: "network-only" });
   });
 });

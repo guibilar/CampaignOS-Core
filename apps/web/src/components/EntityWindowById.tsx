@@ -68,6 +68,8 @@ export function EntityWindowById({
   const gate = windowQueryGate({
     fetching: fetching && !data,
     error,
+    // Past the branch above there is no entity to keep on screen.
+    loaded: false,
     noun: "entity",
     errorNoun: "this entity",
   });

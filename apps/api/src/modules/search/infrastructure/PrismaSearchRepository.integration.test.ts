@@ -927,6 +927,80 @@ describe("PrismaSearchRepository", () => {
     });
   });
 
+  describe("words joined by a slash, a hyphen or a plus", () => {
+    const CONTENT =
+      "An Elf/Human pact, signed in Room-5 on 2026-12-25 for 1d20+7 crowns of well-known coin.";
+
+    async function searchNote(text: string) {
+      const campaignId = await createCampaign();
+      const authorId = await createUser();
+      await prisma.note.create({
+        data: {
+          id: randomUUID(),
+          campaignId,
+          authorId,
+          title: "Pact",
+          content: CONTENT,
+        },
+      });
+      const found = await repository.searchNotes(
+        campaignId,
+        query(text),
+        10,
+        0,
+        WRITER,
+      );
+      return found.candidates;
+    }
+
+    it.each([
+      "human",
+      "elf",
+      "Elf/Human",
+      "hum",
+      "5",
+      "Room-5",
+      "room 5",
+      "2026-12-25",
+      "7",
+      "1d20+7",
+      "known",
+      "well-known",
+    ])("finds the note by %j", async (text) => {
+      expect(await searchNote(text)).toHaveLength(1);
+    });
+
+    it("marks the joined word in an excerpt that quotes the text as written", async () => {
+      const [{ snippet }] = await searchNote("human");
+
+      expect(
+        snippet.filter((part) => part.matched).map((part) => part.text),
+      ).toEqual(["Human"]);
+      expect(snippet.map((part) => part.text).join("")).toContain(
+        "Human pact, signed in Room-5 on 2026-12-25 for 1d20+7",
+      );
+    });
+
+    it("counts a word once when ranking, joined or not", async () => {
+      const campaignId = await createCampaign();
+      const id = randomUUID();
+      await prisma.entity.create({
+        data: {
+          id,
+          campaignId,
+          type: "npc",
+          category: "CHARACTER",
+          hiddenFromGraph: false,
+          name: "Harrow",
+        },
+      });
+      const [row] = await prisma.$queryRaw<{ vector: string }[]>`
+        SELECT "searchVector"::text AS vector FROM "Entity" WHERE "id" = ${id}`;
+
+      expect(row.vector).toBe("'harrow':1A");
+    });
+  });
+
   describe("query handling", () => {
     it("prefix-matches the final token", async () => {
       const campaignId = await createCampaign();

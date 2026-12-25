@@ -300,6 +300,16 @@ describe("CommandPalette", () => {
     expect(props.onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("shows a notice above the list, and never claims no matches under it", () => {
+    renderPalette({
+      sections: [{ label: "Recent", items: [] }],
+      notice: "Couldn't search.",
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't search.");
+    expect(screen.queryByText("No matches")).not.toBeInTheDocument();
+  });
+
   it("shows the empty message when every section has no items", () => {
     renderPalette({
       sections: [

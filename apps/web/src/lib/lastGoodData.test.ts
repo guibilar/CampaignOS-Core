@@ -1,3 +1,5 @@
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { createElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import {
   cacheExchange,
@@ -5,6 +7,8 @@ import {
   createClient,
   fetchExchange,
   gql,
+  Provider,
+  useQuery,
 } from "urql";
 
 import { isTransientError, lastGoodDataExchange } from "./lastGoodData";
@@ -49,6 +53,7 @@ function windowOver(answers: (Response | Error)[]) {
   let reader: { unsubscribe: () => void } | undefined;
 
   return {
+    client,
     async read() {
       const result = query().toPromise();
       reader ??= query().subscribe(() => {});
@@ -89,6 +94,33 @@ describe("lastGoodDataExchange", () => {
       open.close();
     },
   );
+
+  // The real hook, because it swaps its subscription on a refresh: for a moment
+  // a query with a single window on it has no reader at all.
+  it("keeps the answer through a window's own failed refresh", async () => {
+    const { client } = windowOver([
+      json({ data: { thing: "kept" } }),
+      new Error("Failed to fetch"),
+      json({ data: { thing: "newer" } }),
+    ]);
+    const { result } = renderHook(() => useQuery({ query: QUERY }), {
+      wrapper: ({ children }: { children: ReactNode }) =>
+        createElement(Provider, { value: client }, children),
+    });
+    await waitFor(() =>
+      expect(result.current[0].data).toEqual({ thing: "kept" }),
+    );
+
+    act(() => result.current[1]({ requestPolicy: "network-only" }));
+    await waitFor(() => expect(result.current[0].error).toBeDefined());
+    expect(result.current[0].data).toEqual({ thing: "kept" });
+
+    act(() => result.current[1]({ requestPolicy: "network-only" }));
+    await waitFor(() =>
+      expect(result.current[0].data).toEqual({ thing: "newer" }),
+    );
+    expect(result.current[0].error).toBeUndefined();
+  });
 
   it("forgets the answer once nothing is reading it", async () => {
     const open = windowOver([

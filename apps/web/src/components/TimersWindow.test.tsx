@@ -23,6 +23,7 @@ import {
   ResetCampaignTimerDocument,
   StartCampaignTimerDocument,
 } from "../gql/graphql";
+import { failRefresh } from "../lib/failQueryStub";
 
 vi.mock("urql", async (importOriginal) => {
   const actual = await importOriginal<typeof import("urql")>();
@@ -468,5 +469,19 @@ describe("TimersWindow — round clock default", () => {
     const render = openAddEditWindow.mock.calls.at(-1)?.[2];
     const element = render(vi.fn());
     expect(element.props.mode.item.autoAdvanceTurn).toBe(true);
+  });
+
+  it("stays up, and offers a retry, when only a refresh failed", async () => {
+    setupMocks();
+    const reexecute = failRefresh(CampaignTimersDocument);
+    renderWindow();
+
+    expect(screen.getByText("Ritual")).toBeInTheDocument();
+    expect(
+      screen.getByText(/couldn't refresh the timers/i),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(reexecute).toHaveBeenCalledWith({ requestPolicy: "network-only" });
   });
 });

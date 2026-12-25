@@ -78,6 +78,7 @@ import { MarkerFormWindow } from "./MarkerFormWindow";
 import type { MarkerRow } from "./MarkerFormWindow";
 import { TerritoryFormWindow } from "./TerritoryFormWindow";
 import type { TerritoryRow } from "./TerritoryFormWindow";
+import { useLatestError } from "../hooks/useLatestError";
 import styles from "./MapsWindow.module.css";
 
 const COORDINATE_DECIMALS = 6;
@@ -1046,6 +1047,16 @@ export function MapsWindow() {
   // refetch, and unmounting the canvas for that would rebuild the Leaflet map
   // from scratch — throwing away wherever the user had panned and zoomed to.
   const mapsLoaded = Boolean(mapsData);
+  const actionError = useLatestError(
+    uploadValidationError ?? undefined,
+    formatGraphQLError(uploadMapImageState.error),
+    formatGraphQLError(deleteMarkerState.error),
+    formatGraphQLError(removeMapImageState.error),
+    formatGraphQLError(forceSyncViewportState.error),
+    formatGraphQLError(updateMarkerState.error),
+    formatGraphQLError(updateTerritoryState.error),
+  );
+
   const loaded =
     mapsLoaded &&
     (maps.length === 0 || Boolean(markersData && territoriesData));
@@ -1054,6 +1065,7 @@ export function MapsWindow() {
     // A failed re-read leaves the map on screen (reported below) rather than
     // unmounting the canvas and whatever is being drawn on it.
     error: loaded ? undefined : (mapsError ?? featureError),
+    loaded: Boolean(loaded),
     noun: "map",
     errorNoun: "the map",
   });
@@ -1080,15 +1092,6 @@ export function MapsWindow() {
       </div>
     );
   }
-
-  const actionError =
-    uploadValidationError ??
-    formatGraphQLError(uploadMapImageState.error) ??
-    formatGraphQLError(deleteMarkerState.error) ??
-    formatGraphQLError(removeMapImageState.error) ??
-    formatGraphQLError(forceSyncViewportState.error) ??
-    formatGraphQLError(updateMarkerState.error) ??
-    formatGraphQLError(updateTerritoryState.error);
 
   return (
     <div className={styles.wrap}>

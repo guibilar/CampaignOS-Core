@@ -33,10 +33,12 @@ import { formatGraphQLError } from "../lib/graphqlError";
 import { formatDate } from "../lib/timestamps";
 import { useWindowChromeSync } from "../lib/WindowChromeContext";
 import { windowQueryGate } from "./WindowQueryGate";
+import { StaleNotice } from "./StaleNotice";
 import { ROLES, ROLE_LABELS } from "../lib/campaignRoles";
 import { leaveBackGuard } from "../lib/mobileBackGuard";
 import type { DashboardNoticeState } from "./CampaignAccessEndedListener";
 import { InviteMemberDialog } from "./InviteMemberDialog";
+import { useLatestError } from "../hooks/useLatestError";
 import styles from "./MembersWindow.module.css";
 
 const ASSIGNABLE_ROLES = ROLES.filter((role) => role !== "OWNER");
@@ -147,8 +149,20 @@ export function MembersWindow() {
   useLiveRefresh(["MEMBER"], refetch);
   useLiveRefresh(["INVITE"], refetchInvites);
   useWindowChromeSync(fetching, refetch);
+  const manageError = useLatestError(
+    updateRoleState.error,
+    removeState.error,
+    leaveState.error,
+    transferState.error,
+    revokeState.error,
+  );
 
-  const gate = windowQueryGate({ fetching, error, noun: "members" });
+  const gate = windowQueryGate({
+    fetching: fetching && !campaignData,
+    error,
+    loaded: Boolean(campaignData),
+    noun: "members",
+  });
   if (gate) {
     return gate;
   }
@@ -157,16 +171,10 @@ export function MembersWindow() {
     return <EmptyState>Unable to load members.</EmptyState>;
   }
 
-  const manageError =
-    formatGraphQLError(updateRoleState.error) ??
-    formatGraphQLError(removeState.error) ??
-    formatGraphQLError(leaveState.error) ??
-    formatGraphQLError(transferState.error) ??
-    formatGraphQLError(revokeState.error);
-
   return (
     <div className={styles.wrap}>
-      <FormError>{manageError}</FormError>
+      <StaleNotice error={error} noun="members" onRetry={refetch} />
+      <FormError>{formatGraphQLError(manageError)}</FormError>
       <ul className={styles.list}>
         {members.map((member) => (
           <li key={member.userId} className={styles.row}>

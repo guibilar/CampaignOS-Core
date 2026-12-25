@@ -44,8 +44,10 @@ import {
 import { formatDate } from "../lib/timestamps";
 import { useWindowChromeSync } from "../lib/WindowChromeContext";
 import { windowQueryGate } from "./WindowQueryGate";
+import { StaleNotice } from "./StaleNotice";
 import { SessionFormWindow } from "./SessionFormWindow";
 import type { SessionRow } from "./SessionFormWindow";
+import { useLatestError } from "../hooks/useLatestError";
 import styles from "./SessionsWindow.module.css";
 
 const STATUS_LABELS: Record<SessionStatus, string> = {
@@ -202,30 +204,31 @@ export function SessionsWindow() {
   useLiveRefresh(["SESSION"], refetch);
   useWindowChromeSync(fetching, refetch);
 
+  const actionError = useLatestError(
+    startState.error,
+    pauseState.error,
+    finalizeState.error,
+    visibilityState.error,
+    deleteState.error,
+  );
+
   // Only the first load blocks (see CountersWindow): a refetch after every
   // write and every live ping would otherwise unmount the list, losing the
   // scroll position and the keyboard focus a reorder handle was holding.
   const gate = windowQueryGate({
     fetching: fetching && !sessionsData,
     error,
+    loaded: Boolean(sessionsData),
     noun: "sessions",
   });
   if (gate) {
     return gate;
   }
 
-  const deleteError = formatGraphQLError(deleteState.error);
-  const lifecycleError = formatGraphQLError(
-    startState.error ??
-      pauseState.error ??
-      finalizeState.error ??
-      visibilityState.error,
-  );
-
   return (
     <div className={styles.wrap}>
-      {deleteError ? <FormError>{deleteError}</FormError> : null}
-      {lifecycleError ? <FormError>{lifecycleError}</FormError> : null}
+      <StaleNotice error={error} noun="sessions" onRetry={refetch} />
+      <FormError>{formatGraphQLError(actionError)}</FormError>
 
       <div className={styles.scrollArea}>
         <ul className={styles.list}>

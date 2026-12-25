@@ -30,6 +30,7 @@ import { CharacterSheetSection } from "./CharacterSheetSection";
 import { EntityTagsRow } from "./EntityTagsRow";
 import type { EntitySummary } from "./types";
 import type { EntityDetails } from "./useEntityDetails";
+import { useLatestError } from "../../hooks/useLatestError";
 import styles from "../EntityWindow.module.css";
 import { MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH } from "../../lib/fieldLimits";
 
@@ -417,8 +418,11 @@ export function OverviewTab({
     }
   }
 
-  const actionError =
-    portraitUpload.error ?? formatGraphQLError(uploadState.error) ?? imageError;
+  const actionError = useLatestError(
+    portraitUpload.error ?? undefined,
+    formatGraphQLError(uploadState.error),
+    imageError ?? undefined,
+  );
   // A PC's owning player edits their character's prose and portrait the way
   // a writer does; name, visibility and tags stay writer-only.
   const canEditProse = isWriter || isPcOwner;

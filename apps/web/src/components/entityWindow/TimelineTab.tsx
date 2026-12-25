@@ -9,6 +9,7 @@ import {
   useLiveRefresh,
 } from "../../lib/LiveUpdatesContext";
 import { windowQueryGate } from "../WindowQueryGate";
+import { StaleNotice } from "../StaleNotice";
 import { useReportTabChrome } from "./tabChromeSync";
 import type { ReportTabChrome } from "./tabChromeSync";
 import type { EntitySummary } from "./types";
@@ -113,63 +114,74 @@ export function TimelineTab({
   const gate = windowQueryGate({
     fetching: fetching && !data,
     error,
+    loaded: Boolean(data),
     noun: "events",
   });
   if (gate) {
     return gate;
   }
 
+  const staleNotice = (
+    <StaleNotice error={error} noun="events" onRetry={refetch} />
+  );
+
   if (events.length === 0) {
     return (
-      <EmptyState>
-        {entity.name} takes part in no recorded events yet.
-      </EmptyState>
+      <>
+        {staleNotice}
+        <EmptyState>
+          {entity.name} takes part in no recorded events yet.
+        </EmptyState>
+      </>
     );
   }
 
   return (
-    <ul className={styles.timelineList}>
-      {events.map((event) => (
-        <li key={event.id} className={styles.timelineRow}>
-          {/* Rendered raw. This used to run through formatTimestamp, which
+    <>
+      {staleNotice}
+      <ul className={styles.timelineList}>
+        {events.map((event) => (
+          <li key={event.id} className={styles.timelineRow}>
+            {/* Rendered raw. This used to run through formatTimestamp, which
               is new Date()-based — so every in-fiction label ("Day 14, after
               the festival") parsed as NaN and displayed "unknown". */}
-          <span className={styles.timelineDate}>{event.occurredAt}</span>
-          {/* Opens the details window for every role, writers included. This
+            <span className={styles.timelineDate}>{event.occurredAt}</span>
+            {/* Opens the details window for every role, writers included. This
               used to open the *edit form* for writers and render dead text for
               everyone else, which left a Player looking at an event they could
               not read past the title. A writer reaches the form from the
               details window's own Edit button, one click further on. */}
-          <Link
-            as="button"
-            type="button"
-            className={styles.timelineTitleButton}
-            onClick={() => openEventWindow(event.id, event.title)}
-          >
-            {event.title}
-          </Link>
-          {/* Same marker the Timeline window uses: a Player never receives
+            <Link
+              as="button"
+              type="button"
+              className={styles.timelineTitleButton}
+              onClick={() => openEventWindow(event.id, event.title)}
+            >
+              {event.title}
+            </Link>
+            {/* Same marker the Timeline window uses: a Player never receives
               these rows at all, so this only ever tells a Storyteller which of
               their own entries the table cannot read. */}
-          {event.visibility === "STORYTELLER" ? (
-            <Badge
-              variant="neutral"
-              size="sm"
-              title="Hidden from Players and Observers"
-            >
-              Storyteller only
-            </Badge>
-          ) : null}
-          {event.session ? (
-            <span className={styles.timelineSession}>
-              Session {event.session.sessionNumber}
-            </span>
-          ) : null}
-          {event.description ? (
-            <p className={styles.timelineDescription}>{event.description}</p>
-          ) : null}
-        </li>
-      ))}
-    </ul>
+            {event.visibility === "STORYTELLER" ? (
+              <Badge
+                variant="neutral"
+                size="sm"
+                title="Hidden from Players and Observers"
+              >
+                Storyteller only
+              </Badge>
+            ) : null}
+            {event.session ? (
+              <span className={styles.timelineSession}>
+                Session {event.session.sessionNumber}
+              </span>
+            ) : null}
+            {event.description ? (
+              <p className={styles.timelineDescription}>{event.description}</p>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

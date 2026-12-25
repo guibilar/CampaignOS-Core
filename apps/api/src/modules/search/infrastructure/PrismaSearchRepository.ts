@@ -101,6 +101,25 @@ export const HEADLINE_SOURCE_CHARS = 20_000;
 const WIKI_LINK_SQL_PATTERN = createWikiLinkPattern().source;
 
 /**
+ * An excerpt of `text` around the match, as SQL.
+ *
+ * `ts_headline` parses the text it is given with the parser that reads
+ * "Elf/Human" as one file path and "Room-5" as "Room" and -5, so a match on
+ * "human" or "5" — which the index does hold, see migration
+ * 20261225100000_search_split_compounds — was neither marked nor used to place
+ * the window. A unit separator after each joining character makes the parser
+ * see the words apart, and is taken out of the finished excerpt again: replacing
+ * the character itself, as the index does, would misquote the text.
+ */
+function headline(text: Prisma.Sql): Prisma.Sql {
+  return Prisma.sql`replace(
+    ts_headline(${TEXT_SEARCH_CONFIG}::regconfig,
+                regexp_replace(${text}, '([/+-])', '\\1' || chr(31), 'g'),
+                q.query, ${HEADLINE_OPTIONS}),
+    chr(31), '')`;
+}
+
+/**
  * Upper bound on one ranking query, applied per statement with `SET LOCAL`
  * so it cannot leak into a pooled connection's later queries. A search that
  * would run longer is refused with a validation error rather than holding a
@@ -163,9 +182,7 @@ export class PrismaSearchRepository implements SearchRepository {
     const { rows, hasMore } = await this.rank(
       Prisma.sql`
         SELECT e."id", ts_rank_cd(e."searchVector", q.query) AS rank,
-               ts_headline(${TEXT_SEARCH_CONFIG}::regconfig,
-                           left(coalesce(e."description", ''), ${HEADLINE_SOURCE_CHARS}), q.query,
-                           ${HEADLINE_OPTIONS}) AS snippet
+               ${headline(Prisma.sql`left(coalesce(e."description", ''), ${HEADLINE_SOURCE_CHARS})`)} AS snippet
         FROM "Entity" e, ${this.tsQuery(query)} q
         WHERE e."campaignId" = ${campaignId}
           AND e."deletedAt" IS NULL
@@ -199,10 +216,7 @@ export class PrismaSearchRepository implements SearchRepository {
     const { rows, hasMore } = await this.rank(
       Prisma.sql`
         SELECT n."id", ts_rank_cd(n."searchVector", q.query) AS rank,
-               ts_headline(${TEXT_SEARCH_CONFIG}::regconfig,
-                           regexp_replace(left(n."content", ${HEADLINE_SOURCE_CHARS}),
-                                          ${WIKI_LINK_SQL_PATTERN}, '\\1', 'g'),
-                           q.query, ${HEADLINE_OPTIONS}) AS snippet
+               ${headline(Prisma.sql`regexp_replace(left(n."content", ${HEADLINE_SOURCE_CHARS}), ${WIKI_LINK_SQL_PATTERN}, '\\1', 'g')`)} AS snippet
         FROM "Note" n, ${this.tsQuery(query)} q
         WHERE n."campaignId" = ${campaignId}
           AND n."deletedAt" IS NULL
@@ -240,9 +254,7 @@ export class PrismaSearchRepository implements SearchRepository {
     const { rows, hasMore } = await this.rank(
       Prisma.sql`
         SELECT ev."id", ts_rank_cd(ev."searchVector", q.query) AS rank,
-               ts_headline(${TEXT_SEARCH_CONFIG}::regconfig,
-                           left(coalesce(ev."description", ''), ${HEADLINE_SOURCE_CHARS}), q.query,
-                           ${HEADLINE_OPTIONS}) AS snippet
+               ${headline(Prisma.sql`left(coalesce(ev."description", ''), ${HEADLINE_SOURCE_CHARS})`)} AS snippet
         FROM "Event" ev, ${this.tsQuery(query)} q
         WHERE ev."campaignId" = ${campaignId}
           AND ev."searchVector" @@ q.query
@@ -274,9 +286,7 @@ export class PrismaSearchRepository implements SearchRepository {
     const { rows, hasMore } = await this.rank(
       Prisma.sql`
         SELECT s."id", ts_rank_cd(s."searchVector", q.query) AS rank,
-               ts_headline(${TEXT_SEARCH_CONFIG}::regconfig,
-                           left(coalesce(s."summary", ''), ${HEADLINE_SOURCE_CHARS}), q.query,
-                           ${HEADLINE_OPTIONS}) AS snippet
+               ${headline(Prisma.sql`left(coalesce(s."summary", ''), ${HEADLINE_SOURCE_CHARS})`)} AS snippet
         FROM "Session" s, ${this.tsQuery(query)} q
         WHERE s."campaignId" = ${campaignId}
           AND s."searchVector" @@ q.query
@@ -315,8 +325,7 @@ export class PrismaSearchRepository implements SearchRepository {
     const { rows, hasMore } = await this.rank(
       Prisma.sql`
         SELECT m."id", ts_rank_cd(m."searchVector", q.query) AS rank,
-               ts_headline(${TEXT_SEARCH_CONFIG}::regconfig,
-                           left(m."body", ${HEADLINE_SOURCE_CHARS}), q.query, ${HEADLINE_OPTIONS}) AS snippet
+               ${headline(Prisma.sql`left(m."body", ${HEADLINE_SOURCE_CHARS})`)} AS snippet
         FROM "ChatMessage" m, ${this.tsQuery(query)} q
         WHERE m."campaignId" = ${campaignId}
           AND m."searchVector" @@ q.query

@@ -14,6 +14,7 @@ import {
   RegressCounterDocument,
   SetCounterProgressDocument,
 } from "../gql/graphql";
+import { failRefresh } from "../lib/failQueryStub";
 
 vi.mock("urql", async (importOriginal) => {
   const actual = await importOriginal<typeof import("urql")>();
@@ -407,5 +408,19 @@ describe("CountersWindow — a revealed clock as a player sees it", () => {
     renderWindow();
 
     expect(screen.getByText("No counters yet.")).toBeInTheDocument();
+  });
+
+  it("stays up, and offers a retry, when only a refresh failed", async () => {
+    setupMocks();
+    const reexecute = failRefresh(CountersDocument);
+    renderWindow();
+
+    expect(screen.getByText("Doom of Harrow")).toBeInTheDocument();
+    expect(
+      screen.getByText(/couldn't refresh the counters/i),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(reexecute).toHaveBeenCalledWith({ requestPolicy: "network-only" });
   });
 });

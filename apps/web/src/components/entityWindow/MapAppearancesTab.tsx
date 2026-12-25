@@ -13,6 +13,7 @@ import {
 } from "../../lib/mapVisibility";
 import { useMapFocus } from "../../lib/MapFocusContext";
 import { windowQueryGate } from "../WindowQueryGate";
+import { StaleNotice } from "../StaleNotice";
 import { territoryFocusPoint } from "../mapLabels";
 import type { MapPosition } from "../MapCanvas";
 import { useReportTabChrome } from "./tabChromeSync";
@@ -113,11 +114,16 @@ export function MapAppearancesTab({
   const gate = windowQueryGate({
     fetching: fetching && !data,
     error,
+    loaded: Boolean(data),
     noun: "map appearances",
   });
   if (gate) {
     return gate;
   }
+
+  const staleNotice = (
+    <StaleNotice error={error} noun="map appearances" onRetry={refetch} />
+  );
 
   const markers = data?.entity?.markers ?? [];
   const territories = data?.entity?.territories ?? [];
@@ -143,50 +149,58 @@ export function MapAppearancesTab({
   ];
 
   if (appearances.length === 0) {
-    return <EmptyState>{entity.name} is not pinned on any map yet.</EmptyState>;
+    return (
+      <>
+        {staleNotice}
+        <EmptyState>{entity.name} is not pinned on any map yet.</EmptyState>
+      </>
+    );
   }
 
   return (
-    <ul className={styles.appearanceList}>
-      {appearances.map((appearance) => (
-        <li key={`${appearance.kind}-${appearance.id}`}>
-          <RowButton
-            data-stacked="true"
-            className={styles.appearanceRow}
-            onClick={() => showOnMap(appearance)}
-          >
-            <span className={styles.appearanceName}>
-              <Icon icon={MapPin} size={13} aria-hidden="true" />
-              {appearance.name}
-            </span>
-            <span className={styles.appearanceMeta}>
-              {appearance.kind} ·{" "}
-              {mapNames.get(appearance.mapId) ?? "Unknown map"}
-              {isWriter &&
-              (isHiddenFromPlayers(appearance.visibility) ||
-                isHiddenFromPlayers(
-                  mapsById.get(appearance.mapId)?.visibility,
-                )) ? (
-                <>
-                  {" "}
-                  <Badge
-                    size="sm"
-                    variant="warning"
-                    title="Players and observers can't see this"
-                  >
-                    {STORYTELLER_ONLY_LABEL}
-                  </Badge>
-                </>
-              ) : null}
-            </span>
-            {appearance.description ? (
-              <span className={styles.appearanceDescription}>
-                {appearance.description}
+    <>
+      {staleNotice}
+      <ul className={styles.appearanceList}>
+        {appearances.map((appearance) => (
+          <li key={`${appearance.kind}-${appearance.id}`}>
+            <RowButton
+              data-stacked="true"
+              className={styles.appearanceRow}
+              onClick={() => showOnMap(appearance)}
+            >
+              <span className={styles.appearanceName}>
+                <Icon icon={MapPin} size={13} aria-hidden="true" />
+                {appearance.name}
               </span>
-            ) : null}
-          </RowButton>
-        </li>
-      ))}
-    </ul>
+              <span className={styles.appearanceMeta}>
+                {appearance.kind} ·{" "}
+                {mapNames.get(appearance.mapId) ?? "Unknown map"}
+                {isWriter &&
+                (isHiddenFromPlayers(appearance.visibility) ||
+                  isHiddenFromPlayers(
+                    mapsById.get(appearance.mapId)?.visibility,
+                  )) ? (
+                  <>
+                    {" "}
+                    <Badge
+                      size="sm"
+                      variant="warning"
+                      title="Players and observers can't see this"
+                    >
+                      {STORYTELLER_ONLY_LABEL}
+                    </Badge>
+                  </>
+                ) : null}
+              </span>
+              {appearance.description ? (
+                <span className={styles.appearanceDescription}>
+                  {appearance.description}
+                </span>
+              ) : null}
+            </RowButton>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

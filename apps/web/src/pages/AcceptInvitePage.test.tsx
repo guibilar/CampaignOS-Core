@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useMutation, useQuery } from "urql";
 
 import { resolveLinkToken } from "../lib/linkToken";
+import { failQuery } from "../lib/failQueryStub";
 import { AcceptInvitePage } from "./AcceptInvitePage";
 import {
   AcceptCampaignInviteDocument,
@@ -112,6 +113,20 @@ describe("AcceptInvitePage", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(reexecuteInvite).toHaveBeenCalledWith({
+      requestPolicy: "network-only",
+    });
+  });
+
+  it("offers a retry, not a sign-in, when it couldn't tell who is signed in", async () => {
+    setupMocks();
+    const reexecuteMe = failQuery(MeDocument);
+    renderPage();
+
+    expect(
+      screen.queryByRole("button", { name: "Sign in" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(reexecuteMe).toHaveBeenCalledWith({
       requestPolicy: "network-only",
     });
   });

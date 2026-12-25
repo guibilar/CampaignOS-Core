@@ -19,6 +19,7 @@ import { useAllNotes } from "../hooks/useAllNotes";
 import type { CampaignRole } from "../gql/graphql";
 import { canAuthorNotes, isWritingRole } from "../hooks/useCampaignRole";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
+import { formatGraphQLError } from "../lib/graphqlError";
 import { useDesktopWindows } from "../lib/DesktopWindowsContext";
 import { useOpenEntityWindow } from "../hooks/useOpenEntityWindow";
 import { useOpenNoteWindow } from "../hooks/useOpenNoteWindow";
@@ -248,7 +249,9 @@ export function AppCommandPalette({
   const searchTerm = debouncedQuery.trim();
   const searching = isSearchableTerm(searchTerm);
 
-  const [{ data: searchResponse }] = useQuery({
+  const [
+    { data: searchResponse, fetching: searchFetching, error: searchError },
+  ] = useQuery({
     query: SearchCampaignDocument,
     variables: {
       campaignId,
@@ -263,6 +266,15 @@ export function AppCommandPalette({
   // lists give way to it only once it has arrived: gating them on `searching`
   // alone emptied the palette for the whole round trip after the debounce.
   const showingSearchResults = searching && searchData !== undefined;
+  // A failed search leaves only the client-side title matches, which read as
+  // "nothing else mentions this" unless the failure is said. Not while the box
+  // has moved past the term that failed, or while that term is being retried.
+  const searchFailed =
+    searching &&
+    !searchData &&
+    !searchFetching &&
+    Boolean(searchError) &&
+    query.trim() === searchTerm;
 
   // No "keep the previous results while the next query is in flight" here, on
   // purpose — urql does keep them, which is what searchDataForTerm above
@@ -661,6 +673,11 @@ export function AppCommandPalette({
       // above), but it is a way out of the palette rather than a match, so
       // Enter with nothing highlighted goes to the best hit instead.
       enterFallbackSkipIds={enterFallbackSkipIds(query, sections)}
+      notice={
+        searchFailed
+          ? `Couldn't search the campaign. ${formatGraphQLError(searchError) ?? "Try again in a moment."}`
+          : undefined
+      }
     />
   );
 }

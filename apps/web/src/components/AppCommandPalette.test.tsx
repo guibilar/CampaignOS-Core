@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useQuery } from "urql";
 
+import { failQuery } from "../lib/failQueryStub";
 import { AppCommandPalette } from "./AppCommandPalette";
 import { useDesktopWindows } from "../lib/DesktopWindowsContext";
 import type { OpenWindowRequest } from "../lib/DesktopWindowsContext";
@@ -712,6 +713,22 @@ describe("AppCommandPalette", () => {
 
     // Past the debounce, still showing the client-side match.
     await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(screen.getByText("Carlos Mendoza")).toBeInTheDocument();
+  });
+
+  it("says so when the search fails, rather than looking like few matches", async () => {
+    const user = userEvent.setup();
+    setupQueries();
+    failQuery(SearchCampaignDocument);
+    setupDesktopWindows();
+    renderPalette({ campaignId: "camp-1", role: "OWNER" });
+
+    await user.keyboard("{Meta>}k{/Meta}");
+    await user.type(screen.getByRole("combobox"), "carlos");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't search the campaign. Couldn't reach the server.",
+    );
     expect(screen.getByText("Carlos Mendoza")).toBeInTheDocument();
   });
 

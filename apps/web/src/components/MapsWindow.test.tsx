@@ -20,6 +20,7 @@ import {
   CreateTerritoryDocument,
   DeleteMarkerDocument,
   ForceSyncViewportDocument,
+  EntitiesDocument,
   MapsDocument,
   MarkersDocument,
   MeDocument,
@@ -382,6 +383,14 @@ function setupMocks({
           stale: false,
         },
         reexecuteTerritories,
+      ];
+    }
+
+    // The export/import modal's, to restore entity links.
+    if (args.query === EntitiesDocument) {
+      return [
+        { data: { entities: [] }, fetching: false, stale: false },
+        vi.fn(),
       ];
     }
 

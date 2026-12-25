@@ -256,11 +256,12 @@ model Entity {
   // `@default(dbgenerated(...))` is the closest Prisma can come to saying
   // "generated column", and it is here only so `prisma migrate diff` reports
   // no drift against a real database. It is not the definition — migration
-  // 20260815000000_add_search_vectors is, and that is also where the choice
-  // of columns, weights and text-search config is explained. A schema-first
+  // 20261225100000_search_split_compounds is; the choice of columns, weights
+  // and text-search config is explained in 20260815000000_add_search_vectors,
+  // which it replaced. A schema-first
   // regeneration would emit DEFAULT rather than GENERATED and be wrong; this
   // project deploys migrations, it does not regenerate them.
-  searchVector Unsupported("tsvector")? @default(dbgenerated("(setweight(to_tsvector('simple'::regconfig, COALESCE(name, ''::text)), 'A'::\"char\") || setweight(to_tsvector('simple'::regconfig, COALESCE(description, ''::text)), 'B'::\"char\"))"))
+  searchVector Unsupported("tsvector")? @default(dbgenerated("(((setweight(to_tsvector('simple'::regconfig, translate(COALESCE(name, ''::text), '/+-'::text, '   '::text)), 'A'::\"char\") || setweight(to_tsvector('simple'::regconfig, translate(COALESCE(description, ''::text), '/+-'::text, '   '::text)), 'B'::\"char\")) || strip(to_tsvector('simple'::regconfig, COALESCE(name, ''::text)))) || strip(to_tsvector('simple'::regconfig, COALESCE(description, ''::text))))"))
 
   // Actual uniqueness is a partial index excluding soft-deleted rows
   // (see migration 20260715120000_partial_unique_soft_delete) — Prisma's
@@ -297,11 +298,12 @@ model Session {
   // `@default(dbgenerated(...))` is the closest Prisma can come to saying
   // "generated column", and it is here only so `prisma migrate diff` reports
   // no drift against a real database. It is not the definition — migration
-  // 20260815000000_add_search_vectors is, and that is also where the choice
-  // of columns, weights and text-search config is explained. A schema-first
+  // 20261225100000_search_split_compounds is; the choice of columns, weights
+  // and text-search config is explained in 20260815000000_add_search_vectors,
+  // which it replaced. A schema-first
   // regeneration would emit DEFAULT rather than GENERATED and be wrong; this
   // project deploys migrations, it does not regenerate them.
-  searchVector Unsupported("tsvector")? @default(dbgenerated("setweight(to_tsvector('simple'::regconfig, COALESCE(summary, ''::text)), 'A'::\"char\")"))
+  searchVector Unsupported("tsvector")? @default(dbgenerated("(setweight(to_tsvector('simple'::regconfig, translate(COALESCE(summary, ''::text), '/+-'::text, '   '::text)), 'A'::\"char\") || strip(to_tsvector('simple'::regconfig, COALESCE(summary, ''::text))))"))
 
   @@unique([campaignId, sessionNumber])
   @@index([campaignId])
@@ -432,11 +434,12 @@ model ChatMessage {
   // `@default(dbgenerated(...))` is the closest Prisma can come to saying
   // "generated column", and it is here only so `prisma migrate diff` reports
   // no drift against a real database. It is not the definition — migration
-  // 20260815000000_add_search_vectors is, and that is also where the choice
-  // of columns, weights and text-search config is explained. A schema-first
+  // 20261225100000_search_split_compounds is; the choice of columns, weights
+  // and text-search config is explained in 20260815000000_add_search_vectors,
+  // which it replaced. A schema-first
   // regeneration would emit DEFAULT rather than GENERATED and be wrong; this
   // project deploys migrations, it does not regenerate them.
-  searchVector Unsupported("tsvector")? @default(dbgenerated("setweight(to_tsvector('simple'::regconfig, COALESCE(body, ''::text)), 'A'::\"char\")"))
+  searchVector Unsupported("tsvector")? @default(dbgenerated("(setweight(to_tsvector('simple'::regconfig, translate(COALESCE(body, ''::text), '/+-'::text, '   '::text)), 'A'::\"char\") || strip(to_tsvector('simple'::regconfig, COALESCE(body, ''::text))))"))
 
   // When the author last corrected the wording, null if never. Rendered as an
   // "edited" badge rather than kept internal — a log whose lines can change
@@ -577,11 +580,12 @@ model Event {
   // `@default(dbgenerated(...))` is the closest Prisma can come to saying
   // "generated column", and it is here only so `prisma migrate diff` reports
   // no drift against a real database. It is not the definition — migration
-  // 20260815000000_add_search_vectors is, and that is also where the choice
-  // of columns, weights and text-search config is explained. A schema-first
+  // 20261225100000_search_split_compounds is; the choice of columns, weights
+  // and text-search config is explained in 20260815000000_add_search_vectors,
+  // which it replaced. A schema-first
   // regeneration would emit DEFAULT rather than GENERATED and be wrong; this
   // project deploys migrations, it does not regenerate them.
-  searchVector Unsupported("tsvector")? @default(dbgenerated("((setweight(to_tsvector('simple'::regconfig, COALESCE(title, ''::text)), 'A'::\"char\") || setweight(to_tsvector('simple'::regconfig, COALESCE(description, ''::text)), 'B'::\"char\")) || setweight(to_tsvector('simple'::regconfig, COALESCE(\"occurredAt\", ''::text)), 'C'::\"char\"))"))
+  searchVector Unsupported("tsvector")? @default(dbgenerated("(((((setweight(to_tsvector('simple'::regconfig, translate(COALESCE(title, ''::text), '/+-'::text, '   '::text)), 'A'::\"char\") || setweight(to_tsvector('simple'::regconfig, translate(COALESCE(description, ''::text), '/+-'::text, '   '::text)), 'B'::\"char\")) || setweight(to_tsvector('simple'::regconfig, translate(COALESCE(\"occurredAt\", ''::text), '/+-'::text, '   '::text)), 'C'::\"char\")) || strip(to_tsvector('simple'::regconfig, COALESCE(title, ''::text)))) || strip(to_tsvector('simple'::regconfig, COALESCE(description, ''::text)))) || strip(to_tsvector('simple'::regconfig, COALESCE(\"occurredAt\", ''::text))))"))
 
   // Composite rather than [campaignId] alone: it serves the campaignId-only
   // lookups just as well, and covers the timeline read's ORDER BY.
@@ -779,11 +783,12 @@ model Note {
   // `@default(dbgenerated(...))` is the closest Prisma can come to saying
   // "generated column", and it is here only so `prisma migrate diff` reports
   // no drift against a real database. It is not the definition — migration
-  // 20260815000000_add_search_vectors is, and that is also where the choice
-  // of columns, weights and text-search config is explained. A schema-first
+  // 20261225100000_search_split_compounds is; the choice of columns, weights
+  // and text-search config is explained in 20260815000000_add_search_vectors,
+  // which it replaced. A schema-first
   // regeneration would emit DEFAULT rather than GENERATED and be wrong; this
   // project deploys migrations, it does not regenerate them.
-  searchVector Unsupported("tsvector")? @default(dbgenerated("(setweight(to_tsvector('simple'::regconfig, COALESCE(title, ''::text)), 'A'::\"char\") || setweight(to_tsvector('simple'::regconfig, COALESCE(content, ''::text)), 'B'::\"char\"))"))
+  searchVector Unsupported("tsvector")? @default(dbgenerated("(((setweight(to_tsvector('simple'::regconfig, translate(COALESCE(title, ''::text), '/+-'::text, '   '::text)), 'A'::\"char\") || setweight(to_tsvector('simple'::regconfig, translate(COALESCE(content, ''::text), '/+-'::text, '   '::text)), 'B'::\"char\")) || strip(to_tsvector('simple'::regconfig, COALESCE(title, ''::text)))) || strip(to_tsvector('simple'::regconfig, COALESCE(content, ''::text))))"))
 
   @@index([campaignId])
   @@index([parentNoteId])

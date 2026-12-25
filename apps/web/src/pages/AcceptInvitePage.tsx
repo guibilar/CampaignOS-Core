@@ -20,9 +20,8 @@ export function AcceptInvitePage() {
   const token = useLinkToken("invite");
   const navigate = useNavigate();
 
-  const [{ data: meData, fetching: meFetching }] = useQuery({
-    query: MeDocument,
-  });
+  const [{ data: meData, fetching: meFetching, error: meError }, reexecuteMe] =
+    useQuery({ query: MeDocument });
   const [
     { data: inviteData, fetching: inviteFetching, error: inviteError },
     reexecuteInvite,
@@ -130,7 +129,24 @@ export function AcceptInvitePage() {
           {invite.invitedUserDisplayName}.
         </p>
 
-        {!currentUser ? (
+        {!meData && meError ? (
+          // Not knowing who is here is not the same as nobody being here:
+          // "Sign in" would send a signed-in invitee through a needless login.
+          <>
+            <FormError>
+              Couldn&rsquo;t check whether you&rsquo;re signed in.{" "}
+              {formatGraphQLError(meError)}
+            </FormError>
+            <div className={styles.actions}>
+              <Button
+                type="button"
+                onClick={() => reexecuteMe({ requestPolicy: "network-only" })}
+              >
+                Try again
+              </Button>
+            </div>
+          </>
+        ) : !currentUser ? (
           <div className={styles.actions}>
             <Button
               type="button"
