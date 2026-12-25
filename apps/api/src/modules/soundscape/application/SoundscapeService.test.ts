@@ -96,6 +96,22 @@ describe("SoundscapeService.addChannel", () => {
     expect(channels.create).toHaveBeenCalledWith(channel);
   });
 
+  // The serialized section holds a transaction's connection. A read inside it
+  // takes a second one, so enough of these at once starve the pool.
+  it("reads the track before entering the serialized section", async () => {
+    vi.mocked(tracks.findById).mockResolvedValue(makeTrack());
+
+    await service.addChannel({
+      campaignId: "campaign-1",
+      source: "UPLOAD",
+      trackId: "track-1",
+    });
+
+    expect(vi.mocked(tracks.findById).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(channels.createSerialized).mock.invocationCallOrder[0]!,
+    );
+  });
+
   it("prefers an explicit label over the track's name", async () => {
     vi.mocked(tracks.findById).mockResolvedValue(makeTrack());
 

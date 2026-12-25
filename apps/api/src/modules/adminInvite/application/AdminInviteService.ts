@@ -56,14 +56,15 @@ export class AdminInviteService {
     // Minting a registration invite is a privileged act on an invite-only
     // platform — it decides who can have an account at all. The entry is
     // written in the same transaction as the invite (see the repository),
-    // so the invite can never exist without its record.
+    // so the invite can never exist without its record. It names the invite and
+    // not the address: emails are encrypted at rest everywhere else, and the
+    // audit log's metadata is plain JSON.
     const auditFor = (target: AdminInvite) =>
       AdminAuditEntry.create({
         actorUserId: UserId.fromString(invitedByUserId),
         action: "CREATE_ADMIN_INVITE",
         targetType: "AdminInvite",
         targetId: target.Id.toString(),
-        metadata: { email },
         ip,
       });
 
@@ -127,7 +128,6 @@ export class AdminInviteService {
         action: "REVOKE_ADMIN_INVITE",
         targetType: "AdminInvite",
         targetId: invite.Id.toString(),
-        metadata: { email: invite.Email },
         ip,
       }),
     );

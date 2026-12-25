@@ -1,9 +1,11 @@
 import { Readable } from "node:stream";
 import { createServer, ServerResponse, type IncomingMessage } from "node:http";
 import { Socket, type AddressInfo } from "node:net";
-import { describe, expect, it } from "vitest";
+import { DomainError, ValidationError } from "@campaignos/domain";
+import { describe, expect, it, vi } from "vitest";
 
 import { serveOAuth } from "./oauthHandler";
+import { oauthService } from "./oauthInstance";
 
 /**
  * Handler-level tests: what a caller on the wire sees.
@@ -202,6 +204,39 @@ describe("cross-origin access to the OAuth endpoints", () => {
 
     expect(res.captured.status).toBe(400);
     expect(res.captured.headers["Access-Control-Allow-Origin"]).toBe("*");
+  });
+
+  // A client discards its code on invalid_grant, so only a verdict on the code
+  // may say that: a database that is briefly away is not one.
+  it.each([
+    [new ValidationError("no"), 400, "invalid_grant"],
+    [new Error("connection refused"), 500, "server_error"],
+  ])("answers %s with %i %s", async (failure, status, code) => {
+    const exchange = vi
+      .spyOn(oauthService, "exchangeCode")
+      .mockRejectedValue(failure);
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = capturingResponse();
+
+    await serveOAuth(
+      requestWith("/oauth/token", {
+        method: "POST",
+        headers: {
+          ...CLIENT_ORIGIN,
+          "content-type": "application/x-www-form-urlencoded",
+        },
+        body: "grant_type=authorization_code&code=c&client_id=i&redirect_uri=r&code_verifier=v",
+      }),
+      res,
+    );
+
+    expect(res.captured.status).toBe(status);
+    expect(JSON.parse(res.captured.body)).toMatchObject({ error: code });
+    expect(logged).toHaveBeenCalledTimes(
+      failure instanceof DomainError ? 0 : 1,
+    );
+    exchange.mockRestore();
+    logged.mockRestore();
   });
 
   it("varies on Origin, so a shared cache cannot serve the wrong answer", async () => {

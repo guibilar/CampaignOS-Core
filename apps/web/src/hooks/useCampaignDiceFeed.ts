@@ -53,6 +53,7 @@ export interface CampaignDiceFeed {
   fetching: boolean;
   error: CombinedError | undefined;
   hasMore: boolean;
+  // Loads the next older page, or retries the last page when it failed.
   loadMore: () => void;
   refetch: () => void;
 }
@@ -294,7 +295,16 @@ export function useCampaignDiceFeed({
   });
 
   function loadMore() {
-    if (!hasMore || pageFetching || nextBefore === null) {
+    if (pageFetching) {
+      return;
+    }
+    // The page asked for last never arrived, so ask for it again. Setting the
+    // same cursor would send nothing.
+    if (pageError) {
+      reexecutePageQuery({ requestPolicy: "network-only" });
+      return;
+    }
+    if (!hasMore || nextBefore === null) {
       return;
     }
     setCursor(nextBefore);

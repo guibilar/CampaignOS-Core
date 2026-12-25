@@ -56,6 +56,13 @@ export class SoundscapeService {
   }
 
   async addChannel(dto: AddSoundscapeChannelDto): Promise<SoundscapeChannel> {
+    // Read before the serialized section, not in it: that section holds a
+    // transaction's connection and the campaign's lock, and a read there takes
+    // a second connection from the same pool. A track deleted in between is a
+    // foreign-key miss on the insert, which the repository reports as not found.
+    const uploadChannel =
+      dto.source === "YOUTUBE" ? null : await this.buildUploadChannel(dto);
+
     // Both rules read the whole mix, so they run under the repository's
     // per-campaign serialization rather than against a read another add
     // could invalidate before this one inserts.
@@ -68,9 +75,7 @@ export class SoundscapeService {
           );
         }
 
-        return dto.source === "YOUTUBE"
-          ? this.buildYouTubeChannel(dto, existing)
-          : await this.buildUploadChannel(dto);
+        return uploadChannel ?? this.buildYouTubeChannel(dto, existing);
       },
     );
   }

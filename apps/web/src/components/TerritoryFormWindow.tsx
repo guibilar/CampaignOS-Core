@@ -20,6 +20,7 @@ import type { EntityCategory, MapVisibility } from "../gql/graphql";
 import { useAllEntities } from "../hooks/useAllEntities";
 import { useAllMaps } from "../hooks/useAllMaps";
 import type { AddEditMode } from "../hooks/useAddEditWindow";
+import { useLatestError } from "../hooks/useLatestError";
 import { formatGraphQLError } from "../lib/graphqlError";
 import { changedFields } from "../lib/changedFields";
 import {
@@ -314,13 +315,12 @@ export function TerritoryFormWindow({
     }
   }
 
-  const formError =
-    validationError ??
-    formatGraphQLError(
-      mode.mode === "create"
-        ? createState.error
-        : (updateState.error ?? deleteState.error),
-    );
+  const latestError = useLatestError(
+    createState.error,
+    updateState.error,
+    deleteState.error,
+  );
+  const formError = validationError ?? formatGraphQLError(latestError);
 
   return (
     <Form onSubmit={handleSubmit} onChange={() => setDirty(true)}>

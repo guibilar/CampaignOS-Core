@@ -1,8 +1,10 @@
 import { Button, EmptyState } from "@campaignos/ui";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { useState } from "react";
 import { useQuery, type CombinedError } from "urql";
 
 import { MeDocument } from "../gql/graphql";
+import type { MeQuery } from "../gql/graphql";
 
 export interface RequireAuthProps {
   // Present only on routes that need more than a session — today just the
@@ -21,7 +23,18 @@ export function RequireAuth({ role }: RequireAuthProps) {
     requestPolicy: "network-only",
   });
 
-  if (fetching) {
+  // Once verified, only an answer takes the page away. This guard wraps every
+  // signed-in route, so blanking it on a failed or in-flight re-read unmounted
+  // the whole desktop and every unsaved draft on it.
+  const [verified, setVerified] = useState<MeQuery["me"]>(null);
+  if (!fetching && data?.me && data.me !== verified) {
+    setVerified(data.me);
+  }
+  const unanswered =
+    fetching || Boolean(error && !data?.me && !isUnauthenticated(error));
+  const me = unanswered ? verified : data?.me;
+
+  if (fetching && !me) {
     return null;
   }
 
@@ -29,7 +42,7 @@ export function RequireAuth({ role }: RequireAuthProps) {
   // restart, a dropped connection or a rate limit used to read as signed out
   // and bounce a signed-in reader to a login form they didn't need. Only a
   // null `me` (or an explicit UNAUTHENTICATED) means signed out.
-  if (error && !data?.me && !isUnauthenticated(error)) {
+  if (unanswered && !me) {
     return (
       <EmptyState
         variant="panel"
@@ -49,12 +62,12 @@ export function RequireAuth({ role }: RequireAuthProps) {
     );
   }
 
-  if (!data?.me) {
+  if (!me) {
     const next = encodeURIComponent(location.pathname + location.search);
     return <Navigate to={`/login?next=${next}`} replace />;
   }
 
-  if (role && data.me.role !== role) {
+  if (role && me.role !== role) {
     return <Navigate to="/dashboard" replace />;
   }
 

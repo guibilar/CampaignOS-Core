@@ -12,6 +12,7 @@ import {
   connectionStatusStore,
   onSessionRevokedClose,
 } from "./connectionStatus";
+import { lastGoodDataExchange } from "./lastGoodData";
 import { resetAndNavigate } from "./logout";
 import { redirectToSignIn, sessionExpiryExchange } from "./sessionExpiry";
 import { createRetryableWebSocket, retryWaitMs } from "./wsRetry";
@@ -150,6 +151,7 @@ export const urqlClient = createClient({
   exchanges: [
     // Ahead of the cache so it sees every result, including cached ones.
     sessionExpiryExchange(),
+    lastGoodDataExchange(),
     cacheExchange,
     fetchExchange,
     subscriptionExchange({

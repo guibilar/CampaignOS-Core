@@ -100,6 +100,8 @@ describe("AdminInviteService", () => {
         expect.objectContaining({
           Action: "CREATE_ADMIN_INVITE",
           TargetId: invite.Id.toString(),
+          // No address: it is encrypted everywhere else it is stored.
+          Metadata: null,
         }),
       );
       expect(emailService.sendAdminInvite).toHaveBeenCalledWith(

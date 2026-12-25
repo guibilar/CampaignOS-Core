@@ -29,6 +29,7 @@ import { useConfirmDelete } from "../hooks/useConfirmDelete";
 import { canParticipate, isWritingRole } from "../hooks/useCampaignRole";
 import { MAX_CHAT_BODY_LENGTH } from "../lib/fieldLimits";
 import { formatTimeOfDay } from "../lib/timestamps";
+import { useLatestError } from "../hooks/useLatestError";
 import { formatGraphQLError } from "../lib/graphqlError";
 import { useWindowChromeSync } from "../lib/WindowChromeContext";
 import styles from "./ChatWindow.module.css";
@@ -288,7 +289,9 @@ export function ChatWindow() {
     const distanceFromTop =
       el.scrollHeight - el.clientHeight - Math.abs(el.scrollTop);
 
-    if (distanceFromTop <= LOAD_MORE_THRESHOLD_PX) {
+    // Not after a failure: that would retry on every scroll event. The error
+    // row carries the retry.
+    if (distanceFromTop <= LOAD_MORE_THRESHOLD_PX && !pageError) {
       loadMore();
     }
 
@@ -315,6 +318,7 @@ export function ChatWindow() {
       !el ||
       !hasMore ||
       pageFetching ||
+      pageError ||
       el.clientHeight === 0 ||
       el.scrollHeight > el.clientHeight
     ) {
@@ -322,7 +326,7 @@ export function ChatWindow() {
     }
 
     loadMoreRef.current();
-  }, [messages, hasMore, pageFetching]);
+  }, [messages, hasMore, pageFetching, pageError]);
 
   // Newest is scrollTop 0 in a column-reverse scroller — the same inversion
   // handleScroll works around, which is why this is not scrollHeight.
@@ -340,6 +344,12 @@ export function ChatWindow() {
     // pressed rather than gliding away under the cursor.
     setAwayFromNewest(false);
   }
+
+  const latestError = useLatestError(
+    sendState.error,
+    editState.error,
+    deleteState.error,
+  );
 
   async function handleSubmit(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
@@ -474,9 +484,7 @@ export function ChatWindow() {
   // One error line for the three write paths. They are mutually exclusive in
   // practice — a member is sending, correcting or retracting, not two at once
   // — and three separate banners would push the feed around for no gain.
-  const sendError = formatGraphQLError(
-    sendState.error ?? editState.error ?? deleteState.error,
-  );
+  const sendError = formatGraphQLError(latestError);
   const overLimit = draft.trim().length > MAX_CHAT_BODY_LENGTH;
   const missingRecipients =
     channel.visibility === "WHISPER" && channel.recipientUserIds.length === 0;
@@ -498,232 +506,234 @@ export function ChatWindow() {
           className={styles.scrollArea}
           onScroll={handleScroll}
         >
-          {pageError ? (
-            <p className={styles.hint}>
-              {formatGraphQLError(pageError) ?? "Unable to load messages."}
-            </p>
-          ) : (
-            <ul
-              className={cx(
-                styles.feed,
-                messages.length === 0 && styles.feedEmpty,
-              )}
-            >
-              {messages.map((message) => {
-                const isOwn = message.authorUserId === currentUserId;
-                const isDeleted = message.deletedAt !== null;
-                // Mirrors the server's rule exactly, and can afford to be this
-                // short because of what the feed already guarantees: a message
-                // the viewer may not read never reaches this list, so the
-                // `canViewChatMessage` half of the server's check is already
-                // satisfied by the row's presence. What remains is authorship
-                // for an edit, and authorship-or-Storyteller for a retraction.
-                // Editing is posting again: the server refuses it to a role
-                // without SEND_CHAT_MESSAGE, so an author since demoted to
-                // Observer isn't offered an Edit that can only fail.
-                const canEdit = isOwn && !isDeleted && canSend;
-                const canDelete = (isOwn || isWriter) && !isDeleted;
-                const isEditing = editingId === message.id;
-                const hasActions = canEdit || canDelete;
-                const whisperedTo =
-                  message.visibility === "WHISPER"
-                    ? describeWhisperRecipients(message.recipients)
-                    : null;
+          <ul
+            className={cx(
+              styles.feed,
+              messages.length === 0 && styles.feedEmpty,
+            )}
+          >
+            {messages.map((message) => {
+              const isOwn = message.authorUserId === currentUserId;
+              const isDeleted = message.deletedAt !== null;
+              // Mirrors the server's rule exactly, and can afford to be this
+              // short because of what the feed already guarantees: a message
+              // the viewer may not read never reaches this list, so the
+              // `canViewChatMessage` half of the server's check is already
+              // satisfied by the row's presence. What remains is authorship
+              // for an edit, and authorship-or-Storyteller for a retraction.
+              // Editing is posting again: the server refuses it to a role
+              // without SEND_CHAT_MESSAGE, so an author since demoted to
+              // Observer isn't offered an Edit that can only fail.
+              const canEdit = isOwn && !isDeleted && canSend;
+              const canDelete = (isOwn || isWriter) && !isDeleted;
+              const isEditing = editingId === message.id;
+              const hasActions = canEdit || canDelete;
+              const whisperedTo =
+                message.visibility === "WHISPER"
+                  ? describeWhisperRecipients(message.recipients)
+                  : null;
 
-                return (
-                  <li
-                    key={message.id}
-                    data-row-actions-host
-                    className={cx(
-                      styles.message,
-                      isOwn && styles.own,
-                      message.visibility === "STORYTELLER" &&
-                        styles.storyteller,
-                      message.visibility === "WHISPER" && styles.whisper,
-                    )}
-                  >
-                    {/* Everything the message says. Its own column, so the
+              return (
+                <li
+                  key={message.id}
+                  data-row-actions-host
+                  className={cx(
+                    styles.message,
+                    isOwn && styles.own,
+                    message.visibility === "STORYTELLER" && styles.storyteller,
+                    message.visibility === "WHISPER" && styles.whisper,
+                  )}
+                >
+                  {/* Everything the message says. Its own column, so the
                       action strip beside it is not inside the header setting
                       the header's height — see .message in the stylesheet. */}
-                    <div className={styles.messageMain}>
-                      <div className={styles.messageHeader}>
-                        <span className={styles.author}>
-                          {message.author?.user.displayName ?? "Unknown"}
-                        </span>
-                        {/* Spelled out rather than shown as a colour alone: several
+                  <div className={styles.messageMain}>
+                    <div className={styles.messageHeader}>
+                      <span className={styles.author}>
+                        {message.author?.user.displayName ?? "Unknown"}
+                      </span>
+                      {/* Spelled out rather than shown as a colour alone: several
                       shipped themes would fight an accent, and the failure
                       mode of a subtle treatment here is a Storyteller reading
                       a secret as party chat. */}
-                        {message.visibility === "STORYTELLER" ? (
-                          <span className={styles.channelTag}>Storyteller</span>
-                        ) : null}
-                        {whisperedTo ? (
-                          /* Capped, with the whole list on the title — a header
+                      {message.visibility === "STORYTELLER" ? (
+                        <span className={styles.channelTag}>Storyteller</span>
+                      ) : null}
+                      {whisperedTo ? (
+                        /* Capped, with the whole list on the title — a header
                          that grows without bound is what pushed the
                          timestamp out of its own line (and the body out of
                          sight) on a whisper to the whole table. */
-                          <span
-                            className={styles.channelTag}
-                            title={`whisper to ${whisperedTo.full}`}
-                          >
-                            whisper to {whisperedTo.label}
-                          </span>
-                        ) : null}
-                        {/* Spelled out alongside the italics below, for the same
+                        <span
+                          className={styles.channelTag}
+                          title={`whisper to ${whisperedTo.full}`}
+                        >
+                          whisper to {whisperedTo.label}
+                        </span>
+                      ) : null}
+                      {/* Spelled out alongside the italics below, for the same
                         reason the channel is: typography on its own carries
                         nothing to a screen reader, and italics are the first
                         thing a dense feed stops making obvious. A retracted
                         message is in no register any more. */}
-                        {message.inCharacter && !isDeleted ? (
-                          <span className={styles.registerTag}>
-                            in character
-                          </span>
-                        ) : null}
-                        <span className={styles.timestamp}>
-                          {formatTimeOfDay(message.createdAt)}
-                        </span>
-                        {/* Shown for an edit but not for a retraction — a tombstone
+                      {message.inCharacter && !isDeleted ? (
+                        <span className={styles.registerTag}>in character</span>
+                      ) : null}
+                      <span className={styles.timestamp}>
+                        {formatTimeOfDay(message.createdAt)}
+                      </span>
+                      {/* Shown for an edit but not for a retraction — a tombstone
                       already says plainly what happened to it, and stacking
                       "edited" onto it would describe the wrong event. */}
-                        {message.editedAt && !isDeleted ? (
-                          <span className={styles.timestamp}>(edited)</span>
-                        ) : null}
-                      </div>
+                      {message.editedAt && !isDeleted ? (
+                        <span className={styles.timestamp}>(edited)</span>
+                      ) : null}
+                    </div>
 
-                      {isDeleted ? (
-                        /* The row stays where it was rather than vanishing: its
+                    {isDeleted ? (
+                      /* The row stays where it was rather than vanishing: its
                      neighbours keep their order, and everyone at the table
                      sees that something was withdrawn rather than quietly
                      finding one fewer line than they remember. */
-                        <p className={cx(styles.body, styles.deleted)}>
-                          Message deleted
-                        </p>
-                      ) : isEditing ? (
-                        <div className={styles.editor}>
-                          <Textarea
-                            aria-label="Edit message"
-                            className={styles.field}
-                            autoFocus
-                            invalid={
+                      <p className={cx(styles.body, styles.deleted)}>
+                        Message deleted
+                      </p>
+                    ) : isEditing ? (
+                      <div className={styles.editor}>
+                        <Textarea
+                          aria-label="Edit message"
+                          className={styles.field}
+                          autoFocus
+                          invalid={
+                            editDraft.trim().length > MAX_CHAT_BODY_LENGTH
+                          }
+                          rows={2}
+                          value={editDraft}
+                          onChange={(event) => setEditDraft(event.target.value)}
+                          onKeyDown={(event) =>
+                            handleEditKeyDown(event, message.id)
+                          }
+                        />
+                        <div className={styles.editorActions}>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={cancelEditing}
+                          >
+                            Cancel
+                          </Button>
+                          <Button
+                            type="button"
+                            disabled={
+                              editState.fetching ||
+                              !editDraft.trim() ||
                               editDraft.trim().length > MAX_CHAT_BODY_LENGTH
                             }
-                            rows={2}
-                            value={editDraft}
-                            onChange={(event) =>
-                              setEditDraft(event.target.value)
-                            }
-                            onKeyDown={(event) =>
-                              handleEditKeyDown(event, message.id)
-                            }
-                          />
-                          <div className={styles.editorActions}>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              onClick={cancelEditing}
-                            >
-                              Cancel
-                            </Button>
-                            <Button
-                              type="button"
-                              disabled={
-                                editState.fetching ||
-                                !editDraft.trim() ||
-                                editDraft.trim().length > MAX_CHAT_BODY_LENGTH
-                              }
-                              onClick={() => void handleEditSubmit(message.id)}
-                            >
-                              Save
-                            </Button>
-                          </div>
+                            onClick={() => void handleEditSubmit(message.id)}
+                          >
+                            Save
+                          </Button>
                         </div>
-                      ) : (
-                        /* Rendered as text, never as markup: this is the one place
+                      </div>
+                    ) : (
+                      /* Rendered as text, never as markup: this is the one place
                      a member's raw input reaches every other member's screen.
                      JSX escapes it; keep it that way. */
-                        <p
-                          className={cx(
-                            styles.body,
-                            message.inCharacter && styles.inCharacter,
-                          )}
-                        >
-                          {message.body}
-                        </p>
-                      )}
-                    </div>
-
-                    {hasActions ? (
-                      <RowActions
-                        className={styles.rowActions}
-                        pinned={confirmDelete.isConfirming(message.id)}
-                      >
-                        {confirmDelete.isConfirming(message.id) ? (
-                          <>
-                            <IconButton
-                              icon={Check}
-                              label="Confirm delete of this message"
-                              variant="danger"
-                              disabled={deleteState.fetching}
-                              onClick={() => handleDelete(message.id)}
-                            />
-                            <IconButton
-                              icon={X}
-                              label="Cancel delete"
-                              variant="ghost"
-                              onClick={() => confirmDelete.cancel()}
-                            />
-                          </>
-                        ) : (
-                          <>
-                            {canEdit && !isEditing ? (
-                              <IconButton
-                                icon={Pencil}
-                                label="Edit this message"
-                                onClick={() =>
-                                  startEditing(message.id, message.body)
-                                }
-                              />
-                            ) : null}
-                            {canDelete ? (
-                              <IconButton
-                                icon={Trash2}
-                                label="Delete this message"
-                                onClick={() => confirmDelete.arm(message.id)}
-                              />
-                            ) : null}
-                          </>
+                      <p
+                        className={cx(
+                          styles.body,
+                          message.inCharacter && styles.inCharacter,
                         )}
-                      </RowActions>
-                    ) : null}
-                  </li>
-                );
-              })}
+                      >
+                        {message.body}
+                      </p>
+                    )}
+                  </div>
 
-              {messages.length === 0 && (pageFetching || !hasMore) ? (
-                <li>
-                  <EmptyState>
-                    {pageFetching ? "Loading…" : "No messages yet."}
-                  </EmptyState>
+                  {hasActions ? (
+                    <RowActions
+                      className={styles.rowActions}
+                      pinned={confirmDelete.isConfirming(message.id)}
+                    >
+                      {confirmDelete.isConfirming(message.id) ? (
+                        <>
+                          <IconButton
+                            icon={Check}
+                            label="Confirm delete of this message"
+                            variant="danger"
+                            disabled={deleteState.fetching}
+                            onClick={() => handleDelete(message.id)}
+                          />
+                          <IconButton
+                            icon={X}
+                            label="Cancel delete"
+                            variant="ghost"
+                            onClick={() => confirmDelete.cancel()}
+                          />
+                        </>
+                      ) : (
+                        <>
+                          {canEdit && !isEditing ? (
+                            <IconButton
+                              icon={Pencil}
+                              label="Edit this message"
+                              onClick={() =>
+                                startEditing(message.id, message.body)
+                              }
+                            />
+                          ) : null}
+                          {canDelete ? (
+                            <IconButton
+                              icon={Trash2}
+                              label="Delete this message"
+                              onClick={() => confirmDelete.arm(message.id)}
+                            />
+                          ) : null}
+                        </>
+                      )}
+                    </RowActions>
+                  ) : null}
                 </li>
-              ) : null}
+              );
+            })}
 
-              {/* An explicit control as well as the scroll trigger: paging
+            {messages.length === 0 &&
+            !pageError &&
+            (pageFetching || !hasMore) ? (
+              <li>
+                <EmptyState>
+                  {pageFetching ? "Loading…" : "No messages yet."}
+                </EmptyState>
+              </li>
+            ) : null}
+
+            {/* An explicit control as well as the scroll trigger: paging
                   from scroll alone strands history behind a feed that does
                   not scroll, and a long stretch the reader cannot see can
                   come back as an empty page that still has more behind it. */}
-              {hasMore && (messages.length > 0 || !pageFetching) ? (
-                <li className={styles.loadMore}>
-                  {pageFetching ? (
-                    <EmptyState>Loading more…</EmptyState>
-                  ) : (
-                    <Button variant="ghost" onClick={loadMore}>
-                      Load older messages
-                    </Button>
-                  )}
-                </li>
-              ) : null}
-            </ul>
-          )}
+            {pageError && !pageFetching ? (
+              <li className={styles.loadMore}>
+                {/* Beside the feed, never instead of it: a page that failed
+                      to load is no reason to hide the ones that did. */}
+                <p className={styles.hint} role="alert">
+                  {formatGraphQLError(pageError) ?? "Unable to load messages."}
+                </p>
+                <Button variant="ghost" onClick={loadMore}>
+                  Try again
+                </Button>
+              </li>
+            ) : hasMore && (messages.length > 0 || !pageFetching) ? (
+              <li className={styles.loadMore}>
+                {pageFetching ? (
+                  <EmptyState>Loading more…</EmptyState>
+                ) : (
+                  <Button variant="ghost" onClick={loadMore}>
+                    Load older messages
+                  </Button>
+                )}
+              </li>
+            ) : null}
+          </ul>
         </div>
 
         {awayFromNewest ? (

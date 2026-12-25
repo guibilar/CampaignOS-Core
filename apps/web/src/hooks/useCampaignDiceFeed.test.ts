@@ -103,6 +103,24 @@ describe("useCampaignDiceFeed", () => {
     setup();
   });
 
+  it("asks again for a page that failed to load", () => {
+    const { result, rerender } = renderHook(() =>
+      useCampaignDiceFeed({ campaignId: "camp-1", pageSize: 2 }),
+    );
+    const answer = vi.mocked(useQuery).getMockImplementation()!;
+    vi.mocked(useQuery).mockImplementation(((args: never) => {
+      const [state, run] = answer(args);
+      return [{ ...state, data: undefined, error: new Error("502") }, run];
+    }) as never);
+    act(() => result.current.loadMore());
+    rerender();
+    expect(result.current.rolls.map((r) => r.id)).toEqual(["r010", "r009"]);
+
+    act(() => result.current.loadMore());
+
+    expect(reexecute).toHaveBeenCalledWith({ requestPolicy: "network-only" });
+  });
+
   // Every entity save pings — each HP write mid-combat. A reader scrolled
   // back through history must keep what they loaded.
   it("keeps older loaded pages on an entity ping, refreshing only the newest", () => {

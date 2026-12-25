@@ -32,7 +32,9 @@ function makeContext(
       issueToken: vi.fn(issueToken),
     } as unknown as GraphQLContext["authenticationService"],
     imageStorage: {
-      save: vi.fn().mockResolvedValue("/uploads/user/new.png"),
+      save: vi
+        .fn()
+        .mockResolvedValue({ url: "/uploads/user/new.png", sizeBytes: 8 }),
       saveAndCommit: LocalImageStore.prototype.saveAndCommit,
       delete: vi.fn(),
       ...imageStorage,

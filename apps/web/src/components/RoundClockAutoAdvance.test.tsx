@@ -93,6 +93,7 @@ function setup({
   vi.mocked(useCombatStateJson).mockReturnValue({
     stateJson,
     fetching: false,
+    error: undefined,
     refetch: vi.fn(),
     lastEvent: undefined,
   });

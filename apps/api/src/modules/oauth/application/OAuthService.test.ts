@@ -83,7 +83,16 @@ class InMemoryCodes implements OAuthAuthorizationCodeRepository {
     return true;
   }
 
-  async deleteExpired(): Promise<void> {}
+  purgedBefore: Date[] = [];
+
+  async deleteExpired(before: Date): Promise<void> {
+    this.purgedBefore.push(before);
+    if (this.purgeFails) {
+      throw new Error("connection refused");
+    }
+  }
+
+  purgeFails = false;
 }
 
 class InMemoryApiTokens implements ApiTokenRepository {
@@ -373,6 +382,28 @@ describe("approving an authorization", () => {
     });
 
     expect(apiTokens.rows[0]!.CampaignIds).toHaveLength(MAX_TOKEN_CAMPAIGNS);
+  });
+});
+
+describe("purging old codes", () => {
+  // Kept well past expiry: a spent code is how a replay is recognised.
+  it("drops only codes that expired weeks ago, when a new one is issued", async () => {
+    await approvedCode({});
+
+    const day = 24 * 60 * 60 * 1000;
+    expect(codes.purgedBefore).toHaveLength(1);
+    expect(Date.now() - codes.purgedBefore[0]!.getTime()).toBeGreaterThan(
+      7 * day,
+    );
+  });
+
+  it("still issues the code when the cleanup fails", async () => {
+    codes.purgeFails = true;
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(approvedCode({})).resolves.toBeDefined();
+    expect(codes.rows).toHaveLength(1);
+    logged.mockRestore();
   });
 });
 

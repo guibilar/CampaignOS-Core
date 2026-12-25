@@ -110,6 +110,7 @@ describe("withChangeBroadcast", () => {
         // Names no relationship (and no entity), so it discloses nothing
         // about the hidden NPC whose edges just left players' graphs.
         ["RELATIONSHIP", "UPDATED", null],
+        ["SHEET_CHANGE_REQUEST", "UPDATED", null],
       ]);
     },
   );
@@ -369,9 +370,73 @@ describe("withChangeBroadcast", () => {
         ["MEMBER", field === "leaveCampaign" ? "user-1" : "user-7"],
         ["NOTE", null],
         ["RELATIONSHIP", null],
+        // The characters they owned are unlinked, and their pending sheet
+        // change requests are closed.
+        ["ENTITY", null],
+        ["SHEET_CHANGE_REQUEST", null],
       ]);
     },
   );
+
+  it.each([
+    ["deleteMyAccount", {}, "user-1"],
+    ["deleteUser", { userId: "user-7" }, "user-7"],
+  ])(
+    "tells every campaign of the account that %s closed its requests",
+    async (field, args, deletedId) => {
+      const { context, published } = contextWith();
+      const listCampaigns = vi
+        .fn()
+        .mockResolvedValue([
+          { Id: { toString: () => "campaign-1" } },
+          { Id: { toString: () => "campaign-2" } },
+        ]);
+      (
+        context as unknown as {
+          campaignService: { listCampaigns: typeof listCampaigns };
+        }
+      ).campaignService = { listCampaigns };
+
+      await wrap(field, async () => true)(null, args, context, null);
+
+      expect(listCampaigns).toHaveBeenCalledWith(deletedId);
+      expect(
+        published.map(({ scopeId, payload }) => [
+          scopeId,
+          payload.resource,
+          payload.id,
+        ]),
+      ).toEqual([
+        ["campaign-1", "MEMBER", deletedId],
+        ["campaign-1", "SHEET_CHANGE_REQUEST", null],
+        ["campaign-2", "MEMBER", deletedId],
+        ["campaign-2", "SHEET_CHANGE_REQUEST", null],
+      ]);
+    },
+  );
+
+  it.each([
+    "updateCampaignMemberRole",
+    "deleteEntity",
+    "removeCampaignMember",
+    "transferCampaignOwnership",
+  ])("refreshes sheet change requests after %s", async (field) => {
+    const { context, published } = contextWith();
+    Object.assign(context, {
+      entityService: { getEntity: async () => fakeEntity() },
+    });
+
+    await wrap(field, async () => true)(
+      null,
+      { campaignId: "campaign-9", userId: "user-7" },
+      context,
+      null,
+    );
+
+    expect(published.map(({ payload }) => payload.resource)).toContain(
+      "SHEET_CHANGE_REQUEST",
+    );
+  });
 
   it("falls back to the arguments when the result names no campaign", async () => {
     const { context, published } = contextWith();
@@ -403,6 +468,11 @@ describe("withChangeBroadcast", () => {
 });
 
 describe("ownership transfers", () => {
+  const memberIds = (published: Published[]) =>
+    published
+      .filter((entry) => entry.payload.resource === "MEMBER")
+      .map((entry) => entry.payload.id)
+      .sort();
   const member = (userId: string) => ({
     UserId: { toString: () => userId },
     CampaignId: "campaign-1",
@@ -421,13 +491,7 @@ describe("ownership transfers", () => {
       null,
     );
 
-    expect(published.map((entry) => entry.payload.id).sort()).toEqual([
-      "new-owner",
-      "old-owner",
-    ]);
-    expect(
-      published.every((entry) => entry.payload.resource === "MEMBER"),
-    ).toBe(true);
+    expect(memberIds(published)).toEqual(["new-owner", "old-owner"]);
   });
 
   it("pings the outgoing owner on a SysAdmin recovery, read before the transfer", async () => {
@@ -454,10 +518,7 @@ describe("ownership transfers", () => {
       null,
     );
 
-    expect(published.map((entry) => entry.payload.id).sort()).toEqual([
-      "banned-owner",
-      "new-owner",
-    ]);
+    expect(memberIds(published)).toEqual(["banned-owner", "new-owner"]);
   });
 });
 

@@ -82,7 +82,7 @@ describe("LocalImageStore", () => {
   });
 
   it("creates the entity's directory and writes the file", async () => {
-    const path = await store.save("entity-1", makeFile());
+    const { url: path } = await store.save("entity-1", makeFile());
 
     expect(mkdir).toHaveBeenCalledWith(join(UPLOADS_DIR, "entity-1"), {
       recursive: true,
@@ -163,7 +163,9 @@ describe("LocalImageStore", () => {
         arrayBuffer: async () => bytesOf(GIF_1X1),
       });
 
-      await expect(store.save("entity-1", gif)).resolves.toMatch(/\.gif$/);
+      await expect(store.save("entity-1", gif)).resolves.toMatchObject({
+        url: expect.stringMatching(/\.gif$/),
+      });
     });
   });
 
@@ -223,7 +225,9 @@ describe("LocalImageStore", () => {
         arrayBuffer: async () => bytesOf(pngClaiming(6000, 4000)),
       });
 
-      await expect(store.save("entity-1", photo)).resolves.toMatch(/\.png$/);
+      await expect(store.save("entity-1", photo)).resolves.toMatchObject({
+        url: expect.stringMatching(/\.png$/),
+      });
     });
   });
 
@@ -237,7 +241,7 @@ describe("LocalImageStore", () => {
   });
 
   it("derives the stored extension from the validated mime type, not the client-supplied file name", async () => {
-    const path = await store.save(
+    const { url: path } = await store.save(
       "entity-1",
       makeFile({ type: "image/png", name: "payload.svg" }),
     );
@@ -273,9 +277,11 @@ describe("LocalImageStore", () => {
 });
 
 describe("LocalImageStore.saveAndCommit", () => {
+  const SAVED = { url: "/uploads/o/a.png", sizeBytes: 42 };
+
   it("removes the saved file when the commit fails", async () => {
     const store = new LocalImageStore();
-    const save = vi.spyOn(store, "save").mockResolvedValue("/uploads/o/a.png");
+    const save = vi.spyOn(store, "save").mockResolvedValue(SAVED);
     const remove = vi.spyOn(store, "delete").mockResolvedValue(undefined);
 
     await expect(
@@ -290,18 +296,22 @@ describe("LocalImageStore.saveAndCommit", () => {
 
   it("keeps the file and returns the commit's result on success", async () => {
     const store = new LocalImageStore();
-    vi.spyOn(store, "save").mockResolvedValue("/uploads/o/a.png");
+    vi.spyOn(store, "save").mockResolvedValue(SAVED);
     const remove = vi.spyOn(store, "delete");
 
     await expect(
-      store.saveAndCommit("o", {} as never, async (url) => `row:${url}`),
-    ).resolves.toBe("row:/uploads/o/a.png");
+      store.saveAndCommit(
+        "o",
+        {} as never,
+        async (url, size) => `${url}:${size}`,
+      ),
+    ).resolves.toBe("/uploads/o/a.png:42");
     expect(remove).not.toHaveBeenCalled();
   });
 
   it("surfaces the commit's error even if the cleanup fails too", async () => {
     const store = new LocalImageStore();
-    vi.spyOn(store, "save").mockResolvedValue("/uploads/o/a.png");
+    vi.spyOn(store, "save").mockResolvedValue(SAVED);
     vi.spyOn(store, "delete").mockRejectedValue(new Error("EACCES"));
 
     await expect(
@@ -319,7 +329,7 @@ describe("LocalImageStore.saveAndCommit", () => {
     writeFile.mockReset().mockResolvedValue(undefined);
     mkdir.mockReset().mockResolvedValue(undefined);
 
-    await store.save(
+    const saved = await store.save(
       "entity-1",
       makeFile({
         size: withText.byteLength,
@@ -330,5 +340,7 @@ describe("LocalImageStore.saveAndCommit", () => {
     const written = writeFile.mock.calls[0][1] as Buffer;
     expect(written.includes(Buffer.from("GPS-49.2827N"))).toBe(false);
     expect(written.equals(PNG_1X1)).toBe(true);
+    // What is on disk, not what was sent.
+    expect(saved.sizeBytes).toBe(PNG_1X1.byteLength);
   });
 });

@@ -68,6 +68,48 @@ describe("useCombatStateJson", () => {
       };
     }
 
+    // A 502 on a re-read used to read as "no fight is running".
+    it.each(["query", "live"])(
+      "keeps the state known from the %s when a re-read fails",
+      (source) => {
+        vi.mocked(useQuery).mockReturnValue([
+          queried("round-1"),
+          vi.fn(),
+        ] as never);
+        if (source === "live") {
+          vi.mocked(useSubscription).mockReturnValue([
+            delivered("round-1"),
+            vi.fn(),
+          ] as never);
+        }
+        const { result, rerender } = renderHook(() =>
+          useCombatStateJson("camp-1", "lanternfall"),
+        );
+
+        act(() => result.current.refetch());
+        vi.mocked(useQuery).mockReturnValue([
+          { ...queried("round-1"), fetching: true },
+          vi.fn(),
+        ] as never);
+        rerender();
+        vi.mocked(useQuery).mockReturnValue([
+          { ...idle, error: new Error("502") },
+          vi.fn(),
+        ] as never);
+        rerender();
+
+        expect(result.current.stateJson).toBe("round-1");
+        expect(result.current.error).toBeDefined();
+
+        // And the next good answer still counts.
+        vi.mocked(useQuery).mockReturnValue([queried(null), vi.fn()] as never);
+        if (source === "query") {
+          rerender();
+          expect(result.current.stateJson).toBeNull();
+        }
+      },
+    );
+
     it("shows a live event over the query it followed", () => {
       vi.mocked(useQuery).mockReturnValue([
         queried("round-1"),

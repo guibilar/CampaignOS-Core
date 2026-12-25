@@ -1,3 +1,4 @@
+import { failQuery } from "../lib/failQueryStub";
 import {
   act,
   fireEvent,
@@ -1386,5 +1387,23 @@ describe("ChatWindow jump to newest", () => {
     await user.click(screen.getByRole("button", { name: "Send" }));
 
     expect(scroller.scrollTop).toBe(0);
+  });
+});
+
+describe("ChatWindow — a page that fails to load", () => {
+  // It used to replace the whole feed, with no way to try again.
+  it("keeps the messages it has and offers a retry", async () => {
+    setupMocks({ liveMessages: [makeMessage("m1", "Still here")] });
+    const reexecute = failQuery(CampaignChatMessagesDocument);
+    renderWindow();
+
+    expect(screen.getByText("Still here")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Couldn't reach the server.",
+    );
+    expect(reexecute).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(reexecute).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,3 +1,4 @@
+import { failQuery } from "../lib/failQueryStub";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -580,5 +581,16 @@ describe("SoundboardWindow", () => {
         screen.getByText("That doesn't look like a YouTube video URL."),
       ).toBeInTheDocument();
     });
+  });
+});
+
+describe("SoundboardWindow — a library that fails to load", () => {
+  it("says so instead of claiming there are no tracks", () => {
+    setupMocks();
+    failQuery(CampaignAudioTracksDocument);
+    render(<SoundboardWindow />);
+
+    expect(screen.getByText("Couldn't load the library")).toBeInTheDocument();
+    expect(screen.queryByText("No tracks yet")).not.toBeInTheDocument();
   });
 });

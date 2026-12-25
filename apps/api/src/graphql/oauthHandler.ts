@@ -315,8 +315,22 @@ async function handleToken(
             : "campaignos:read",
       }),
     );
-  } catch {
-    // One answer for every failure. Distinguishing "no such code" from "wrong
+  } catch (error) {
+    // Not a verdict on the code: the database was unreachable, say. RFC 6749
+    // clients discard a code on invalid_grant, so a fault answered that way
+    // made a sign-in that a retry would have completed start over.
+    if (!(error instanceof DomainError)) {
+      console.error("OAuth token exchange failed", error);
+      oauthError(
+        res,
+        500,
+        "server_error",
+        "The token could not be issued. Try again.",
+      );
+      return;
+    }
+
+    // One answer for every refusal. Distinguishing "no such code" from "wrong
     // verifier" would turn this into an oracle for narrowing down a stolen
     // code.
     oauthError(

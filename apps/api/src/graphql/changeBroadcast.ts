@@ -183,10 +183,17 @@ const actorCampaignIds = async (
     return [];
   }
 
+  return campaignIdsOf(userId, context);
+};
+
+async function campaignIdsOf(
+  userId: string,
+  context: GraphQLContext,
+): Promise<string[]> {
   const campaigns = await context.campaignService.listCampaigns(userId);
 
   return campaigns.map((campaign) => campaign.Id.toString());
-};
+}
 
 /** UpdateEntityInput fields that can change which relationships a viewer sees. */
 const EDGE_VISIBILITY_ENTITY_FIELDS = [
@@ -219,6 +226,23 @@ export const MUTATION_BROADCASTS: Record<string, BroadcastSpec> = {
     action: "UPDATED",
     campaignIds: actorCampaignIds,
   },
+  // A deleted account keeps its membership rows but loses its name and avatar,
+  // and its pending sheet change requests are closed — which unlocks those
+  // characters' sheets for the Storyteller.
+  deleteMyAccount: {
+    resource: "MEMBER",
+    action: "UPDATED",
+    campaignIds: actorCampaignIds,
+    subjectId: (_args, context) => context.currentUserId,
+    alsoRefresh: ["SHEET_CHANGE_REQUEST"],
+  },
+  deleteUser: {
+    resource: "MEMBER",
+    action: "UPDATED",
+    campaignIds: (args, context) => campaignIdsOf(String(args.userId), context),
+    subjectId: (args) => (args.userId ? String(args.userId) : null),
+    alsoRefresh: ["SHEET_CHANGE_REQUEST"],
+  },
 
   // --- Entities -----------------------------------------------------------
   createEntity: { resource: "ENTITY", action: "CREATED" },
@@ -231,8 +255,9 @@ export const MUTATION_BROADCASTS: Record<string, BroadcastSpec> = {
     // The companion ping names no relationship, so it discloses nothing. Only
     // for an input that can move that rule — a category change can clear the
     // PC flag and owner — so the frequent sheet saves (combat HP) don't make
-    // every member's graph re-read.
-    alsoRefresh: ["RELATIONSHIP"],
+    // every member's graph re-read. The same fields are the ones that can close
+    // a pending sheet change request (the owner it came from is gone).
+    alsoRefresh: ["RELATIONSHIP", "SHEET_CHANGE_REQUEST"],
     alsoRefreshWhen: (args) => {
       const input = args.input;
       if (typeof input !== "object" || input === null) {
@@ -247,8 +272,9 @@ export const MUTATION_BROADCASTS: Record<string, BroadcastSpec> = {
     action: "DELETED",
     locate: (args, context) => context.entityService.getEntity(String(args.id)),
     // Deleting an entity drops its relationships, its event participations
-    // and its note links with it; windows showing those re-read too.
-    alsoRefresh: ["RELATIONSHIP", "EVENT", "NOTE"],
+    // and its note links with it, and closes a pending sheet change request;
+    // windows showing those re-read too.
+    alsoRefresh: ["RELATIONSHIP", "EVENT", "NOTE", "SHEET_CHANGE_REQUEST"],
   },
   // Tags are not their own surface: nothing lists a campaign's tags except as
   // a facet of the entities carrying them, and both of these return the
@@ -381,7 +407,13 @@ export const MUTATION_BROADCASTS: Record<string, BroadcastSpec> = {
   },
 
   // --- Membership and invites ---------------------------------------------
-  updateCampaignMemberRole: { resource: "MEMBER", action: "UPDATED" },
+  // A member who stops being a PLAYER has their pending sheet change requests
+  // closed with the role change, here and in both transfers below.
+  updateCampaignMemberRole: {
+    resource: "MEMBER",
+    action: "UPDATED",
+    alsoRefresh: ["SHEET_CHANGE_REQUEST"],
+  },
   // Two members change: the new owner (the returned row) and the outgoing
   // owner, who is the caller — the repository refuses a transfer from anyone
   // who is no longer the owner at write time.
@@ -390,6 +422,7 @@ export const MUTATION_BROADCASTS: Record<string, BroadcastSpec> = {
     action: "UPDATED",
     alsoSubjectIds: async (_args, context) =>
       context.currentUserId ? [context.currentUserId] : [],
+    alsoRefresh: ["SHEET_CHANGE_REQUEST"],
   },
   // A SysAdmin reassigning a banned owner's campaign changes the roster the
   // same way an owner-initiated transfer does — and the outgoing owner is
@@ -406,6 +439,7 @@ export const MUTATION_BROADCASTS: Record<string, BroadcastSpec> = {
         .filter((member) => member.Role === "OWNER")
         .map((member) => member.UserId.toString());
     },
+    alsoRefresh: ["SHEET_CHANGE_REQUEST"],
   },
   acceptCampaignInvite: {
     resource: "MEMBER",
@@ -420,8 +454,9 @@ export const MUTATION_BROADCASTS: Record<string, BroadcastSpec> = {
     audience: { kind: "EVERYONE" },
     // Removal drops the member's handout and relationship recipient rows, and
     // a handout left with nobody becomes PRIVATE — readable by the whole
-    // Storyteller tier and no longer badged as a handout.
-    alsoRefresh: ["NOTE", "RELATIONSHIP"],
+    // Storyteller tier and no longer badged as a handout. It also unlinks the
+    // characters they owned and closes their pending sheet change requests.
+    alsoRefresh: ["NOTE", "RELATIONSHIP", "ENTITY", "SHEET_CHANGE_REQUEST"],
   },
   leaveCampaign: {
     resource: "MEMBER",
@@ -430,7 +465,7 @@ export const MUTATION_BROADCASTS: Record<string, BroadcastSpec> = {
     // the mutation taking no user argument.
     subjectId: (_args, context) => context.currentUserId,
     audience: { kind: "EVERYONE" },
-    alsoRefresh: ["NOTE", "RELATIONSHIP"],
+    alsoRefresh: ["NOTE", "RELATIONSHIP", "ENTITY", "SHEET_CHANGE_REQUEST"],
   },
   // Only member managers read invites, and an invite carries no visibility.
   createCampaignInvite: {
@@ -646,8 +681,6 @@ export const NOT_BROADCAST: Record<string, string> = {
 
   requestEmailChange: "not campaign data",
   confirmEmailChange: "not campaign data",
-  deleteMyAccount: "not campaign data",
-  deleteUser: "not campaign data",
   // A ban takes effect on the banned user's own streams immediately —
   // `currentCampaignMembership` re-derives authorization per event, so they stop
   // receiving mid-session rather than at their next reconnect. What is left
@@ -940,19 +973,29 @@ async function publishToCampaigns(
   context: GraphQLContext,
 ): Promise<void> {
   const actorUserId = context.currentUserId;
+  const subjectUserId = spec.subjectId
+    ? spec.subjectId(args, context)
+    : actorUserId;
   const campaignIds = await spec.campaignIds!(args, context);
 
   for (const campaignId of campaignIds) {
-    const payload: CampaignDataChangedPayload = {
-      campaignId,
-      resource: spec.resource,
-      action: spec.action,
-      id: actorUserId,
-      audience: { kind: "EVERYONE" },
-      actorUserId,
+    const publish = (resource: CampaignDataResource, id: string | null) => {
+      const payload: CampaignDataChangedPayload = {
+        campaignId,
+        resource,
+        action: spec.action,
+        id,
+        audience: { kind: "EVERYONE" },
+        actorUserId,
+      };
+
+      context.pubSub.publish("campaignDataChanged", campaignId, payload);
     };
 
-    context.pubSub.publish("campaignDataChanged", campaignId, payload);
+    publish(spec.resource, subjectUserId);
+    for (const resource of spec.alsoRefresh ?? []) {
+      publish(resource, null);
+    }
   }
 }
 

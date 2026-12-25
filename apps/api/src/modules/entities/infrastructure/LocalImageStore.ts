@@ -104,8 +104,14 @@ function assertContentMatchesType(buffer: Buffer, ext: string): void {
   assertImageDimensionsWithinLimits(sniffed.width, sniffed.height);
 }
 
+/** A saved file. `sizeBytes` is what is on disk, after metadata stripping. */
+export interface StoredImage {
+  url: string;
+  sizeBytes: number;
+}
+
 export class LocalImageStore {
-  async save(entityId: string, file: UploadableFile): Promise<string> {
+  async save(entityId: string, file: UploadableFile): Promise<StoredImage> {
     const ext = EXTENSION_BY_TYPE[file.type];
 
     if (!ext) {
@@ -158,7 +164,10 @@ export class LocalImageStore {
     await mkdir(dirname(diskPath), { recursive: true });
     await writeFile(diskPath, buffer);
 
-    return `/uploads/${entityId}/${filename}`;
+    return {
+      url: `/uploads/${entityId}/${filename}`,
+      sizeBytes: buffer.byteLength,
+    };
   }
 
   /**
@@ -172,11 +181,11 @@ export class LocalImageStore {
   async saveAndCommit<T>(
     ownerId: string,
     file: UploadableFile,
-    commit: (url: string) => Promise<T>,
+    commit: (url: string, sizeBytes: number) => Promise<T>,
   ): Promise<T> {
-    const url = await this.save(ownerId, file);
+    const { url, sizeBytes } = await this.save(ownerId, file);
     try {
-      return await commit(url);
+      return await commit(url, sizeBytes);
     } catch (error) {
       try {
         await this.delete(url);

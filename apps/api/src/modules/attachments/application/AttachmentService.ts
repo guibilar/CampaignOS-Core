@@ -92,7 +92,17 @@ export class AttachmentService {
     const attachment = await this.getAttachment(id);
 
     await this.repository.delete(attachment.Id);
-    await this.deleteOwnFile(attachment);
+
+    // The row is gone, so the delete has happened: a file that can't be
+    // unlinked is logged, not reported as a failed delete.
+    try {
+      await this.deleteOwnFile(attachment);
+    } catch (error) {
+      console.error(
+        `Failed to delete attachment file ${attachment.Url}`,
+        error,
+      );
+    }
   }
 
   /**

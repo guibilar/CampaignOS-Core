@@ -100,7 +100,7 @@ export class PasswordResetService {
         }
       } catch (error) {
         console.error(
-          `Failed to store password reset token for ${normalizedEmail}`,
+          `Failed to store password reset token for user ${user.Id.toString()}`,
           error,
         );
         return;
@@ -131,7 +131,7 @@ export class PasswordResetService {
         })
         .catch((error) => {
           console.error(
-            `Failed to send password reset email for ${normalizedEmail}`,
+            `Failed to send password reset email for user ${user.Id.toString()}`,
             error,
           );
         });

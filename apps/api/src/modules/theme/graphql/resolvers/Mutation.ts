@@ -1,4 +1,5 @@
 import { imageSize } from "image-size";
+import { drawnImageDimensions } from "../../../../shared/drawnImageDimensions";
 import { ValidationError } from "@campaignos/domain";
 
 import type { GraphQLContext } from "../../../../graphql/context";
@@ -77,7 +78,11 @@ export const Mutation = {
       // calls file.arrayBuffer() internally, and a graphql-yoga Upload's
       // underlying stream can't be read twice.
       const arrayBuffer = await args.file.arrayBuffer();
-      let dimensions: { width?: number; height?: number };
+      let dimensions: {
+        width?: number;
+        height?: number;
+        orientation?: number;
+      };
       try {
         dimensions = imageSize(new Uint8Array(arrayBuffer));
       } catch {
@@ -86,7 +91,11 @@ export const Mutation = {
       if (!dimensions.width || !dimensions.height) {
         throw new ValidationError("Unable to read the image's dimensions.");
       }
-      const { width, height } = dimensions;
+      const { width, height } = drawnImageDimensions({
+        width: dimensions.width,
+        height: dimensions.height,
+        orientation: dimensions.orientation,
+      });
 
       const bufferedFile: UploadableFile = {
         name: args.file.name,
@@ -99,13 +108,13 @@ export const Mutation = {
       return await context.imageStorage.saveAndCommit(
         args.campaignId,
         bufferedFile,
-        (url) =>
+        (url, sizeBytes) =>
           context.campaignThemeService.uploadBackgroundImage({
             campaignId: args.campaignId,
             url,
             fileName: args.file.name,
             mimeType: args.file.type,
-            sizeBytes: args.file.size,
+            sizeBytes,
             width,
             height,
           }),

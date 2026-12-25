@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "urql";
-import { Link } from "@campaignos/ui";
+import { Button, EmptyState, Link } from "@campaignos/ui";
 
 import { CampaignDocument, MeDocument } from "../gql/graphql";
 import { AppCommandPalette } from "../components/AppCommandPalette";
@@ -11,6 +11,7 @@ import { RoundClockAutoAdvance } from "../components/RoundClockAutoAdvance";
 import { TimerCompletionListener } from "../components/TimerCompletionListener";
 import { CampaignAccessEndedListener } from "../components/CampaignAccessEndedListener";
 import type { DashboardNoticeState } from "../components/CampaignAccessEndedListener";
+import { isTransientError } from "../lib/lastGoodData";
 import { accessEndedNotice } from "../lib/campaignAccess";
 import { leaveBackGuard } from "../lib/mobileBackGuard";
 import { ForceOpenEntityListener } from "../components/ForceOpenEntityListener";
@@ -145,7 +146,10 @@ function CampaignDesktop() {
   // Maps window are siblings under this same provider, same as
   // desktopWindows above.
   const mapFocus = useMapFocusState();
-  const [{ data: campaignData, fetching }, reexecuteCampaign] = useQuery({
+  const [
+    { data: campaignData, fetching, error: campaignError },
+    reexecuteCampaign,
+  ] = useQuery({
     query: CampaignDocument,
     variables: { id: id ?? "" },
     pause: !id,
@@ -401,6 +405,32 @@ function CampaignDesktop() {
   // its Back guard before the redirect above runs (child effects first).
   if (archived) {
     return null;
+  }
+
+  // Only an answer can say the campaign isn't there. A request that failed
+  // says nothing about it, so it offers a retry instead.
+  if (!campaign && isTransientError(campaignError)) {
+    return (
+      <main>
+        <EmptyState
+          variant="panel"
+          role="alert"
+          title="Couldn't load the campaign."
+          action={
+            <Button
+              variant="primary"
+              onClick={() =>
+                reexecuteCampaign({ requestPolicy: "network-only" })
+              }
+            >
+              Try again
+            </Button>
+          }
+        >
+          Check your connection and try again.
+        </EmptyState>
+      </main>
+    );
   }
 
   if (!campaign) {

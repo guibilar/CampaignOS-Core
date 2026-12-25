@@ -28,6 +28,7 @@ import type {
   RelationshipVisibility,
 } from "../gql/graphql";
 import type { AddEditMode } from "../hooks/useAddEditWindow";
+import { useLatestError } from "../hooks/useLatestError";
 import { formatGraphQLError } from "../lib/graphqlError";
 import {
   pluginRelationshipLabels,
@@ -435,13 +436,12 @@ export function RelationshipFormWindow({
     }
   }
 
-  const formError =
-    validationError ??
-    formatGraphQLError(
-      mode.mode === "create"
-        ? createState.error
-        : (updateState.error ?? deleteState.error),
-    );
+  const latestError = useLatestError(
+    createState.error,
+    updateState.error,
+    deleteState.error,
+  );
+  const formError = validationError ?? formatGraphQLError(latestError);
 
   return (
     <Form onSubmit={handleSubmit} onChange={() => setEdited(true)}>

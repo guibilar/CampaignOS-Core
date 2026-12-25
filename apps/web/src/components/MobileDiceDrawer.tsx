@@ -1,7 +1,13 @@
 import { useState } from "react";
 import type { HTMLAttributes, RefObject } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { Combobox, EmptyState, FormError, IconButton } from "@campaignos/ui";
+import {
+  Button,
+  Combobox,
+  EmptyState,
+  FormError,
+  IconButton,
+} from "@campaignos/ui";
 import type { ComboboxOption } from "@campaignos/ui";
 import { useQuery } from "urql";
 
@@ -90,6 +96,7 @@ export function MobileDiceDrawer({
     rolls: feedRolls,
     fetching,
     error,
+    loadMore,
   } = useCampaignDiceFeed({
     campaignId,
     pageSize: ROLLS_SHOWN,
@@ -226,7 +233,15 @@ export function MobileDiceDrawer({
       ) : null}
 
       {error ? (
-        <EmptyState>
+        <EmptyState
+          variant="panel"
+          role="alert"
+          action={
+            <Button variant="text" disabled={fetching} onClick={loadMore}>
+              Try again
+            </Button>
+          }
+        >
           {formatGraphQLError(error) ?? "Unable to load rolls."}
         </EmptyState>
       ) : null}

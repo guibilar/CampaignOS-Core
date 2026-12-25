@@ -459,6 +459,7 @@ export function CombatWindow() {
   const {
     stateJson,
     fetching: stateFetching,
+    error: stateError,
     refetch: reexecutePluginState,
   } = useCombatStateJson(campaignId, campaignData?.campaign?.systemId);
 
@@ -1124,6 +1125,22 @@ export function CombatWindow() {
     });
   }
 
+  // The combatants are already in by the time they are ordered, so a failed
+  // initiative roll must not stop what follows (the round clock) or vanish as
+  // an unhandled rejection: the fight stands, unsorted, and this says why.
+  async function applyOrderOrReport(
+    started: CombatEncounterState,
+    onlyIds?: Set<string>,
+  ) {
+    try {
+      await computeAndApplyOrder(started, onlyIds);
+    } catch (failure) {
+      setError(
+        `Couldn't sort the turn order. ${failure instanceof Error ? failure.message : ""}`.trim(),
+      );
+    }
+  }
+
   async function startCombat() {
     if (!COMBAT || selectedIds.size === 0) return;
     await runTurnAction(() => startCombatNow());
@@ -1131,11 +1148,14 @@ export function CombatWindow() {
 
   async function startCombatNow() {
     const spawns = buildSpawns([...selectedIds]);
-    const started = await callMethod("start", { spawns });
+    const { ok, state: started } = await runMethod("start", { spawns });
+    // A refused start keeps the picks: the labels, counts and visibilities
+    // set up for a horde are the Storyteller's work, and a retry needs them.
+    if (!ok) return;
     resetPicker();
     if (!started) return;
 
-    await computeAndApplyOrder(started);
+    await applyOrderOrReport(started);
 
     // Fired from the Storyteller's own click, never from the subscription effect —
     // every connected client receives that event, so driving it from there
@@ -1155,7 +1175,10 @@ export function CombatWindow() {
   async function addReinforcementsNow() {
     const spawns = buildSpawns([...selectedIds]);
     const before = new Set(encounter?.participants.map((p) => p.combatantId));
-    const updated = await callMethod("addParticipants", { spawns });
+    const { ok, state: updated } = await runMethod("addParticipants", {
+      spawns,
+    });
+    if (!ok) return;
     resetPicker();
     setShowAddPanel(false);
     if (updated) {
@@ -1168,7 +1191,7 @@ export function CombatWindow() {
           .map((p) => p.combatantId)
           .filter((id) => !before.has(id)),
       );
-      await computeAndApplyOrder(updated, arrivals);
+      await applyOrderOrReport(updated, arrivals);
     }
   }
 
@@ -1424,11 +1447,27 @@ export function CombatWindow() {
 
   return (
     <div className={styles.wrap}>
-      <FormError>{error}</FormError>
+      <FormError>
+        {error ??
+          (encounter && stateError
+            ? "Couldn't refresh the fight. It may be out of date."
+            : null)}
+      </FormError>
       <VisuallyHidden aria-live="polite">{announcement}</VisuallyHidden>
 
       <div className={styles.scrollArea} ref={scrollAreaRef}>
-        {!encounter ? (
+        {!encounter && stateError ? (
+          // Unknown, not absent: offering Start here could replace a fight
+          // that is still running.
+          <EmptyState
+            variant="panel"
+            role="alert"
+            title="Couldn't load combat."
+            action={<Button onClick={refresh}>Try again</Button>}
+          >
+            {formatGraphQLError(stateError)}
+          </EmptyState>
+        ) : !encounter ? (
           <div className={styles.startPanel}>
             <p className={styles.hint}>
               No active combat.{" "}
