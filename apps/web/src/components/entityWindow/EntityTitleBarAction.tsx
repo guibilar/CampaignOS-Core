@@ -47,14 +47,24 @@ export function EntityTitleBarAction({
   onSaveSheet: () => Promise<void>;
 }) {
   const [savingSheet, setSavingSheet] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleteState, deleteEntity] = useMutation(DeleteEntityDocument);
   const { closeWindow } = useDesktopWindows();
 
   async function handleSaveSheet() {
     setSavingSheet(true);
+    setSaveError(null);
     try {
       await onSaveSheet();
+    } catch (cause) {
+      // The sheet shows its own error, but on the Overview tab — this button
+      // is reachable from every tab.
+      setSaveError(
+        cause instanceof Error && cause.message
+          ? cause.message
+          : "Couldn't save the sheet.",
+      );
     } finally {
       setSavingSheet(false);
     }
@@ -110,7 +120,7 @@ export function EntityTitleBarAction({
   // document, so leaving it mounted would put a second copy of the entity's
   // name in the window at all times.
   if (!confirmingDelete) {
-    return null;
+    return saveError ? <FormError>{saveError}</FormError> : null;
   }
 
   return (

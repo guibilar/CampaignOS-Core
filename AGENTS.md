@@ -742,8 +742,10 @@ detail? }`. `describe` is the single read path for a roll: because it is
   systems too, so no dedicated dice-engine interface was needed).
 - Optional React-free `@campaignos/plugin-sdk/ui` subpath: `PluginUISlot`,
   `PluginUIRegistration`, plus the concrete prop contract for each slot —
-  `CharacterSheetSlotProps` (KAN-193; carries `campaignId`/`onRollDice`
-  since KAN-194 — any plugin mechanic that rolls dice must go through
+  `CharacterSheetSlotProps` (KAN-193; `savedExtensionValues` is the sheet as
+  the server holds it, which differs from `extensionValues` while the viewer's
+  own change awaits approval — roll from the saved one; carries
+  `campaignId`/`onRollDice` since KAN-194 — any plugin mechanic that rolls dice must go through
   `onRollDice`, never `Math.random()` locally, so the roll lands in the
   campaign's shared dice-roll log), `DiceLogEntrySlotProps` (KAN-195,
   `{ roll: { label, groups, modifier, total } }`) for a plugin that wants
@@ -885,7 +887,9 @@ Its own `README.md` has the rules of the game.
   "Lantern Relic") and the attribute helpers that everything else shares.
 - `dice/skillCheck.ts` — the one roll kind: 2d10 plus an attribute against a
   difficulty. It declares every write-time check that a roll kind can have
-  (`parseMetadata`, `validateWriteShape`, `verifySheetClaims`).
+  (`parseMetadata`, `parseWriteMetadata`, `validateWriteShape`,
+  `verifySheetClaims`), and `redactMetadata`, which hides the rating from a
+  viewer who may not read the sheet. The roll's own `modifier` stays public.
 - `combat/encounter.ts` — pure functions over the encounter JSON, which
   include `redactEncounter`, the only thing between a player and a hidden
   combatant. `combat/EncounterStateHandler.ts` checks the arguments that

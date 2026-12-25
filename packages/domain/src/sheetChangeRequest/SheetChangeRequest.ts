@@ -46,10 +46,17 @@ export class SheetChangeRequest {
     private readonly createdAtValue: Date,
     private updatedAtValue: Date,
   ) {
-    this.validateProposedExtensionValues(proposedExtensionValuesValue);
+    SheetChangeRequest.validateProposedExtensionValues(
+      proposedExtensionValuesValue,
+    );
   }
 
   static create(props: CreateSheetChangeRequestProps): SheetChangeRequest {
+    // Before the copy below, which turns anything into a plain object.
+    SheetChangeRequest.validateProposedExtensionValues(
+      props.proposedExtensionValues,
+    );
+
     return new SheetChangeRequest(
       SheetChangeRequestId.create(),
       props.campaignId,
@@ -137,7 +144,7 @@ export class SheetChangeRequest {
       );
     }
 
-    this.validateProposedExtensionValues(proposedExtensionValues);
+    SheetChangeRequest.validateProposedExtensionValues(proposedExtensionValues);
     this.proposedExtensionValuesValue = { ...proposedExtensionValues };
     this.updatedAtValue = new Date();
   }
@@ -168,7 +175,9 @@ export class SheetChangeRequest {
 
   // Shape-only, mirroring Entity.validateExtensionValues (and for the same
   // reason: this package can't know any plugin's schema).
-  private validateProposedExtensionValues(values: EntityExtensionValues): void {
+  private static validateProposedExtensionValues(
+    values: EntityExtensionValues,
+  ): void {
     if (
       values === null ||
       typeof values !== "object" ||

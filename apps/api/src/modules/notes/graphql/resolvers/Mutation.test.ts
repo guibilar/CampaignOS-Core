@@ -185,7 +185,7 @@ describe("notes Mutation.createNote", () => {
     expect(noteService.createNote).not.toHaveBeenCalled();
   });
 
-  it("rejects with FORBIDDEN when a Player files a note under a parent they cannot view", async () => {
+  it("answers NOT_FOUND when a Player files a note under a parent they cannot view", async () => {
     const noteService = makeNoteService();
     const campaignMemberService = makeCampaignMemberService();
     vi.mocked(campaignMemberService.getMembership).mockResolvedValue(
@@ -212,7 +212,7 @@ describe("notes Mutation.createNote", () => {
     await expect(
       Mutation.createNote(undefined, { input }, context),
     ).rejects.toMatchObject({
-      extensions: { code: "FORBIDDEN" },
+      extensions: { code: "NOT_FOUND" },
     });
     expect(noteService.createNote).not.toHaveBeenCalled();
   });

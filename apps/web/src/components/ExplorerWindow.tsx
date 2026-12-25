@@ -733,10 +733,12 @@ export function ExplorerWindow() {
   // that was hidden or deleted stayed listed, snippet and all, until the
   // query text changed.
   const refetchSearch = useCallback(() => {
-    if (isSearching) {
+    // Not while the debounce still holds the query back: reexecuting ignores
+    // `pause` and would search for the term the user has typed past.
+    if (isSearching && resultsCurrent) {
       reexecuteSearch({ requestPolicy: "network-only" });
     }
-  }, [isSearching, reexecuteSearch]);
+  }, [isSearching, resultsCurrent, reexecuteSearch]);
 
   const refetch = useCallback(() => {
     reexecuteEntities({ requestPolicy: "network-only" });

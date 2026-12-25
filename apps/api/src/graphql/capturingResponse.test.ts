@@ -24,8 +24,6 @@ describe("CapturingResponse", () => {
       capture,
     );
 
-    await capture.finished();
-
     const response = capture.toResponse();
 
     expect(response.status).toBe(200);
@@ -41,8 +39,6 @@ describe("CapturingResponse", () => {
     capture.writeHead(403);
     capture.end("Forbidden");
 
-    await capture.finished();
-
     const response = capture.toResponse();
 
     expect(response.status).toBe(403);
@@ -55,18 +51,45 @@ describe("CapturingResponse", () => {
     capture.writeHead(204);
     capture.end();
 
-    await capture.finished();
-
     expect(capture.toResponse().status).toBe(204);
   });
 
-  it("gives up rather than waiting forever on a stream that never ends", async () => {
-    // A source that errors mid-pipe unpipes without ending the destination.
-    // Without this guard an HTTP handler would be held open by it.
+  it("reads no further than the reader has asked", async () => {
+    // Collecting the file first is what let one oversized upload fill memory.
+    const capture = new CapturingResponse();
+    let produced = 0;
+    const source = new Readable({
+      highWaterMark: 1024,
+      read() {
+        produced += 1024;
+        this.push(produced > 1024 * 1024 ? null : Buffer.alloc(1024));
+      },
+    });
+
+    capture.writeHead(200);
+    source.pipe(capture);
+    const reader = capture.toResponse().body!.getReader();
+    await reader.read();
+    await new Promise((resolve) => setImmediate(resolve));
+
+    // What the stream buffers, and not the megabyte.
+    expect(produced).toBeLessThan(256 * 1024);
+
+    // Cancelling closes the response, which streamFile closes the file on.
+    const closed = new Promise((resolve) => capture.on("close", resolve));
+    await reader.cancel();
+    await closed;
+    expect(capture.destroyed).toBe(true);
+  });
+
+  it("fails the body when the file cannot be read to its end", async () => {
     const capture = new CapturingResponse();
 
     capture.writeHead(200);
+    capture.write("half");
+    const reading = capture.toResponse().text();
+    capture.destroy();
 
-    await expect(capture.finished(10)).resolves.toBeUndefined();
+    await expect(reading).rejects.toThrow();
   });
 });

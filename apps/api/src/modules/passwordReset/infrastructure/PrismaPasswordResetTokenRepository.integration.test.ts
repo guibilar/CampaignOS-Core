@@ -290,6 +290,27 @@ describe("PrismaPasswordResetTokenRepository", () => {
       expect(persistedToken?.UsedAt).toBeNull();
     });
 
+    it("rejects a token whose user is banned", async () => {
+      const userId = await createUser();
+      const token = makeToken({ userId });
+      await repository.create(token);
+      const before = await prisma.user.update({
+        where: { id: userId },
+        data: { bannedAt: new Date() },
+      });
+
+      await expect(
+        repository.useAndChangePassword(
+          token.Id,
+          token.TokenHash,
+          "new-hashed-password",
+        ),
+      ).rejects.toThrow("This reset link is no longer valid.");
+
+      const after = await prisma.user.findUnique({ where: { id: userId } });
+      expect(after?.password).toBe(before.password);
+    });
+
     it("rejects using an unknown token id", async () => {
       await expect(
         repository.useAndChangePassword(

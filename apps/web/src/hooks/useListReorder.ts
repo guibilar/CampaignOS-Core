@@ -459,12 +459,24 @@ export function useListReorder({
   });
 
   const onBlur = useCallback((id: string, event: ReactFocusEvent) => {
-    // A blur caused by React moving the node has nowhere to go
-    // (relatedTarget is null); one caused by the user tabbing or clicking away
-    // does, and ends the hand-back.
-    if (refocusIdRef.current === id && event.relatedTarget !== null) {
-      refocusIdRef.current = null;
+    if (refocusIdRef.current !== id) {
+      return;
     }
+    // The user tabbed or clicked away: that ends the hand-back.
+    if (event.relatedTarget !== null) {
+      refocusIdRef.current = null;
+      return;
+    }
+    // Nowhere to go is ambiguous. React moving the node blurs it this way, and
+    // the layout effect above focuses it again before the commit is over; a
+    // click on something that can't take focus does too, and nothing brings
+    // the focus back. So look once the current work is done.
+    const handle = event.currentTarget;
+    queueMicrotask(() => {
+      if (refocusIdRef.current === id && document.activeElement !== handle) {
+        refocusIdRef.current = null;
+      }
+    });
   }, []);
 
   const handleProps = useCallback(

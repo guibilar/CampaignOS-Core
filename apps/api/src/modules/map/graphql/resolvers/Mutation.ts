@@ -224,9 +224,10 @@ export const Mutation = {
       return await context.territoryService.updateTerritory({
         ...args.input,
         geometry:
-          args.input.geometry !== undefined
-            ? parseGeometry(args.input.geometry)
-            : undefined,
+          // A null passes through, for the service to refuse by name.
+          args.input.geometry == null
+            ? args.input.geometry
+            : parseGeometry(args.input.geometry),
       });
     } catch (error) {
       toGraphQLError(error);

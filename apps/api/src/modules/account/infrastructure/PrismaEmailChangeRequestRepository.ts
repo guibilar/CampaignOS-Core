@@ -102,9 +102,10 @@ export class PrismaEmailChangeRequestRepository implements EmailChangeRequestRep
         // updateMany so a deleted account can be filtered out: the link
         // needs no login, and moving an address onto a deleted row would
         // park it behind the unique emailHash forever — no one could
-        // register with it again.
+        // register with it again. A banned one as well: moving its address
+        // would free the banned one to register a second time.
         const { count: changed } = await tx.user.updateMany({
-          where: { id: request.userId, deletedAt: null },
+          where: { id: request.userId, deletedAt: null, bannedAt: null },
           data: {
             email: encryptEmail(newEmail),
             emailHash: hashEmailForLookup(newEmail),

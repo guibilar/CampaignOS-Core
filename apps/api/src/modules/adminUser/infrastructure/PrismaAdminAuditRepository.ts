@@ -88,6 +88,15 @@ export class PrismaAdminAuditRepository implements AdminAuditRepository {
             where: { userId: user.Id.toString(), revokedAt: null },
             data: { revokedAt: now },
           });
+          // Mailed links are credentials too, and neither needs a login.
+          await tx.emailChangeRequest.updateMany({
+            where: { userId: user.Id.toString(), usedAt: null },
+            data: { usedAt: now },
+          });
+          await tx.passwordResetToken.updateMany({
+            where: { userId: user.Id.toString(), usedAt: null },
+            data: { usedAt: now },
+          });
         }
 
         await tx.adminAuditLog.create({

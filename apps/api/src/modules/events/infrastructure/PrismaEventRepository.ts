@@ -6,6 +6,7 @@ import {
   MAX_TIMELINE_EVENTS,
   NotFoundError,
 } from "@campaignos/domain";
+import { withMissingParentMapped } from "../../../shared/missingParent";
 import type {
   EventListFilter,
   EventOrderAssignment,
@@ -286,7 +287,21 @@ export class PrismaEventRepository implements EventRepository {
     return prisma.$transaction(async (tx) => {
       // Serializes attaches to this event, so the count below is still true
       // when the insert lands.
-      await tx.$queryRaw`SELECT id FROM "Event" WHERE id = ${id} FOR UPDATE`;
+      const events = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM "Event" WHERE id = ${id} FOR UPDATE`;
+      if (events.length === 0) {
+        throw new NotFoundError("Event not found.");
+      }
+
+      // Held until commit. Deleting an entity stamps this row and only then
+      // detaches its participations, so a delete that comes second waits here
+      // and removes the row written below; one that came first is seen.
+      const entities = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM "Entity"
+        WHERE id = ${entityId} AND "deletedAt" IS NULL FOR SHARE`;
+      if (entities.length === 0) {
+        throw new NotFoundError("Entity not found.");
+      }
 
       const existing = await tx.eventParticipant.findUnique({
         where: { eventId_entityId: { eventId: id, entityId } },
@@ -307,7 +322,7 @@ export class PrismaEventRepository implements EventRepository {
       }
 
       const count = await tx.eventParticipant.count({
-        where: { eventId: id },
+        where: { eventId: id, entity: { deletedAt: null } },
       });
 
       if (count >= maxParticipants) {
@@ -390,24 +405,7 @@ export class PrismaEventRepository implements EventRepository {
   }
 }
 
-/**
- * The service checks the event's session before writing, but a session
- * deleted between that check and the write fails the foreign key (P2003),
- * which reached the client as an opaque 500. The session being gone is a
- * not-found like any other.
- */
-async function withSessionMissingMapped<T>(
-  write: () => Promise<T>,
-): Promise<T> {
-  try {
-    return await write();
-  } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2003"
-    ) {
-      throw new NotFoundError("Session not found.");
-    }
-    throw error;
-  }
+/** The service checks the event's session before writing. */
+function withSessionMissingMapped<T>(write: () => Promise<T>): Promise<T> {
+  return withMissingParentMapped(write, "Session not found.");
 }

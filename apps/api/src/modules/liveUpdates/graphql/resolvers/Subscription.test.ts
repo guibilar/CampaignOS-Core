@@ -200,6 +200,25 @@ describe("Subscription.campaignDataChanged resolve", () => {
     ).resolves.toMatchObject({ id: null });
   });
 
+  it("keeps a handout's id from a Storyteller it is not addressed to", async () => {
+    const id = (recipientIds: string[], resource: "NOTE" | "RELATIONSHIP") =>
+      Subscription.campaignDataChanged.resolve(
+        payload({ kind: "TARGETED", recipientIds }, { resource }),
+        {},
+        makeContext("STORYTELLER"),
+      );
+
+    await expect(id(["someone"], "NOTE")).resolves.toMatchObject({ id: null });
+    await expect(id([member.Id.toString()], "NOTE")).resolves.toMatchObject({
+      id: "entity-1",
+    });
+    // Nobody left on it reads as PRIVATE, and a relationship has no such rule.
+    await expect(id([], "NOTE")).resolves.toMatchObject({ id: "entity-1" });
+    await expect(id(["someone"], "RELATIONSHIP")).resolves.toMatchObject({
+      id: "entity-1",
+    });
+  });
+
   it("drops a resource the subscriber did not ask for", async () => {
     await expect(
       Subscription.campaignDataChanged.resolve(

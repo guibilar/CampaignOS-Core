@@ -124,7 +124,7 @@ describe("notes Query.note", () => {
     expect(result).toBe(note);
   });
 
-  it("rejects with FORBIDDEN when a player queries another author's PRIVATE note", async () => {
+  it("answers NOT_FOUND when a player queries another author's PRIVATE note", async () => {
     const noteService = makeNoteService();
     const campaignMemberService = makeCampaignMemberService();
     const note = Note.create({
@@ -145,7 +145,7 @@ describe("notes Query.note", () => {
 
     await expect(
       Query.note(undefined, { id: note.Id.toString() }, context),
-    ).rejects.toMatchObject({ extensions: { code: "FORBIDDEN" } });
+    ).rejects.toMatchObject({ extensions: { code: "NOT_FOUND" } });
   });
 
   it("returns a TARGETED note to a named recipient", async () => {

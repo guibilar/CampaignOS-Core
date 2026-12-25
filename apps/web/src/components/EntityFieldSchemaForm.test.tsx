@@ -40,6 +40,35 @@ describe("EntityFieldSchemaForm", () => {
     ).toEqual(["Antiquarian", "Doctor"]);
   });
 
+  it("keeps the saved draft on screen until the re-read arrives", async () => {
+    const user = userEvent.setup();
+    const props = {
+      fields: [{ key: "name", label: "Name", type: "string" as const }],
+      isWriter: true,
+      onSave: vi.fn().mockResolvedValue(undefined),
+    };
+    const before = { name: "Silas" };
+    const { rerender } = render(
+      <EntityFieldSchemaForm {...props} values={before} saving={false} />,
+    );
+
+    await user.type(screen.getByLabelText("Name"), " Marsh");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    // A render that still carries the pre-save values must not put them back.
+    rerender(<EntityFieldSchemaForm {...props} values={before} saving />);
+    expect(screen.getByLabelText("Name")).toHaveValue("Silas Marsh");
+
+    // Saved, so what the server says next is followed again.
+    rerender(
+      <EntityFieldSchemaForm
+        {...props}
+        values={{ name: "Silas M." }}
+        saving={false}
+      />,
+    );
+    expect(screen.getByLabelText("Name")).toHaveValue("Silas M.");
+  });
+
   it("saves the full draft on submit", async () => {
     const user = userEvent.setup();
     const onSave = vi.fn().mockResolvedValue(undefined);

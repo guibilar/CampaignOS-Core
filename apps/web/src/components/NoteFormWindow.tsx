@@ -263,10 +263,10 @@ export function NoteFormWindow({
   // note vanished on one stray Escape. Cancel still closes unprompted, as a
   // deliberate, labelled discard.
   useWindowUnsavedChanges(
-    title !== initialTitle ||
-      content !== initialContent ||
-      visibility !== initialVisibility ||
-      !sameIds(recipientIds, initialRecipientIds),
+    title !== (baseline?.title ?? initialTitle) ||
+      content !== (baseline?.content ?? initialContent) ||
+      visibility !== (baseline?.visibility ?? initialVisibility) ||
+      !sameIds(recipientIds, baseline?.recipientIds ?? initialRecipientIds),
   );
 
   const currentUserId = meData?.me?.id;

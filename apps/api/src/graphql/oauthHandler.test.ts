@@ -1,6 +1,6 @@
 import { Readable } from "node:stream";
-import { ServerResponse, type IncomingMessage } from "node:http";
-import { Socket } from "node:net";
+import { createServer, ServerResponse, type IncomingMessage } from "node:http";
+import { Socket, type AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 
 import { serveOAuth } from "./oauthHandler";
@@ -257,21 +257,30 @@ describe("registration with a body that is not client metadata", () => {
     }
   });
 
-  it("refuses a body past the cap without reading all of it", async () => {
-    const res = capturingResponse();
+  it("refuses a body past the cap in a way the client can read", async () => {
+    // Over a real socket: the failure was a reset connection, which no
+    // in-memory request can show.
+    const server = createServer((req, res) => void serveOAuth(req, res));
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
 
-    await serveOAuth(
-      requestWith("/oauth/register", {
+    try {
+      const { port } = server.address() as AddressInfo;
+      const response = await fetch(`http://127.0.0.1:${port}/oauth/register`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: `{"client_name":"${"A".repeat(200_000)}"}`,
-      }),
-      res,
-    );
+      });
 
-    expect(res.captured.status).toBe(400);
-    expect(JSON.parse(res.captured.body).error_description).toContain(
-      "too large",
-    );
+      expect(response.status).toBe(413);
+      expect(await response.json()).toEqual({
+        error: "invalid_request",
+        error_description: "Request body is too large.",
+      });
+    } finally {
+      server.closeAllConnections();
+      server.close();
+    }
   });
 });

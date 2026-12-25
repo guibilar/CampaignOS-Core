@@ -115,6 +115,25 @@ export class SharedImageService {
     imagePath: string,
     sharer: ImageSharer,
   ): Promise<SharedImage> {
+    await this.requireReadableUpload(campaignId, imagePath, sharer);
+
+    return {
+      id: sharedImageId(imagePath),
+      url: `/shared-images/${signSharedImageToken({ path: imagePath, campaignId })}`,
+    };
+  }
+
+  /**
+   * Refuses a path the caller could not pass on: one that is not this
+   * campaign's, or whose record is hidden from them. Also asked before an
+   * entity's `image` is pointed at a stored file, since a reveal of that
+   * entity serves its image to people who cannot read the entity.
+   */
+  async requireReadableUpload(
+    campaignId: string,
+    imagePath: string,
+    reader: ImageSharer,
+  ): Promise<void> {
     const match = UPLOAD_PATH.exec(imagePath);
 
     if (!match) {
@@ -137,14 +156,9 @@ export class SharedImageService {
       owner?.kind !== "campaign" ||
       owner.campaignId !== campaignId ||
       (owner.gate !== undefined &&
-        !mayReadUploadGate(owner.gate, sharer.role, sharer.userId))
+        !mayReadUploadGate(owner.gate, reader.role, reader.userId))
     ) {
       throw new ForbiddenError("That image does not belong to this campaign.");
     }
-
-    return {
-      id: sharedImageId(imagePath),
-      url: `/shared-images/${signSharedImageToken({ path: imagePath, campaignId })}`,
-    };
   }
 }

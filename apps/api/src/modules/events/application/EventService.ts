@@ -19,6 +19,7 @@ import {
   SessionRepository,
   ValidationError,
 } from "@campaignos/domain";
+import { assertNoNullFields } from "../../../shared/nullableInput";
 
 // Neither DTO carries sortOrder, and that is deliberate: a new event's
 // position comes from the timeline (findMaxSortOrder + 1) and an existing
@@ -194,6 +195,7 @@ export class EventService {
   }
 
   async updateEvent(input: UpdateEventDto): Promise<Event> {
+    assertNoNullFields(input, ["title", "occurredAt", "visibility"]);
     const dto =
       input.sessionId === undefined
         ? input

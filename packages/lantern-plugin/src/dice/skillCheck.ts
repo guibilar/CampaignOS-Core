@@ -6,7 +6,7 @@ import {
 import {
   attributeLabel,
   isAttributeKey,
-  numberOf,
+  ratingOf,
   type AttributeKey,
 } from "../sheets/attributes";
 
@@ -23,7 +23,8 @@ export const DIFFICULTIES = [
 
 export interface SkillCheckMetadata {
   attribute: AttributeKey;
-  rating: number;
+  /** Null only as a viewer who may not read the sheet receives it. */
+  rating: number | null;
   difficulty: number;
   spentLight: boolean;
 }
@@ -31,7 +32,7 @@ export interface SkillCheckMetadata {
 const GROUPS = [{ count: 2, sides: 10 }];
 
 function modifierOf({ rating, spentLight }: SkillCheckMetadata): number {
-  return rating + (spentLight ? LIGHT_BONUS : 0);
+  return (rating ?? 0) + (spentLight ? LIGHT_BONUS : 0);
 }
 
 function parseMetadata(raw: unknown): SkillCheckMetadata | null {
@@ -42,7 +43,7 @@ function parseMetadata(raw: unknown): SkillCheckMetadata | null {
   >;
   if (
     !isAttributeKey(attribute) ||
-    !Number.isInteger(rating) ||
+    !(rating === null || Number.isInteger(rating)) ||
     !DIFFICULTIES.some((option) => option.value === difficulty) ||
     typeof spentLight !== "boolean"
   ) {
@@ -50,10 +51,16 @@ function parseMetadata(raw: unknown): SkillCheckMetadata | null {
   }
   return {
     attribute,
-    rating: rating as number,
+    rating: rating as number | null,
     difficulty: difficulty as number,
     spentLight,
   };
+}
+
+/** A roll is always written with its rating. Only a redacted read lacks one. */
+function parseWriteMetadata(raw: unknown): SkillCheckMetadata | null {
+  const metadata = parseMetadata(raw);
+  return metadata?.rating == null ? null : metadata;
 }
 
 /** The roll to ask the host for: two ten-sided dice plus the attribute. */
@@ -74,6 +81,9 @@ export function skillCheckRoll(metadata: SkillCheckMetadata): RollDiceInput {
 export const skillCheckRollKind: RollKindDefinition<SkillCheckMetadata> = {
   kind: SKILL_CHECK_KIND,
   parseMetadata,
+  parseWriteMetadata,
+  // `describe` reads the outcome from the total, so it does not need the rating.
+  redactMetadata: ({ metadata }) => ({ ...metadata, rating: null }),
   describe: ({ groups, total, metadata }) => {
     const dice = groups.flatMap((group) => group.results);
     const all = (face: number) =>
@@ -100,5 +110,6 @@ export const skillCheckRollKind: RollKindDefinition<SkillCheckMetadata> = {
   validateWriteShape: (metadata, shape) =>
     matchesRollShape(shape, GROUPS, modifierOf(metadata)),
   verifySheetClaims: (metadata, sheet) =>
-    numberOf(sheet[metadata.attribute]) === metadata.rating,
+    ratingOf(sheet[metadata.attribute]) === metadata.rating &&
+    (!metadata.spentLight || ratingOf(sheet.light) >= 1),
 };

@@ -230,3 +230,30 @@ describe("createPluginStateStore", () => {
     expect(await prisma.pluginState.count({ where: { campaignId } })).toBe(0);
   });
 });
+
+it("makes a save wait for a modify in progress", async () => {
+  const campaignId = await createCampaign();
+  await store.save(campaignId, "slot", "0");
+  let release!: () => void;
+  let locked!: () => void;
+  const holds = new Promise<void>((resolve) => (release = resolve));
+  const held = new Promise<void>((resolve) => (locked = resolve));
+  const key = `plugin-state:${campaignId}:lanternfall:slot`;
+  const holder = prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
+    locked();
+    await holds;
+  });
+  await held;
+
+  let saved = false;
+  const saving = store.save(campaignId, "slot", "1").then(() => {
+    saved = true;
+  });
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(saved).toBe(false);
+
+  release();
+  await Promise.all([holder, saving]);
+  expect(await store.load(campaignId, "slot")).toBe("1");
+});

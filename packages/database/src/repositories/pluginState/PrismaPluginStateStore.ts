@@ -60,12 +60,20 @@ export function createPluginStateStore(pluginId: string): PluginStateStore {
     async save(campaignId: string, key: string, state: string): Promise<void> {
       assertWithinSizeCap(state);
 
-      await prisma.pluginState.upsert({
-        where: {
-          campaignId_pluginId_key: { campaignId, pluginId, key },
-        },
-        create: { campaignId, pluginId, key, state },
-        update: { state },
+      // Under the slot's lock like modify and clear: a bare upsert could land
+      // inside a modify, which would then overwrite it with a state computed
+      // from the one before.
+      await prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`
+          SELECT pg_advisory_xact_lock(hashtext(${`plugin-state:${campaignId}:${pluginId}:${key}`}))
+        `;
+        await tx.pluginState.upsert({
+          where: {
+            campaignId_pluginId_key: { campaignId, pluginId, key },
+          },
+          create: { campaignId, pluginId, key, state },
+          update: { state },
+        });
       });
     },
 

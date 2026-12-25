@@ -91,19 +91,11 @@ export class PrismaPasswordResetTokenRepository implements PasswordResetTokenRep
       // A token issued before the account was deleted is still unused and
       // unexpired. Deletion anonymizes the row and gives it an unusable
       // password (User.markDeleted); redeeming such a token must not
-      // overwrite that. Thrown inside the transaction, so the usedAt flip
-      // above rolls back with it.
-      const owner = await tx.user.findUnique({
-        where: { id: token.userId },
-        select: { deletedAt: true },
-      });
-
-      if (!owner || owner.deletedAt !== null) {
-        throw new ValidationError("This reset link is no longer valid.");
-      }
-
-      await tx.user.update({
-        where: { id: token.userId },
+      // overwrite that. A banned account has no credentials to renew either.
+      // Thrown inside the transaction, so the usedAt flip above rolls back
+      // with it.
+      const { count: changed } = await tx.user.updateMany({
+        where: { id: token.userId, deletedAt: null, bannedAt: null },
         data: {
           password: newHashedPassword,
           sessionsValidFrom: new Date(),
@@ -118,6 +110,10 @@ export class PrismaPasswordResetTokenRepository implements PasswordResetTokenRep
           lockedUntil: null,
         },
       });
+
+      if (changed === 0) {
+        throw new ValidationError("This reset link is no longer valid.");
+      }
 
       // A pending email change was requested by whoever held the account
       // before this reset — possibly the attacker the reset is locking out.

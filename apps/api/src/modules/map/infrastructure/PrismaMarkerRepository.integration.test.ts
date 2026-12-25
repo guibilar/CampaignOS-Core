@@ -495,3 +495,16 @@ describe("PrismaMarkerRepository — visibility", () => {
     expect(await repository.findByEntity(entity.id)).toHaveLength(3);
   });
 });
+
+it("creating on a map deleted meanwhile is a NotFoundError, not a masked 500", async () => {
+  const campaignId = await createCampaign();
+  const marker = Marker.create({
+    campaignId,
+    mapId: randomUUID(),
+    name: "Old Mill",
+    lat: 1,
+    lng: 1,
+  });
+
+  await expect(repository.create(marker)).rejects.toThrow("Map not found.");
+});

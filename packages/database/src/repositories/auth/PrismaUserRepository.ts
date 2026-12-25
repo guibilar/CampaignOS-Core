@@ -189,19 +189,44 @@ export class PrismaUserRepository implements UserRepository {
     entity: User,
     expectedHash: string,
   ): Promise<boolean> {
-    const { count } = await prisma.user.updateMany({
-      where: {
-        id: entity.Id.toString(),
-        password: expectedHash,
-        deletedAt: null,
-      },
-      data: {
-        password: entity.Password,
-        sessionsValidFrom: entity.SessionsValidFrom,
-      },
+    // Thrown to roll the whole transaction back: a change that did not happen
+    // must not retire the account's reset link.
+    const superseded = new Error("The password is no longer the one verified.");
+    const change = prisma.$transaction(async (tx) => {
+      // A reset link mailed before this change could otherwise replace the
+      // new password for the rest of its hour. Before the user row, the order
+      // redeeming a link takes the two in; the other way round could deadlock
+      // with one.
+      await tx.passwordResetToken.updateMany({
+        where: { userId: entity.Id.toString(), usedAt: null },
+        data: { usedAt: new Date() },
+      });
+      const { count } = await tx.user.updateMany({
+        where: {
+          id: entity.Id.toString(),
+          password: expectedHash,
+          deletedAt: null,
+        },
+        data: {
+          password: entity.Password,
+          sessionsValidFrom: entity.SessionsValidFrom,
+        },
+      });
+
+      if (count === 0) {
+        throw superseded;
+      }
     });
 
-    return count === 1;
+    try {
+      await change;
+      return true;
+    } catch (error) {
+      if (error === superseded) {
+        return false;
+      }
+      throw error;
+    }
   }
 
   async updateProfile(entity: User): Promise<void> {

@@ -363,16 +363,16 @@ describe("campaignDataChanged — notes", () => {
         recipientIds: [world.p1.id],
       })
     ).createNote.id;
-    // The Owner is Storyteller tier, which mayLearnId always tells — though
-    // a handout another Storyteller wrote to p1 is not readable by them.
+    // Only its author and recipients learn a handout's id: the Owner cannot
+    // read one that another Storyteller wrote to p1 either.
     await expectPings(
       "note TARGETED p1",
       t,
       "NOTE",
       "CREATED",
       handout,
-      [world.owner, world.storyteller, world.p1],
-      { oracleExempt: [world.owner], ...notesAlso },
+      [world.storyteller, world.p1],
+      notesAlso,
     );
 
     t = Date.now();

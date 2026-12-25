@@ -7,7 +7,6 @@ import type {
   CombatParticipantView,
   VitalsVisibility,
 } from "@campaignos/plugin-sdk/ui";
-import { numberOf } from "../sheets/attributes";
 
 export const COMBAT_ENCOUNTER_STATE_KEY = "combatEncounter";
 
@@ -182,6 +181,16 @@ export function vigorBand(current: number, max: number): string {
   return current * 2 > max ? "hurt" : "badly hurt";
 }
 
+/** Never null: a card reads null as "not masked" and shows the sheet's numbers. */
+function bandOf(
+  current: EntityFieldValue | undefined,
+  max: EntityFieldValue | undefined,
+): string {
+  if (typeof current !== "number") return "unknown";
+  if (current <= 0) return "down";
+  return typeof max === "number" ? vigorBand(current, max) : "unknown";
+}
+
 const VITALS_KEYS = ["vigorCurrent", "vigorMax"];
 
 /**
@@ -220,9 +229,7 @@ export function redactEncounter(
       vitalsBand:
         encounter.maskStyle === "UNKNOWN"
           ? "unknown"
-          : typeof vigorCurrent === "number"
-            ? vigorBand(vigorCurrent, numberOf(vigorMax))
-            : null,
+          : bandOf(vigorCurrent, vigorMax),
     };
     if (known) return [masked];
 

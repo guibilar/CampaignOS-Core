@@ -88,14 +88,20 @@ export function EntityFieldSchemaForm({
   onRegisterSave,
 }: EntityFieldSchemaFormProps) {
   const [draft, setDraft] = useState(values);
-  const [prevValues, setPrevValues] = useState(values);
+  // Two different things: what the draft is compared with, and which `values`
+  // this form has already taken in. After a save the baseline is the saved
+  // draft while `values` is still the pre-save sheet — with one state for
+  // both, that mismatch read as "new values arrived" and put the old ones back.
+  const [baseline, setBaseline] = useState(values);
+  const [seenValues, setSeenValues] = useState(values);
   // The window re-reads the entity on any campaign-wide note, event or map
   // ping, and the values object is new every time — so this resync used to
   // throw away an edit in progress whenever anyone did anything. An edited
   // draft is kept; an untouched one follows the new values.
-  const dirty = !sameValues(draft, prevValues);
-  if (values !== prevValues) {
-    setPrevValues(values);
+  const dirty = !sameValues(draft, baseline);
+  if (values !== seenValues) {
+    setSeenValues(values);
+    setBaseline(values);
     if (!dirty) {
       setDraft(values);
     }
@@ -130,7 +136,7 @@ export function EntityFieldSchemaForm({
       await onSave(draft);
       // Saved: the draft is now what the server holds, so it stops counting
       // as dirty without waiting for the re-read.
-      setPrevValues(draft);
+      setBaseline(draft);
     } catch (caught) {
       setSubmitError(
         caught instanceof Error && caught.message

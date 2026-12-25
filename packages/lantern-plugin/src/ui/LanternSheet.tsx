@@ -16,6 +16,7 @@ type Values = Record<string, EntityFieldValue>;
 export function LanternSheet({
   entityType,
   extensionValues,
+  savedExtensionValues = extensionValues,
   isWriter,
   onSave,
   onSavePatch,
@@ -62,6 +63,8 @@ export function LanternSheet({
   useEffect(() => {
     onDirtyChange?.(isDirty);
   }, [isDirty, onDirtyChange]);
+  // A sheet that goes away takes its draft with it.
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   useEffect(() => {
     onRegisterSave?.(isDirty ? () => saveRef.current() : null);
     return () => onRegisterSave?.(null);
@@ -105,10 +108,16 @@ export function LanternSheet({
       {isWriter && entityType !== RELIC_ENTITY_TYPE ? (
         // The server checks a roll against the stored sheet, not the draft.
         <SkillCheckControls
-          values={extensionValues}
+          values={savedExtensionValues}
           onRollDice={onRollDice}
-          onSpendLight={() =>
-            savePatch({ light: numberOf(extensionValues.light) - 1 })
+          // Without a direct save (the approval queue is on), Light can't be
+          // paid at the moment of the roll, so it is not offered.
+          onSpendLight={
+            onSavePatch &&
+            (() =>
+              onSavePatch({
+                light: Math.max(0, numberOf(savedExtensionValues.light) - 1),
+              }))
           }
         />
       ) : null}

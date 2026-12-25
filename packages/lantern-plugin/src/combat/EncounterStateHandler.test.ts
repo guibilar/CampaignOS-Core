@@ -209,3 +209,30 @@ describe("refusals", () => {
     expect(await handler.load("c")).toBeNull();
   });
 });
+
+describe("vigor", () => {
+  it("gives a masked combatant a word even when no vigor was recorded", async () => {
+    await call("start", {
+      spawns: [
+        spawn("rat", { vitalsVisibility: "MASKED" }),
+        spawn("dog", {
+          vitalsVisibility: "MASKED",
+          initialOverrides: { vigorCurrent: 0 },
+        }),
+      ],
+    });
+    // Null would read as "not masked", and the card would show the numbers.
+    expect((await asPlayer()).participants.map((p) => p.vitalsBand)).toEqual([
+      "unknown",
+      "down",
+    ]);
+  });
+
+  it.each([["text"], [-1], [true]])("refuses %s as a value", async (value) => {
+    await expect(
+      call("start", {
+        spawns: [spawn("a", { initialOverrides: { vigorCurrent: value } })],
+      }),
+    ).rejects.toThrow("vigor");
+  });
+});

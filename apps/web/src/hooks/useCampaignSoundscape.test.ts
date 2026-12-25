@@ -402,7 +402,7 @@ describe("useCampaignSoundscape", () => {
     it("does not let a read-only caller overwrite or prune stored levels", () => {
       setupMocks([channel({ id: "channel-1" }), channel({ id: "channel-2" })]);
       window.localStorage.setItem(
-        "campaignos.soundscape.levels",
+        "campaignos:soundscape.levels",
         JSON.stringify({
           master: 1,
           trims: { "channel-1": 0.5, "channel-2": 0.25 },
@@ -423,7 +423,7 @@ describe("useCampaignSoundscape", () => {
       view.rerender();
 
       const stored = JSON.parse(
-        window.localStorage.getItem("campaignos.soundscape.levels") ?? "{}",
+        window.localStorage.getItem("campaignos:soundscape.levels") ?? "{}",
       );
       expect(stored).toEqual({ master: 0.3, trims: { "channel-1": 0.8 } });
     });
@@ -431,7 +431,7 @@ describe("useCampaignSoundscape", () => {
     it("leaves stored levels untouched when only a read-only caller is mounted", () => {
       setupMocks([channel()]);
       window.localStorage.setItem(
-        "campaignos.soundscape.levels",
+        "campaignos:soundscape.levels",
         JSON.stringify({ master: 0.4, trims: { "channel-1": 0.5 } }),
       );
 
@@ -439,7 +439,7 @@ describe("useCampaignSoundscape", () => {
       // The widget, unmounted here, is the one that writes; simulate it having
       // moved the master since this copy was read.
       window.localStorage.setItem(
-        "campaignos.soundscape.levels",
+        "campaignos:soundscape.levels",
         JSON.stringify({ master: 0.9, trims: { "channel-1": 0.5 } }),
       );
       // channel-1 leaves the mix while the read-only caller watches.
@@ -448,7 +448,7 @@ describe("useCampaignSoundscape", () => {
 
       expect(
         JSON.parse(
-          window.localStorage.getItem("campaignos.soundscape.levels") ?? "{}",
+          window.localStorage.getItem("campaignos:soundscape.levels") ?? "{}",
         ),
       ).toEqual({ master: 0.9, trims: { "channel-1": 0.5 } });
     });

@@ -539,7 +539,8 @@ export async function serveUpload(
   // Advertised only for audio: it is what tells a browser it may seek, and
   // there is no reason to invite range requests for a portrait.
   if (!isAudio) {
-    res.writeHead(200, headers);
+    // The length lets a reader with a size limit refuse before the first byte.
+    res.writeHead(200, { ...headers, "Content-Length": String(size) });
     streamFile(res, path);
     return;
   }

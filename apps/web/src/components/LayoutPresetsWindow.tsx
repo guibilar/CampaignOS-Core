@@ -162,6 +162,8 @@ export function LayoutPresetsWindow({ onClose }: LayoutPresetsWindowProps) {
                         commitRename(presetName);
                       }
                       if (event.key === "Escape") {
+                        // Claimed, so the window does not close on it too.
+                        event.preventDefault();
                         setRenaming(null);
                       }
                     }}

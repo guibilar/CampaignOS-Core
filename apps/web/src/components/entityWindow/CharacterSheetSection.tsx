@@ -73,7 +73,7 @@ export function CharacterSheetSection({
     chosenSessionId,
     chooseSession,
   } = useDiceRoller(campaignId, { isWriter });
-  const [, submitSheetChangeRequest] = useMutation(
+  const [submitRequestState, submitSheetChangeRequest] = useMutation(
     SubmitSheetChangeRequestDocument,
   );
   // A player-owner's save goes through the approval queue when the campaign
@@ -350,6 +350,7 @@ export function CharacterSheetSection({
           entityType={entity.type}
           campaignId={campaignId}
           extensionValues={extensionValues}
+          savedExtensionValues={details.extensionValues}
           isWriter={canEditSheet}
           onSave={handleSave}
           onSavePatch={savesViaApproval ? undefined : handleSavePatch}
@@ -380,7 +381,7 @@ export function CharacterSheetSection({
         fields={extension.fields}
         values={extensionValues}
         isWriter={canEditSheet}
-        saving={updateState.fetching}
+        saving={updateState.fetching || submitRequestState.fetching}
         error={formatGraphQLError(updateState.error)}
         onSave={handleSave}
         onDirtyChange={onDirtyChange}

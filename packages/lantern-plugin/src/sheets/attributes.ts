@@ -35,6 +35,11 @@ export function numberOf(value: EntityFieldValue | undefined): number {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
 
+/** A sheet value as a whole number: a check has no use for half a point. */
+export function ratingOf(value: EntityFieldValue | undefined): number {
+  return Math.floor(numberOf(value));
+}
+
 /** Vigor now. A sheet that never recorded a loss is at its maximum. */
 export function vigorOf(values: Record<string, EntityFieldValue>): number {
   return typeof values.vigorCurrent === "number"

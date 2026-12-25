@@ -1240,7 +1240,7 @@ describe("ChatWindow in-character register", () => {
 
     expect(
       JSON.parse(
-        window.localStorage.getItem("campaignos.chat.inCharacter") ?? "{}",
+        window.localStorage.getItem("campaignos:chat.inCharacter") ?? "{}",
       ),
     ).toEqual({ "camp-1": true });
   });

@@ -105,7 +105,7 @@ function describeWhisperRecipients(
  * them into a different table. Per campaign because one table can be a
  * dialogue-heavy game and the next a planning channel.
  */
-const IN_CHARACTER_KEY = "campaignos.chat.inCharacter";
+const IN_CHARACTER_KEY = "campaignos:chat.inCharacter";
 
 function readInCharacter(campaignId: string): boolean {
   try {

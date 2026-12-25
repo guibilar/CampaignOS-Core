@@ -124,6 +124,28 @@ function selectedMapStorageKey(campaignId: string): string {
   return `campaignos:selectedMap:${campaignId}`;
 }
 
+// Storage can throw (blocked by a privacy mode, or full). Remembering the map
+// is a convenience, so a failure must not take the window down with it.
+function readSelectedMap(campaignId: string): string | null {
+  try {
+    return localStorage.getItem(selectedMapStorageKey(campaignId));
+  } catch {
+    return null;
+  }
+}
+
+function writeSelectedMap(campaignId: string, id: string | null): void {
+  try {
+    if (id) {
+      localStorage.setItem(selectedMapStorageKey(campaignId), id);
+    } else {
+      localStorage.removeItem(selectedMapStorageKey(campaignId));
+    }
+  } catch {
+    // The choice just won't outlive this window.
+  }
+}
+
 // Fetches and renders a campaign's markers/territories on top of KAN-50's
 // MapCanvas, plus (for campaign writers) the create/edit forms for each —
 // the data-fetching layer KAN-51 adds on top of the presentational canvas.
@@ -152,21 +174,13 @@ export function MapsWindow() {
 
   const maps: MapRow[] = useMemo(() => mapsData?.maps ?? [], [mapsData]);
 
-  const [selectedMapId, setSelectedMapIdState] = useState<string | null>(() =>
-    localStorage.getItem(selectedMapStorageKey(campaignId)),
+  const [selectedMapId, setSelectedMapId] = useState<string | null>(() =>
+    readSelectedMap(campaignId),
   );
-
-  const setSelectedMapId = useCallback(
-    (id: string | null) => {
-      setSelectedMapIdState(id);
-      if (id) {
-        localStorage.setItem(selectedMapStorageKey(campaignId), id);
-      } else {
-        localStorage.removeItem(selectedMapStorageKey(campaignId));
-      }
-    },
-    [campaignId],
-  );
+  // In an effect because the reconciliation below selects during render.
+  useEffect(() => {
+    writeSelectedMap(campaignId, selectedMapId);
+  }, [campaignId, selectedMapId]);
 
   // Reconciles the selection against whatever maps actually exist: falls
   // back to the first map when nothing was saved yet, or when a saved id no
@@ -639,9 +653,11 @@ export function MapsWindow() {
   );
 
   const refetch = useCallback(() => {
+    // Reexecuting ignores `pause`, and with no map there is nothing to ask for.
+    if (!featureMapId) return;
     reexecuteMarkers({ requestPolicy: "network-only" });
     reexecuteTerritories({ requestPolicy: "network-only" });
-  }, [reexecuteMarkers, reexecuteTerritories]);
+  }, [featureMapId, reexecuteMarkers, reexecuteTerritories]);
 
   // Everything drawn on a map arrives as a MAP change — a pin dropped, a
   // territory redrawn, the map itself renamed — so all three reads go
@@ -780,7 +796,7 @@ export function MapsWindow() {
         />
       ),
     );
-  }, [campaignId, selectedMap, openMapWindow, reexecuteMaps, setSelectedMapId]);
+  }, [campaignId, selectedMap, openMapWindow, reexecuteMaps]);
 
   const openCreateMarkerWindow = useCallback(
     (position?: MapPosition) => {

@@ -973,6 +973,8 @@ function MapDrawLayer({
         return;
       }
       if (event.key === "Escape") {
+        // Claimed, so the window around the map does not close on it too.
+        event.preventDefault();
         setRing([]);
         onDrawModeChange?.("none");
         return;
@@ -994,8 +996,13 @@ function MapDrawLayer({
     // Bound to the document rather than the map container so the shortcuts
     // work without the map having focus — the user's attention is on the
     // cursor, and Leaflet's container isn't focusable by default.
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    //
+    // Capture phase: the enclosing window's focus trap runs from React's root
+    // listener, which sits below the document, so a bubble listener here would
+    // claim the Escape only after the window had acted on it.
+    document.addEventListener("keydown", handleKeyDown, { capture: true });
+    return () =>
+      document.removeEventListener("keydown", handleKeyDown, { capture: true });
   }, [drawMode, map, onDrawModeChange, setRing]);
 
   // Leaving territory mode by any other route (toolbar toggle, a mode switch)

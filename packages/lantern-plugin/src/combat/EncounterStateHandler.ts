@@ -22,7 +22,6 @@ import {
 
 const TRACKINGS = ["SHEET", "INSTANCE"] as const;
 const MAX_TEXT = 200;
-const MAX_KEYS = 24;
 const MAX_SPAWN_COUNT = 20;
 
 type Args = Record<string, unknown>;
@@ -82,36 +81,26 @@ function list(args: Args, key: string): unknown[] {
   return value;
 }
 
-function values(raw: unknown, name: string): Record<string, EntityFieldValue> {
-  const entries = Object.entries(object(raw, name));
-  const valid = entries.every(
-    ([key, value]) =>
-      key.length <= MAX_TEXT &&
-      (value === null ||
-        typeof value === "boolean" ||
-        (typeof value === "string" && value.length <= MAX_TEXT) ||
-        (typeof value === "number" && Number.isFinite(value))),
-  );
-  if (!valid || entries.length > MAX_KEYS) {
-    throw new ValidationError(`Combat ${name} must hold a few plain values.`);
-  }
-  return Object.fromEntries(entries) as Record<string, EntityFieldValue>;
-}
-
 /** Only vigor belongs to one combatant. The rest of a sheet stays on the sheet. */
 function vigorValues(
   raw: unknown,
   name: string,
 ): Record<string, EntityFieldValue> {
   const source = object(raw, name);
-  return values(
-    Object.fromEntries(
-      ["vigorCurrent", "vigorMax"]
-        .filter((key) => source[key] !== undefined)
-        .map((key) => [key, source[key]]),
-    ),
-    name,
+  const entries = ["vigorCurrent", "vigorMax"]
+    .filter((key) => source[key] !== undefined)
+    .map((key) => [key, source[key]] as const);
+  const valid = entries.every(
+    ([, value]) =>
+      value === null ||
+      (typeof value === "number" && Number.isFinite(value) && value >= 0),
   );
+  if (!valid) {
+    throw new ValidationError(
+      `Combat ${name} must hold vigor as numbers of 0 or more.`,
+    );
+  }
+  return Object.fromEntries(entries) as Record<string, EntityFieldValue>;
 }
 
 function spawnFrom(raw: unknown): Spawn {

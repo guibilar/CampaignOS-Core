@@ -27,6 +27,7 @@ import {
   UserId,
   ValidationError,
 } from "@campaignos/domain";
+import { assertNoNullFields } from "../../../shared/nullableInput";
 import type {
   EntityExtensionValuesPatch,
   EntitySheetWrite,
@@ -438,7 +439,7 @@ export class EntityService {
       >;
     } = {},
   ): Promise<Entity> {
-    assertNoNullForRequiredFields(dto);
+    assertNoNullFields(dto, NON_NULLABLE_UPDATE_FIELDS);
 
     const entity = await this.repository.findById(EntityId.fromString(dto.id));
 
@@ -1076,15 +1077,3 @@ const NON_NULLABLE_UPDATE_FIELDS = [
   "sheetPublic",
   "extensionValuesPatch",
 ] as const;
-
-function assertNoNullForRequiredFields(dto: UpdateEntityDto): void {
-  const nulled = NON_NULLABLE_UPDATE_FIELDS.filter(
-    (field) => (dto as unknown as Record<string, unknown>)[field] === null,
-  );
-
-  if (nulled.length > 0) {
-    throw new ValidationError(
-      `${nulled.join(", ")} cannot be null — omit a field to leave it unchanged.`,
-    );
-  }
-}

@@ -608,7 +608,7 @@ describe("the no-character notice", () => {
     expect(
       JSON.parse(
         window.localStorage.getItem(
-          "campaignos.diceRolls.characterNoticeDismissed",
+          "campaignos:diceRolls.characterNoticeDismissed",
         ) ?? "{}",
       ),
     ).toEqual({ "camp-1": true });

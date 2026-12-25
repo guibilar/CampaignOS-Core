@@ -11,6 +11,7 @@ import {
   readableMapVisibilities,
   type CampaignRole,
 } from "@campaignos/domain";
+import { assertNoNullFields } from "../../../shared/nullableInput";
 import { MapFeatureAccess, normalizeEntityId } from "./MapFeatureAccess";
 
 export interface CreateMarkerDto {
@@ -66,6 +67,7 @@ export class MarkerService {
   }
 
   async updateMarker(input: UpdateMarkerDto): Promise<Marker> {
+    assertNoNullFields(input, ["name", "lat", "lng", "visibility"]);
     const dto = { ...input, entityId: normalizeEntityId(input.entityId) };
     const marker = await this.getMarker(dto.id);
 

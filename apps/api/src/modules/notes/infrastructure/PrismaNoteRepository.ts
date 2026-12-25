@@ -7,6 +7,7 @@ import {
   NoteLink,
   NotePageCursor,
   NoteRepository,
+  type NoteTreeReader,
   type NoteViewer,
   NotFoundError,
   ValidationError,
@@ -53,21 +54,89 @@ function visibleTo(viewer: NoteViewer): Prisma.NoteWhereInput[] {
   return visible;
 }
 
+type Db = Pick<Prisma.TransactionClient, "note">;
+
+async function findById(db: Db, id: NoteId): Promise<Note | null> {
+  const record = await db.note.findFirst({
+    where: {
+      id: id.toString(),
+      deletedAt: null,
+    },
+    include: { recipients: true },
+  });
+
+  if (!record) {
+    return null;
+  }
+
+  return NoteMapper.toDomain(record);
+}
+
+async function findChildrenPage(
+  db: Db,
+  parentNoteId: string,
+  page: { afterId?: string; limit: number },
+): Promise<Note[]> {
+  let after: Prisma.NoteWhereInput = {};
+  const position =
+    page.afterId !== undefined ? NotePageCursor.tryDecode(page.afterId) : null;
+  if (position) {
+    after = {
+      OR: [
+        { createdAt: { gt: position.createdAt } },
+        { createdAt: position.createdAt, id: { gt: position.id } },
+      ],
+    };
+  } else if (page.afterId !== undefined) {
+    // Internal walk (NoteService), no viewer to apply. A soft-deleted
+    // row still marks a valid position.
+    const cursor = await db.note.findFirst({
+      where: { id: page.afterId, parentNoteId },
+      select: { createdAt: true },
+    });
+    if (!cursor) {
+      throw new ValidationError("Invalid pagination cursor");
+    }
+    after = {
+      OR: [
+        { createdAt: { gt: cursor.createdAt } },
+        { createdAt: cursor.createdAt, id: { gt: page.afterId } },
+      ],
+    };
+  }
+
+  const records = await db.note.findMany({
+    where: { parentNoteId, deletedAt: null, ...after },
+    include: { recipients: true },
+    // id breaks createdAt ties so the keyset cursor never skips or repeats.
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    take: page.limit,
+  });
+
+  return records.map(NoteMapper.toDomain);
+}
+
+/** The tree reads on one transaction, for a check made under its lock. */
+function treeReader(db: Db): NoteTreeReader {
+  return {
+    findById: (id) => findById(db, id),
+    findChildrenPage: (parentNoteId, page) =>
+      findChildrenPage(db, parentNoteId, page),
+  };
+}
+
+async function lockNoteTree(
+  tx: Prisma.TransactionClient,
+  campaignId: string,
+): Promise<void> {
+  await tx.$executeRaw`
+    SELECT pg_advisory_xact_lock(hashtext(${`note-tree:${campaignId}`}))
+  `;
+}
+
 export class PrismaNoteRepository implements NoteRepository {
   async findById(id: NoteId): Promise<Note | null> {
-    const record = await prisma.note.findFirst({
-      where: {
-        id: id.toString(),
-        deletedAt: null,
-      },
-      include: { recipients: true },
-    });
-
-    if (!record) {
-      return null;
-    }
-
-    return NoteMapper.toDomain(record);
+    return findById(prisma, id);
   }
 
   async findByIds(ids: NoteId[]): Promise<Note[]> {
@@ -288,45 +357,7 @@ export class PrismaNoteRepository implements NoteRepository {
     parentNoteId: string,
     page: { afterId?: string; limit: number },
   ): Promise<Note[]> {
-    let after: Prisma.NoteWhereInput = {};
-    const position =
-      page.afterId !== undefined
-        ? NotePageCursor.tryDecode(page.afterId)
-        : null;
-    if (position) {
-      after = {
-        OR: [
-          { createdAt: { gt: position.createdAt } },
-          { createdAt: position.createdAt, id: { gt: position.id } },
-        ],
-      };
-    } else if (page.afterId !== undefined) {
-      // Internal walk (NoteService), no viewer to apply. A soft-deleted
-      // row still marks a valid position.
-      const cursor = await prisma.note.findFirst({
-        where: { id: page.afterId, parentNoteId },
-        select: { createdAt: true },
-      });
-      if (!cursor) {
-        throw new ValidationError("Invalid pagination cursor");
-      }
-      after = {
-        OR: [
-          { createdAt: { gt: cursor.createdAt } },
-          { createdAt: cursor.createdAt, id: { gt: page.afterId } },
-        ],
-      };
-    }
-
-    const records = await prisma.note.findMany({
-      where: { parentNoteId, deletedAt: null, ...after },
-      include: { recipients: true },
-      // id breaks createdAt ties so the keyset cursor never skips or repeats.
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      take: page.limit,
-    });
-
-    return records.map(NoteMapper.toDomain);
+    return findChildrenPage(prisma, parentNoteId, page);
   }
 
   async create(note: Note): Promise<void> {
@@ -360,9 +391,7 @@ export class PrismaNoteRepository implements NoteRepository {
 
     return prisma.$transaction(
       async (tx) => {
-        await tx.$executeRaw`
-        SELECT pg_advisory_xact_lock(hashtext(${`note-tree:${campaignId}`}))
-      `;
+        await lockNoteTree(tx, campaignId);
         // Re-read under the lock: a concurrent delete or move may have
         // committed between the lookup above and the lock being granted.
         const locked = await tx.note.findFirst({
@@ -435,13 +464,12 @@ export class PrismaNoteRepository implements NoteRepository {
     campaignId: string,
     run: (
       setParent: (noteId: NoteId, parentNoteId: NoteId | null) => Promise<void>,
+      tree: NoteTreeReader,
     ) => Promise<T>,
   ): Promise<T> {
     return prisma.$transaction(
       async (tx) => {
-        await tx.$executeRaw`
-        SELECT pg_advisory_xact_lock(hashtext(${`note-tree:${campaignId}`}))
-      `;
+        await lockNoteTree(tx, campaignId);
         return run(async (noteId, parentNoteId) => {
           // Raw SQL so the move leaves `updatedAt` (the edit-conflict
           // stamp) alone — see deleteTree's re-parent above.
@@ -453,15 +481,23 @@ export class PrismaNoteRepository implements NoteRepository {
           if (count === 0) {
             throw new NotFoundError("Note not found.");
           }
-        });
+        }, treeReader(tx));
         // The cycle/depth walk inside `run` reads a subtree level by level.
       },
       { timeout: 15_000 },
     );
   }
 
-  async createWithLinks(note: Note, links: NoteLink[]): Promise<void> {
+  async createWithLinks(
+    note: Note,
+    links: NoteLink[],
+    options: { verifyTree?: (tree: NoteTreeReader) => Promise<void> } = {},
+  ): Promise<void> {
     await prisma.$transaction(async (tx) => {
+      if (options.verifyTree) {
+        await lockNoteTree(tx, note.CampaignId);
+        await options.verifyTree(treeReader(tx));
+      }
       // A handout's recipients must still be members when it is written —
       // see lockCampaignMembers.
       await lockCampaignMembers(

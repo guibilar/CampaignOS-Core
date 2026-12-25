@@ -92,6 +92,8 @@ export function MembersWindow() {
   }
 
   function refetchInvites() {
+    // Reexecuting ignores `pause`, and only the Owner may read invites.
+    if (!isOwner) return;
     reexecuteInvites({ requestPolicy: "network-only" });
   }
 

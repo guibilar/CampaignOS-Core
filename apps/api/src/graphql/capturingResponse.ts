@@ -1,21 +1,55 @@
 import { Writable } from "node:stream";
 
+/** Statuses a Response may not carry a body with. */
+const BODILESS_STATUSES = new Set([204, 205, 304]);
+
 /**
- * A ServerResponse-shaped sink that keeps what was written instead of sending
- * it.
+ * A ServerResponse-shaped sink that hands what is written to it on as a web
+ * Response instead of sending it.
  *
  * The uploads route is a node:http handler: it answers by calling writeHead
  * and piping a file into a ServerResponse, and there is no version of it that
  * returns a value. Rather than fork it — two copies of a route that decides
  * who may read campaign images is exactly the kind of duplication this whole
- * design avoids — the response is captured and turned into a Response
- * afterwards.
+ * design avoids — the response is captured and turned into a Response.
+ *
+ * Streamed, not collected: a write is only acknowledged once the reader asks
+ * for more, so the file is read at the pace it is consumed and a reader that
+ * cancels (it had a size limit, and this file is past it) stops the read.
+ * Collecting first put every file in memory whole before that limit was ever
+ * looked at.
  */
 export class CapturingResponse extends Writable {
   statusCode = 200;
   headersSent = false;
   private readonly headers: Record<string, string> = {};
-  private readonly chunks: Buffer[] = [];
+  private controller!: ReadableStreamDefaultController<Uint8Array>;
+  /** The write waiting for the reader, if any. */
+  private release: (() => void) | null = null;
+  private bodyDone = false;
+  private readonly body: ReadableStream<Uint8Array>;
+
+  constructor() {
+    super();
+    this.body = new ReadableStream<Uint8Array>(
+      {
+        start: (controller) => {
+          this.controller = controller;
+        },
+        pull: () => {
+          const release = this.release;
+          this.release = null;
+          release?.();
+        },
+        cancel: () => {
+          this.bodyDone = true;
+          // Emits `close`, which is what streamFile closes the file on.
+          this.destroy();
+        },
+      },
+      { highWaterMark: 0 },
+    );
+  }
 
   writeHead(status: number, headers?: Record<string, string>): this {
     this.statusCode = status;
@@ -30,45 +64,39 @@ export class CapturingResponse extends Writable {
     _encoding: BufferEncoding,
     callback: (error?: Error | null) => void,
   ): void {
-    this.chunks.push(Buffer.from(chunk));
+    this.release = callback;
+    this.controller.enqueue(new Uint8Array(Buffer.from(chunk)));
+  }
+
+  override _final(callback: (error?: Error | null) => void): void {
+    if (!this.bodyDone) {
+      this.bodyDone = true;
+      this.controller.close();
+    }
     callback();
   }
 
-  /**
-   * Resolves once the response is complete.
-   *
-   * The timeout is a deadlock guard rather than a policy: a source stream that
-   * errors mid-pipe unpipes without ending the destination, so "wait for
-   * finish" on its own could hold an HTTP handler open forever. Losing a
-   * truncated image beats never answering.
-   */
-  finished(timeoutMs = 30_000): Promise<void> {
-    if (this.writableEnded) {
-      return Promise.resolve();
+  override _destroy(
+    error: Error | null,
+    callback: (error?: Error | null) => void,
+  ): void {
+    // Destroyed before its end: the file could not be read to the end. The
+    // reader must see that rather than a short file that looks complete.
+    if (!this.bodyDone) {
+      this.bodyDone = true;
+      this.controller.error(
+        error ?? new Error("The upload could not be read to its end."),
+      );
     }
-
-    return new Promise<void>((resolve) => {
-      const done = (): void => {
-        clearTimeout(timer);
-        resolve();
-      };
-
-      const timer = setTimeout(done, timeoutMs);
-
-      // Unref'd so a pending guard cannot hold the process open on shutdown.
-      timer.unref?.();
-      this.once("finish", done);
-      this.once("close", done);
-      this.once("error", done);
-    });
+    this.release = null;
+    callback(error);
   }
 
+  /** Call once the headers are written; the body follows as it is read. */
   toResponse(): Response {
-    const body = Buffer.concat(this.chunks);
-
-    return new Response(body.length > 0 ? new Uint8Array(body) : null, {
-      status: this.statusCode,
-      headers: this.headers,
-    });
+    return new Response(
+      BODILESS_STATUSES.has(this.statusCode) ? null : this.body,
+      { status: this.statusCode, headers: this.headers },
+    );
   }
 }

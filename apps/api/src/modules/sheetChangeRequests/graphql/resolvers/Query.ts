@@ -1,7 +1,12 @@
-import { canViewEntity, NotFoundError } from "@campaignos/domain";
+import {
+  canViewEntity,
+  ForbiddenError,
+  NotFoundError,
+} from "@campaignos/domain";
 import type { SheetChangeRequestStatus } from "@campaignos/domain";
 import type { GraphQLContext } from "../../../../graphql/context";
 import { toGraphQLError } from "../../../../graphql/errors";
+import { requireCurrentUser } from "../../../auth/graphql/guards";
 import {
   requireCampaignMember,
   requireCampaignWriter,
@@ -31,6 +36,8 @@ export const Query = {
     context: GraphQLContext,
   ) => {
     try {
+      // Before the lookup: an anonymous caller must not learn which ids exist.
+      requireCurrentUser(context);
       const entity = await context.entityService.getEntity(args.entityId);
       const membership = await requireCampaignMember(
         context,
@@ -74,6 +81,7 @@ export const Query = {
     context: GraphQLContext,
   ) => {
     try {
+      requireCurrentUser(context);
       const request = await context.sheetChangeRequestService
         .getRequest(args.id)
         .catch((error: unknown) => {
@@ -90,7 +98,16 @@ export const Query = {
       const membership = await requireCampaignMember(
         context,
         request.CampaignId,
-      );
+      ).catch((error: unknown) => {
+        // Another campaign's request answers like an unknown one.
+        if (error instanceof ForbiddenError) {
+          return null;
+        }
+        throw error;
+      });
+      if (!membership) {
+        return null;
+      }
       if (request.RequesterUserId !== membership.UserId.toString()) {
         return null;
       }

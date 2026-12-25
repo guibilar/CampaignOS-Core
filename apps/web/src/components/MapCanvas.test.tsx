@@ -399,6 +399,29 @@ describe("MapCanvas", () => {
       expect(onDrawModeChange).toHaveBeenCalledWith("none");
     });
 
+    it("claims the Escape before the window around the map sees it", () => {
+      const claimed: boolean[] = [];
+      render(
+        <div
+          role="presentation"
+          onKeyDown={(event) => claimed.push(event.defaultPrevented)}
+        >
+          <MapCanvas
+            editing
+            drawMode="marker"
+            onDrawModeChange={vi.fn()}
+            onPlaceMarker={vi.fn()}
+          />
+        </div>,
+      );
+
+      fireEvent.keyDown(document.querySelector(".leaflet-container")!, {
+        key: "Escape",
+      });
+
+      expect(claimed).toEqual([true]);
+    });
+
     it("ignores Escape pressed in another window", () => {
       const onDrawModeChange = vi.fn();
       render(

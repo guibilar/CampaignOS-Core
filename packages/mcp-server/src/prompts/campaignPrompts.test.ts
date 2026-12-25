@@ -1,3 +1,4 @@
+import { eventUri } from "../resources/uris";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -217,6 +218,22 @@ describe("prep-session", () => {
 });
 
 describe("whats-changed-since at the API's list cap", () => {
+  it("gives each event its uri, like the entities and notes", async () => {
+    const messages = await whatsChangedSince.build(
+      { campaignId: "c1", since: "2026-01-01" },
+      contextFor({
+        McpCampaignChanges: {
+          sessions: [],
+          events: [{ id: "ev1", updatedAt: "2026-07-02T00:00:00Z" }],
+        },
+        McpListEntityDigest: { entities: [] },
+        McpListNoteSummaries: { notes: [] },
+      }),
+    );
+
+    expect(JSON.stringify(messages)).toContain(eventUri("c1", "ev1"));
+  });
+
   it("says the timeline may be missing its newest events", async () => {
     const events = Array.from({ length: 2000 }, (_, index) => ({
       id: `ev${index}`,

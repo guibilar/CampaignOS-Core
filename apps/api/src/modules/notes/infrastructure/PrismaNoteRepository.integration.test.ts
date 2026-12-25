@@ -1312,3 +1312,49 @@ describe("PrismaNoteRepository recipients and membership", () => {
     expect(found?.RecipientIds.map((id) => id.toString())).toEqual([stays]);
   });
 });
+
+describe("PrismaNoteRepository.createWithLinks under a parent", () => {
+  it("creates nothing when the check under the lock refuses", async () => {
+    const campaignId = await createCampaign();
+    const authorId = UserId.fromString(await createUser());
+    const parent = Note.create({ campaignId, authorId, title: uniqueTitle() });
+    await repository.create(parent);
+    const child = Note.create({
+      campaignId,
+      authorId,
+      title: uniqueTitle(),
+      parentNoteId: parent.Id,
+    });
+    const seen: (string | undefined)[] = [];
+
+    await expect(
+      repository.createWithLinks(child, [], {
+        verifyTree: async (tree) => {
+          seen.push((await tree.findById(parent.Id))?.Id.toString());
+          throw new NotFoundError("Parent note not found.");
+        },
+      }),
+    ).rejects.toThrow("Parent note not found.");
+
+    expect(seen).toEqual([parent.Id.toString()]);
+    expect(await repository.findById(child.Id)).toBeNull();
+  });
+
+  it("lets more moves than the pool has connections finish", async () => {
+    const campaignId = await createCampaign();
+    const authorId = UserId.fromString(await createUser());
+    const note = Note.create({ campaignId, authorId, title: uniqueTitle() });
+    await repository.create(note);
+
+    const moves = await Promise.all(
+      Array.from({ length: 25 }, () =>
+        repository.withMoveLock(campaignId, async (_setParent, tree) => {
+          await tree.findChildrenPage(note.Id.toString(), { limit: 10 });
+          return (await tree.findById(note.Id))?.Id.toString();
+        }),
+      ),
+    );
+
+    expect(new Set(moves)).toEqual(new Set([note.Id.toString()]));
+  });
+});

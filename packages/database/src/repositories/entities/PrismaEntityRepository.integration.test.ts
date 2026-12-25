@@ -1330,3 +1330,36 @@ describe("PrismaEntityRepository sheet change requests", () => {
     expect(await statusOf(request.id)).toBe("REJECTED");
   });
 });
+
+it("refuses a type change made against a category that has since changed", async () => {
+  const campaignId = await createCampaign();
+  const entity = Entity.create({
+    campaignId,
+    type: "npc",
+    category: EntityCategory.CHARACTER,
+    name: uniqueName(),
+    visibility: EntityVisibility.PUBLIC,
+  });
+  await repository.create(entity);
+
+  const retyping = (await repository.findById(entity.Id))!;
+  const moving = (await repository.findById(entity.Id))!;
+  moving.changeCategory(EntityCategory.LOCATION);
+  await repository.update(moving);
+
+  retyping.changeType("Lantern Wayfarer");
+  await expect(repository.update(retyping)).rejects.toThrow(
+    "type or category changed",
+  );
+
+  // A write that sets neither is not held up by it.
+  const renaming = (await repository.findById(entity.Id))!;
+  const again = (await repository.findById(entity.Id))!;
+  again.changeType("Harbour");
+  await repository.update(again);
+  renaming.changeDescription("By the sea.");
+  await repository.update(renaming);
+  const found = await repository.findById(entity.Id);
+  expect(found?.Type).toBe("Harbour");
+  expect(found?.Description).toBe("By the sea.");
+});

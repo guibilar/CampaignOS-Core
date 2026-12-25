@@ -3,7 +3,7 @@ import type { EntityFieldValue } from "@campaignos/plugin-sdk";
 import type { RollDiceInput, RollDiceResult } from "@campaignos/plugin-sdk/ui";
 import { Button, Select } from "@campaignos/ui";
 import { DIFFICULTIES, LIGHT_BONUS, skillCheckRoll } from "../dice/skillCheck";
-import { ATTRIBUTES, numberOf } from "../sheets/attributes";
+import { ATTRIBUTES, ratingOf } from "../sheets/attributes";
 import styles from "./lantern.module.css";
 
 interface Props {
@@ -23,27 +23,35 @@ export function SkillCheckControls({
   const [spentLight, setSpentLight] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const canSpend = onSpendLight !== undefined && numberOf(values.light) > 0;
+  const canSpend = onSpendLight !== undefined && ratingOf(values.light) >= 1;
   const spending = spentLight && canSpend;
 
   async function roll(attribute: (typeof ATTRIBUTES)[number]["key"]) {
     setBusy(true);
     setError(null);
+    let rolled = false;
     try {
+      // The roll goes first: the server refuses a boosted roll from a sheet
+      // that has no Light left, so the last point can't be paid in advance.
       await onRollDice(
         skillCheckRoll({
           attribute,
-          rating: numberOf(values[attribute]),
+          rating: ratingOf(values[attribute]),
           difficulty,
           spentLight: spending,
         }),
       );
+      rolled = true;
       if (spending) {
         await onSpendLight();
         setSpentLight(false);
       }
     } catch {
-      setError("The check could not be completed.");
+      setError(
+        rolled
+          ? "The check was rolled, but the Light was not spent. Subtract 1 Light from the sheet."
+          : "The check could not be completed.",
+      );
     } finally {
       setBusy(false);
     }
@@ -76,7 +84,7 @@ export function SkillCheckControls({
       <div className={styles.row}>
         {ATTRIBUTES.map(({ key, label }) => (
           <Button key={key} disabled={busy} onClick={() => void roll(key)}>
-            Roll {label} +{numberOf(values[key])}
+            Roll {label} +{ratingOf(values[key])}
           </Button>
         ))}
       </div>

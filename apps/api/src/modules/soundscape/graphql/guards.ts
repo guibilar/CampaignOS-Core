@@ -4,6 +4,7 @@ import {
   SoundscapeChannel,
 } from "@campaignos/domain";
 import type { GraphQLContext } from "../../../graphql/context";
+import { requireCurrentUser } from "../../auth/graphql/guards";
 import { requireCampaignSoundscapeManager } from "../../campaignMembers/graphql/guards";
 
 /**
@@ -39,6 +40,8 @@ export async function requireSoundscapeChannelManager(
   context: GraphQLContext,
   channelId: string,
 ): Promise<SoundscapeChannel> {
+  // Before the lookup: an anonymous caller must not learn which ids exist.
+  requireCurrentUser(context);
   const channel = await context.soundscapeService.getChannel(channelId);
 
   await requireCampaignSoundscapeManager(context, channel.CampaignId);

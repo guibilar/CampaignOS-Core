@@ -861,3 +861,35 @@ describe("PrismaUserRepository.findByIds", () => {
     ).toEqual(users.map((user) => [user.Id.toString(), user.Email]).sort());
   });
 });
+
+describe("PrismaUserRepository.changePasswordIfCurrent and reset links", () => {
+  it.each([
+    ["retires them with the change", "original-hash-xxxxxxxx", true],
+    ["keeps them when the change is refused", "another-hash-xxxxxxxxx", false],
+  ])("%s", async (_name, expected, changes) => {
+    const user = User.create({
+      email: uniqueEmail(),
+      password: "original-hash-xxxxxxxx",
+    });
+    createdIds.push(user.Id.toString());
+    await repository.create(user);
+    const link = await prisma.passwordResetToken.create({
+      data: {
+        id: randomUUID(),
+        userId: user.Id.toString(),
+        tokenHash: randomUUID(),
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+
+    user.changePassword("new-hash-xxxxxxxxxxxxx");
+    await expect(
+      repository.changePasswordIfCurrent(user, expected),
+    ).resolves.toBe(changes);
+
+    const after = await prisma.passwordResetToken.findUniqueOrThrow({
+      where: { id: link.id },
+    });
+    expect(after.usedAt !== null).toBe(changes);
+  });
+});

@@ -5,6 +5,7 @@ import {
   canViewNote,
   filterNotesByVisibility,
   ForbiddenError,
+  NotFoundError,
   Note,
   NoteVisibility,
 } from "@campaignos/domain";
@@ -21,7 +22,9 @@ export async function requireNoteViewer(
   const membership = await requireCampaignMember(context, note.CampaignId);
 
   if (!canViewNote(note, membership.UserId, membership.Role)) {
-    throw new ForbiddenError("You cannot view this note.");
+    // The same answer as an id that was never there: "forbidden" would confirm
+    // to a member that a hidden note exists.
+    throw new NotFoundError("Note not found.");
   }
 
   return membership;

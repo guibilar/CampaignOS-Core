@@ -55,6 +55,24 @@ async function resolveEntityActor(
   );
 }
 
+// `image` normally comes from uploadEntityImage, but the input takes any stored
+// path. Naming one is a way to hand the file on, so the caller must be able to
+// read it (SharedImageService.requireReadableUpload).
+async function requireReadableImage(
+  context: GraphQLContext,
+  campaignId: string,
+  image: string | null | undefined,
+  membership: CampaignMember,
+): Promise<void> {
+  if (!image) {
+    return;
+  }
+  await context.sharedImageService.requireReadableUpload(campaignId, image, {
+    userId: membership.UserId.toString(),
+    role: membership.Role,
+  });
+}
+
 export interface ForceOpenEntityWindowTargetInput {
   allPlayers: boolean;
   userIds: string[];
@@ -91,7 +109,16 @@ export const Mutation = {
     context: GraphQLContext,
   ) => {
     try {
-      await requireCampaignWriter(context, args.input.campaignId);
+      const membership = await requireCampaignWriter(
+        context,
+        args.input.campaignId,
+      );
+      await requireReadableImage(
+        context,
+        args.input.campaignId,
+        args.input.image,
+        membership,
+      );
       if (args.input.isPlayerCharacter) {
         // Scenario workspaces have no players — a PC there would be a
         // player-owned entity with nobody to own it.
@@ -116,6 +143,14 @@ export const Mutation = {
       if (actor.kind === "writer") {
         if (args.input.isPlayerCharacter) {
           await requirePlayableCampaign(context, entity.CampaignId);
+        }
+        if (args.input.image !== entity.Image) {
+          await requireReadableImage(
+            context,
+            entity.CampaignId,
+            args.input.image,
+            actor.membership,
+          );
         }
         const previousImage = entity.Image;
         const previousVisibility = entity.Visibility;
