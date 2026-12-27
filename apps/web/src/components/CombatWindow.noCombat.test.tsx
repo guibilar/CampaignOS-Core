@@ -29,7 +29,10 @@ vi.mock("react-router-dom", async (importOriginal) => {
   return { ...actual, useParams: () => ({ id: "camp-1" }) };
 });
 
-vi.mock("../lib/pluginUI", () => ({ COMBATANT_CARD_COMPONENTS: {} }));
+vi.mock("../lib/pluginUI", () => ({
+  COMBAT_SCENE_COMPONENTS: {},
+  COMBATANT_CARD_COMPONENTS: {},
+}));
 
 const idle = { data: undefined, fetching: false, stale: false };
 

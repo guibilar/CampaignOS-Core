@@ -24,6 +24,7 @@ import {
   Button,
   Checkbox,
   EmptyState,
+  ErrorBoundary,
   FormError,
   Icon,
   IconButton,
@@ -62,6 +63,7 @@ import { RollSessionPicker } from "./RollSessionPicker";
 import { useListReorder } from "../hooks/useListReorder";
 import { findRoundTimer } from "../lib/campaignTimers";
 import {
+  COMBAT_SCENE_COMPONENTS,
   COMBATANT_CARD_COMPONENTS,
   findEntityExtension,
   qualifyRollKind,
@@ -1445,6 +1447,8 @@ export function CombatWindow() {
       />
     ) : null;
 
+  const Scene = COMBAT_SCENE_COMPONENTS[campaignData?.campaign?.systemId ?? ""];
+
   return (
     <div className={styles.wrap}>
       <FormError>
@@ -1576,6 +1580,26 @@ export function CombatWindow() {
                   Combat
                 </Button>
               </div>
+            ) : null}
+
+            {Scene ? (
+              // No fallback in either place: the roster below is the fight,
+              // and a scene that is loading or broken only leaves it bare.
+              <ErrorBoundary resetKey={encounter.id} fallback={() => null}>
+                <Suspense fallback={null}>
+                  <Scene
+                    campaignId={campaignId}
+                    encounterId={encounter.id}
+                    isWriter={isWriter}
+                    participants={targetableRoster}
+                    currentCombatantId={
+                      encounter.participants[encounter.currentIndex]
+                        ?.combatantId ?? null
+                    }
+                    onCallCombatMethod={onCallCombatMethod}
+                  />
+                </Suspense>
+              </ErrorBoundary>
             ) : null}
 
             <ul className={styles.roster}>

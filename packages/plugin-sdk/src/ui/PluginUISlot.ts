@@ -21,6 +21,11 @@ export const PluginUISlot = {
   // stats/weapons/actions render, while the window itself stays
   // entity-type-agnostic (round/turn/roster CRUD only).
   COMBATANT_CARD: "combatantCard",
+  // One plugin-contributed view of the whole fight, mounted above the roster
+  // (a battle map, an animation, a range track). Looked up by the campaign's
+  // system rather than by entityType, because it belongs to no one combatant.
+  // It only adds to the window: the roster below it stays complete without it.
+  COMBAT_SCENE: "combatScene",
 } as const;
 
 // The `string & {}` intersection widens this to plain `string` for

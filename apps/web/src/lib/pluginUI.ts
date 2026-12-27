@@ -5,6 +5,7 @@ import { PluginUISlot } from "@campaignos/plugin-sdk/ui";
 import type {
   CharacterSheetSlotProps,
   CombatantCardSlotProps,
+  CombatSceneSlotProps,
   DiceLogEntrySlotProps,
   PluginUIRegistration,
 } from "@campaignos/plugin-sdk/ui";
@@ -42,6 +43,9 @@ type DiceLogEntryLoader = () => Promise<{
 }>;
 type CombatantCardLoader = () => Promise<{
   default: ComponentType<CombatantCardSlotProps>;
+}>;
+type CombatSceneLoader = () => Promise<{
+  default: ComponentType<CombatSceneSlotProps>;
 }>;
 
 // Precomputed once at module scope, keyed directly by entity.type — same
@@ -142,6 +146,27 @@ export const COMBATANT_CARD_COMPONENTS: Record<
     return (plugin.entityExtensions ?? []).map(
       (extension) => [extension.entityType, Component] as const,
     );
+  }),
+);
+
+// Same precomputation again, for PluginUISlot.COMBAT_SCENE — keyed by plugin
+// id, because a scene shows the whole fight and a campaign's system names the
+// one plugin that runs it. Most plugins register none.
+export const COMBAT_SCENE_COMPONENTS: Partial<
+  Record<string, LazyExoticComponent<ComponentType<CombatSceneSlotProps>>>
+> = Object.fromEntries(
+  KNOWN_PLUGINS.flatMap((plugin) => {
+    const registration = uiFor(plugin.manifest.id).find(
+      (candidate) => candidate.slot === PluginUISlot.COMBAT_SCENE,
+    );
+    return registration
+      ? [
+          [
+            plugin.manifest.id,
+            lazy(registration.component as unknown as CombatSceneLoader),
+          ] as const,
+        ]
+      : [];
   }),
 );
 

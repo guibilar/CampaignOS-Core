@@ -486,7 +486,8 @@ typo fails at the mutation rather than persisting a row nothing can read.
 
 Named mount points `apps/web` knows how to lazily load a plugin component
 into (`@campaignos/plugin-sdk/ui`'s `PluginUISlot`): `CHARACTER_SHEET`,
-`NPC_STAT_BLOCK`, `DICE_ROLLER`, `DICE_LOG_ENTRY`, `COMBATANT_CARD`. Not a
+`NPC_STAT_BLOCK`, `DICE_ROLLER`, `DICE_LOG_ENTRY`, `COMBATANT_CARD`,
+`COMBAT_SCENE` (optional: one view of the whole fight, above the roster). Not a
 closed set — a plugin can register against a slot name `apps/web` doesn't
 mount yet, it just won't render anywhere until `apps/web` adds the mount
 point.

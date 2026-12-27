@@ -90,7 +90,16 @@ vi.mock("@campaignos/plugin-runtime", async (importOriginal) => {
   };
   return { ...actual, KNOWN_PLUGINS: [...actual.KNOWN_PLUGINS, other] };
 });
+const sceneProps = vi.fn();
 vi.mock("../lib/pluginUI", () => ({
+  // Only the other system has a scene, so every other test runs without one.
+  COMBAT_SCENE_COMPONENTS: {
+    "other-combat": (props: Record<string, unknown>) => {
+      sceneProps(props);
+      if (props.encounterId === "enc-broken") throw new Error("no WebGL");
+      return <div data-testid="combat-scene" />;
+    },
+  },
   COMBATANT_CARD_COMPONENTS: {
     Wayfarer: (props: Record<string, unknown>) => {
       cardProps(props);
@@ -2178,5 +2187,77 @@ describe("CombatWindow — when something fails", () => {
     expect(
       screen.getByText(/Couldn't sort the turn order\. Couldn't roll dice\./),
     ).toBeInTheDocument();
+  });
+});
+
+describe("CombatWindow's scene slot", () => {
+  const fight = encounterJson({
+    currentIndex: 1,
+    participants: [
+      participant("e-1", { label: "Ari" }),
+      participant("e-2", { label: "Bo" }),
+    ],
+  });
+  const combatants = [
+    combatant("e-1", "Ari", "NPC"),
+    combatant("e-2", "Bo", "NPC"),
+  ];
+
+  it("mounts the campaign system's scene with the roster and the turn", () => {
+    setupMocks({
+      systemId: OTHER_COMBAT_SYSTEM_ID,
+      combatants,
+      queriedState: fight,
+    });
+    renderWindow();
+
+    expect(screen.getByTestId("combat-scene")).toBeInTheDocument();
+    expect(sceneProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        encounterId: "enc-1",
+        isWriter: true,
+        currentCombatantId: "e-2",
+        participants: [
+          expect.objectContaining({ combatantId: "e-1", entityName: "Ari" }),
+          expect.objectContaining({ combatantId: "e-2", entityName: "Bo" }),
+        ],
+      }),
+    );
+  });
+
+  it("names nobody as acting when the acting combatant is hidden", () => {
+    setupMocks({
+      systemId: OTHER_COMBAT_SYSTEM_ID,
+      role: "PLAYER",
+      combatants,
+      queriedState: fight.replace('"currentIndex":1', '"currentIndex":-1'),
+    });
+    renderWindow();
+
+    expect(sceneProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ isWriter: false, currentCombatantId: null }),
+    );
+  });
+
+  it("keeps the roster when the scene fails", () => {
+    const silence = vi.spyOn(console, "error").mockImplementation(() => {});
+    setupMocks({
+      systemId: OTHER_COMBAT_SYSTEM_ID,
+      combatants,
+      queriedState: fight.replace("enc-1", "enc-broken"),
+    });
+    renderWindow();
+
+    expect(screen.queryByTestId("combat-scene")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Ari")).not.toHaveLength(0);
+    silence.mockRestore();
+  });
+
+  it("mounts none for a system that registers none", () => {
+    setupMocks({ combatants, queriedState: fight });
+    renderWindow();
+
+    expect(screen.queryByTestId("combat-scene")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Bo")).not.toHaveLength(0);
   });
 });
