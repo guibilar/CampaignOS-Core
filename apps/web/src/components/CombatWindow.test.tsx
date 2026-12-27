@@ -234,6 +234,10 @@ function setupMocks({
     role: string;
     displayName: string;
   }>,
+  // Each query's own fetching flag; a re-read keeps its data meanwhile.
+  combatantsFetching = false,
+  stateFetching = false,
+  combatantsLoaded = true,
   // The campaign's sessions, for useDiceRoller's live-session lookup.
   sessions = [] as Array<{
     id: string;
@@ -285,13 +289,13 @@ function setupMocks({
     stale: false,
   };
   const combatantsResult = {
-    data: { entities: combatants },
-    fetching: false,
+    data: combatantsLoaded ? { entities: combatants } : undefined,
+    fetching: combatantsFetching,
     stale: false,
   };
   const stateResult = {
     data: { pluginState: { state: queriedState } },
-    fetching: false,
+    fetching: stateFetching,
     stale: false,
   };
   const liveResult = {
@@ -1330,6 +1334,28 @@ describe("CombatWindow — refresh and live HP", () => {
     expect(reexecutePluginState).toHaveBeenCalledWith({
       requestPolicy: "network-only",
     });
+  });
+
+  // The overlay blurs and blocks the window. Every hit re-reads the roster, so
+  // showing it for a re-read hid the fight whenever something happened in it.
+  it.each([
+    ["the roster is re-read", { combatantsFetching: true }, false],
+    ["the encounter is re-read", { stateFetching: true }, false],
+    [
+      "the roster loads for the first time",
+      { combatantsFetching: true, combatantsLoaded: false },
+      true,
+    ],
+    [
+      "it is not known yet whether there is a fight",
+      { stateFetching: true, queriedState: null },
+      true,
+    ],
+  ])("when %s, sets the loading overlay correctly", (_when, mocks, shown) => {
+    activeMocks(mocks);
+    const { chrome } = renderWindow();
+
+    expect(chrome.setLoading).toHaveBeenLastCalledWith(shown);
   });
 
   // HP lives on each entity's extensionValues, not in the combat blob, so the

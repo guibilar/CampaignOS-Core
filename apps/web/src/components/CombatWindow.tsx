@@ -567,7 +567,16 @@ export function CombatWindow() {
     reexecutePluginState();
   }, [reexecuteCombatants, reexecutePluginState]);
 
-  useWindowChromeSync(combatantsFetching || stateFetching, refresh);
+  // The chrome's loading overlay blocks and blurs the whole window, so it is
+  // only for a window with nothing to show yet. Every hit re-reads the roster
+  // (see refreshRoster below), and an overlay for that hid the fight at the
+  // very moment something happened in it. Acting on the old numbers meanwhile
+  // is safe: onUpdateCombatant computes from the freshest sheet, not from what
+  // the card shows.
+  useWindowChromeSync(
+    (combatantsFetching && !combatantsData) || (stateFetching && !encounter),
+    refresh,
+  );
 
   // HP is not in the combat blob. It lives on each entity's extensionValues
   // and is written with the ordinary
@@ -582,10 +591,8 @@ export function CombatWindow() {
   // window, a player spending their own hit points — reached this roster only
   // when somebody next advanced the turn.
   //
-  // Narrowed to the roster deliberately: PluginStateDocument is
-  // cache-and-network, so re-reading it here would flip `stateFetching` on
-  // every event and flash the window's blocking loading overlay over the fight.
-  // The encounter blob rides its own subscription and needs nothing.
+  // Narrowed to the roster deliberately: the encounter blob rides its own
+  // subscription and needs no re-read.
   const refreshRoster = useCallback(() => {
     reexecuteCombatants({ requestPolicy: "network-only" });
   }, [reexecuteCombatants]);
