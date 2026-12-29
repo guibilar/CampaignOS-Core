@@ -10,7 +10,7 @@ RUN corepack enable
 FROM base AS pruner
 WORKDIR /app
 # Pinned to the lockfile's turbo so the prune matches the one CI runs.
-RUN pnpm add turbo@2.11.10
+RUN pnpm add turbo@2.11.17
 COPY . .
 RUN pnpm exec turbo prune web --docker
 
