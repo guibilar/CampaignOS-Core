@@ -7,6 +7,17 @@ updates:
     groups:
       dev-dependencies:
         dependency-type: "development"
+    ignore:
+      # typescript-eslint still requires typescript <6.1.0 (see pnpm-workspace.yaml).
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # Prisma 8 drops @prisma/client 8.x for @prisma/orm-* and requires a migration.
+      - dependency-name: "prisma"
+        update-types: ["version-update:semver-major"]
+      # Vitest 5.1.2's jsdom Blob compatibility layer throws on jsdom >= 31.3.0;
+      # remove once Vitest > 5.1.2 ships a fix.
+      - dependency-name: "jsdom"
+        versions: [">= 31.3.0"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
